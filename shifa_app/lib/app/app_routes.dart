@@ -1,0 +1,14 @@
+class AppRoutes {
+  AppRoutes._();
+
+  static const patientHome = '/patient';
+  static const patientMedicines = '/patient/medicines';
+  static const patientMedicineComparison = '/patient/medicine-comparison';
+  static const patientPharmacies = '/patient/pharmacies';
+  static const patientMedicineDonation = '/patient/medicine-donation';
+  static const patientFamilyOrganizer = '/patient/family-organizer';
+  static const patientRewards = '/patient/rewards';
+  static const login = '/login';
+  static const pharmacyAdminDashboard = '/pharmacy-admin/dashboard';
+  static const platformAdminOverview = '/platform-admin';
+}

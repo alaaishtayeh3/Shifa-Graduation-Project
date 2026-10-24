@@ -1,0 +1,58 @@
+import 'package:flutter/material.dart';
+
+import '../models/medicine.dart';
+import '../screens/patient/home_screen.dart';
+import '../screens/patient/family_medication_organizer_screen.dart';
+import '../screens/patient/login_screen.dart';
+import '../screens/patient/medicine_comparison_screen.dart';
+import '../screens/patient/medicine_donation_screen.dart';
+import '../screens/patient/medicines_screen.dart';
+import '../screens/patient/pharmacy_directory_screen.dart';
+import '../screens/patient/rewards_screen.dart';
+import '../screens/pharmacy_admin/dashboard_screen.dart';
+import '../screens/platform_admin/overview_screen.dart';
+import 'app_routes.dart';
+
+class AppRouter {
+  AppRouter._();
+
+  static Route<dynamic> onGenerateRoute(RouteSettings settings) {
+    final Widget page = switch (settings.name) {
+      AppRoutes.patientHome => const HomeScreen(),
+      AppRoutes.patientMedicines => MedicinesScreen(
+        query: settings.arguments is String
+            ? settings.arguments! as String
+            : '',
+      ),
+      AppRoutes.patientMedicineComparison =>
+        settings.arguments is Medicine
+            ? MedicineComparisonScreen(
+                medicine: settings.arguments! as Medicine,
+              )
+            : const _RouteErrorScreen(
+                message: 'لم يتم تحديد الدواء المطلوب للمقارنة.',
+              ),
+      AppRoutes.patientPharmacies => const PharmacyDirectoryScreen(),
+      AppRoutes.patientMedicineDonation => const MedicineDonationScreen(),
+      AppRoutes.patientFamilyOrganizer =>
+        const FamilyMedicationOrganizerScreen(),
+      AppRoutes.patientRewards => const RewardsScreen(),
+      AppRoutes.login => const LoginScreen(),
+      AppRoutes.pharmacyAdminDashboard => const PharmacistDashboardScreen(),
+      AppRoutes.platformAdminOverview => const PlatformAdminOverviewScreen(),
+      _ => const _RouteErrorScreen(message: 'الصفحة المطلوبة غير متاحة.'),
+    };
+    return MaterialPageRoute<void>(builder: (_) => page, settings: settings);
+  }
+}
+
+class _RouteErrorScreen extends StatelessWidget {
+  const _RouteErrorScreen({required this.message});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('شفاء')),
+    body: Center(child: Text(message, textDirection: TextDirection.rtl)),
+  );
+}
