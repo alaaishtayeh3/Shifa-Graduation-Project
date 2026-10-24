@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="قارن أمثلة توضيحية لأسعار وتوفر المنتجات لدى صيدليات شفاء.">
+  <title>نتائج البحث | شفاء</title>
+  <style>
+    /* Colors and font follow the Shifa homepage. */
+    :root {
+      --green: #13795b;
+      --green-dark: #0b5b43;
+      --mint: #eaf6f0;
+      --ink: #18332b;
+      --muted: #64756e;
+      --line: #e2ebe6;
+      --white: #ffffff;
+      --pale: #f5faf7;
+      --shadow: 0 14px 38px rgba(25, 79, 59, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--white); font-family: Arial, Helvetica, sans-serif; line-height: 1.6; }
+    a { color: inherit; text-decoration: none; }
+    button, input, select { font: inherit; }
+    button, a, select { -webkit-tap-highlight-color: transparent; }
+    .container { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+
+    .site-header { border-bottom: 1px solid var(--line); background: var(--white); }
+    .navigation { min-height: 74px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--green-dark); font-size: 1.45rem; font-weight: 700; letter-spacing: -0.04em; }
+    .brand-mark { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 12px; color: var(--white); background: var(--green); font-size: 1.3rem; }
+    .nav-links { display: flex; align-items: center; gap: 24px; color: #4c6259; font-size: 0.92rem; }
+    .nav-links a:hover, .back-link:hover { color: var(--green); }
+    .language-button { padding: 7px 12px; border: 1px solid var(--line); border-radius: 9px; color: var(--green-dark); background: var(--white); font-weight: 700; cursor: pointer; }
+
+    .page-intro { padding: 38px 0 28px; background: linear-gradient(115deg, #f0f9f4 0%, #f8fcf9 62%, #e6f4ec 100%); }
+    .back-link { display: inline-block; margin-bottom: 14px; color: var(--green); font-size: 0.9rem; font-weight: 700; }
+    .page-intro h1 { margin: 0; color: var(--green-dark); font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.2; }
+    .page-intro p { max-width: 700px; margin: 10px 0 0; color: var(--muted); }
+
+    .filters-section { padding: 24px 0; border-bottom: 1px solid var(--line); background: var(--pale); }
+    .search-box { display: flex; gap: 10px; margin-bottom: 16px; padding: 8px; border: 1px solid #dbe8e0; border-radius: 14px; background: var(--white); box-shadow: var(--shadow); }
+    .search-input-wrap { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; padding: 0 12px; color: #71877d; }
+    .search-box input { width: 100%; min-width: 0; padding: 10px 0; border: 0; outline: 0; color: var(--ink); background: transparent; }
+    .primary-button { min-height: 44px; padding: 9px 18px; border: 0; border-radius: 10px; color: var(--white); background: var(--green); font-weight: 700; cursor: pointer; }
+    .primary-button:hover { background: var(--green-dark); }
+    .filter-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .filter-label { display: block; margin-bottom: 5px; color: #425b50; font-size: 0.84rem; font-weight: 700; }
+    .filter-control { width: 100%; min-height: 43px; padding: 8px 10px; border: 1px solid #d6e3dc; border-radius: 9px; color: var(--ink); background: var(--white); }
+    .filter-help { display: block; margin-top: 4px; color: var(--muted); font-size: 0.75rem; }
+
+    .results-section { padding: 36px 0 64px; }
+    .demo-notice { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 22px; padding: 13px 16px; border: 1px solid #ead9a7; border-radius: 10px; color: #66521b; background: #fff9e9; font-size: 0.9rem; }
+    .demo-notice strong { display: block; }
+    .results-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .results-heading h2 { margin: 0; color: var(--green-dark); font-size: 1.45rem; }
+    .result-count { margin: 0; color: var(--muted); font-size: 0.88rem; }
+
+    .product-card { overflow: hidden; margin-bottom: 18px; border: 1px solid var(--line); border-radius: 15px; background: var(--white); box-shadow: 0 6px 20px rgba(25, 79, 59, 0.04); }
+    .product-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 20px; border-bottom: 1px solid var(--line); background: var(--pale); }
+    .product-heading h3 { margin: 0; font-size: 1.05rem; }
+    .category-tag { padding: 4px 9px; border-radius: 99px; color: var(--green-dark); background: var(--mint); font-size: 0.78rem; white-space: nowrap; }
+
+    .listing-head, .listing-row { display: grid; grid-template-columns: 1.1fr 1fr 0.8fr 1fr; gap: 12px; align-items: center; }
+    .listing-head { padding: 10px 20px; color: #60746a; background: #fbfdfb; font-size: 0.78rem; font-weight: 700; }
+    .listing-row { padding: 15px 20px; border-top: 1px solid var(--line); font-size: 0.88rem; }
+    .pharmacy-name { display: block; font-weight: 700; }
+    .small-note { display: block; color: var(--muted); font-size: 0.76rem; }
+    .stock { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+    .stock.available { color: #366c50; }
+    .stock.limited { color: #876b20; }
+    .stock.unavailable { color: #8a4b4b; }
+    .stock-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: currentColor; }
+    .price { color: var(--green-dark); font-weight: 700; white-space: nowrap; }
+    .options { display: flex; flex-wrap: wrap; gap: 5px; }
+    .option-chip { padding: 3px 7px; border-radius: 99px; color: #456357; background: var(--mint); font-size: 0.75rem; white-space: nowrap; }
+    .empty-state { padding: 28px 18px; border: 1px dashed #cbded3; border-radius: 14px; color: var(--muted); background: var(--pale); text-align: center; }
+    .empty-state strong { display: block; margin-bottom: 4px; color: var(--ink); }
+    .page-footer { padding: 20px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.84rem; }
+    .footer-content { display: flex; justify-content: space-between; gap: 12px; }
+
+    html[dir="ltr"] body { text-align: left; }
+    html[dir="ltr"] .listing-head, html[dir="ltr"] .listing-row { text-align: left; }
+
+    @media (max-width: 850px) {
+      .nav-links { gap: 14px; }
+      .filter-grid { grid-template-columns: repeat(2, 1fr); }
+      .listing-head, .listing-row { grid-template-columns: 1.1fr 1fr 0.8fr; }
+      .listing-head span:last-child, .listing-row .options-cell { grid-column: 1 / -1; }
+      .listing-row .options-cell { grid-row: 2; }
+    }
+
+    @media (max-width: 600px) {
+      .container { width: min(100% - 32px, 540px); }
+      .navigation { min-height: auto; padding: 14px 0; flex-wrap: wrap; gap: 12px; }
+      .nav-links { order: 3; width: 100%; justify-content: space-between; gap: 8px; font-size: 0.82rem; }
+      .language-button { margin-inline-start: auto; }
+      .page-intro { padding: 30px 0 24px; }
+      .search-box { flex-direction: column; }
+      .search-box .primary-button { width: 100%; }
+      .filter-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      .results-section { padding: 28px 0 46px; }
+      .results-heading { align-items: flex-start; flex-direction: column; }
+      .product-heading { align-items: flex-start; flex-direction: column; }
+      .listing-head { display: none; }
+      .listing-row { grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 14px; }
+      .listing-row > div:nth-child(2) { text-align: start; }
+      .listing-row .options-cell { grid-column: 1 / -1; grid-row: auto; }
+      .footer-content { flex-direction: column; gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="navigation container" aria-label="التنقل الرئيسي" data-i18n-aria="navLabel">
+      <a class="brand" href="home.html" aria-label="شفاء - الصفحة الرئيسية" data-i18n-aria="brandLabel">
+        <span class="brand-mark" aria-hidden="true">+</span>
+        <span>Shifa</span>
+      </a>
+      <div class="nav-links">
+        <a href="home.html" data-i18n="home">الرئيسية</a>
+        <a href="#filters" data-i18n="search">البحث</a>
+        <a href="#results" data-i18n="results">النتائج</a>
+      </div>
+      <button class="language-button" id="languageToggle" type="button" lang="en">English</button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="page-intro" aria-labelledby="pageTitle">
+      <div class="container">
+        <a class="back-link" href="home.html" data-i18n="backHome">→ العودة إلى الصفحة الرئيسية</a>
+        <h1 id="pageTitle" data-i18n="title">قارن المنتجات لدى الصيدليات القريبة</h1>
+        <p data-i18n="intro">ابحث عن دواء أو منتج، ثم قارن الأسعار والتوفر المبلّغ عنه وخيارات الاستلام أو التوصيل.</p>
+      </div>
+    </section>
+
+    <section class="filters-section" id="filters" aria-label="خيارات البحث والتصفية" data-i18n-aria="filtersLabel">
+      <div class="container">
+        <form class="search-box" id="searchForm">
+          <label for="query" class="visually-hidden" data-i18n="searchLabel">ابحث باسم المنتج</label>
+          <label class="search-input-wrap" for="query">
+            <span aria-hidden="true">⌕</span>
+            <input id="query" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="اكتب اسم دواء أو منتج" autocomplete="off">
+          </label>
+          <button class="primary-button" type="submit" data-i18n="searchButton">بحث</button>
+        </form>
+
+        <div class="filter-grid">
+          <div>
+            <label class="filter-label" for="area" data-i18n="areaLabel">المنطقة (اختياري)</label>
+            <select class="filter-control" id="area">
+              <option value="all" data-i18n="allAreas">كل المناطق التجريبية</option>
+              <option value="area-a" data-i18n="areaA">منطقة تجريبية أ</option>
+              <option value="area-b" data-i18n="areaB">منطقة تجريبية ب</option>
+            </select>
+          </div>
+          <div>
+            <label class="filter-label" for="category" data-i18n="categoryLabel">فئة المنتج</label>
+            <select class="filter-control" id="category">
+              <option value="all" data-i18n="allCategories">كل الفئات</option>
+              <option value="medicine" data-i18n="medicine">أدوية</option>
+              <option value="health" data-i18n="health">منتجات صحية</option>
+              <option value="skincare" data-i18n="skincare">عناية بالبشرة</option>
+            </select>
+          </div>
+          <div>
+            <label class="filter-label" for="availability" data-i18n="availabilityLabel">التوفر</label>
+            <select class="filter-control" id="availability">
+              <option value="all" data-i18n="anyAvailability">كل الحالات</option>
+              <option value="available" data-i18n="availableOnly">متوفر أو كمية محدودة</option>
+              <option value="unavailable" data-i18n="unavailableOnly">غير متوفر</option>
+            </select>
+          </div>
+          <div>
+            <label class="filter-label" for="maxPrice" data-i18n="priceLabel">أعلى سعر (₪)</label>
+            <input class="filter-control" id="maxPrice" type="number" min="0" step="0.01" inputmode="decimal" data-i18n-placeholder="noLimit" placeholder="بلا حد">
+            <span class="filter-help" data-i18n="priceHelp">اتركه فارغاً لعرض كل الأسعار</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="results-section" id="results" aria-labelledby="resultsTitle">
+      <div class="container">
+        <div class="demo-notice" role="note">
+          <span aria-hidden="true">ⓘ</span>
+          <div><strong data-i18n="demoTitle">بيانات تجريبية خيالية للعرض فقط</strong><span data-i18n="demoText"> أسماء الصيدليات والأسعار والتوفر وأوقات التحديث والمناطق وخيارات الخدمة في هذه الصفحة غير حقيقية، ولا تمثل مخزوناً مباشراً.</span></div>
+        </div>
+        <div class="results-heading">
+          <h2 id="resultsTitle" data-i18n="resultsTitle">نتائج المقارنة</h2>
+          <p class="result-count" id="resultCount" aria-live="polite"></p>
+        </div>
+        <div id="resultsList" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    <div class="footer-content container">
+      <span data-i18n="footer">شفاء منصة تجريبية لمقارنة المنتجات بين صيدليات مستقلة في الضفة الغربية.</span>
+      <a class="back-link" href="home.html" data-i18n="backHome">→ العودة إلى الصفحة الرئيسية</a>
+    </div>
+  </footer>
+
+  <script>
+    // All records below are invented examples for testing the page controls.
+    const sampleListings = [
+      { product: "medicine-a", category: "medicine", pharmacy: "pharmacy-a", area: "area-a", price: 12.50, status: "available", updated: 20, options: ["pickup", "delivery"] },
+      { product: "medicine-a", category: "medicine", pharmacy: "pharmacy-b", area: "area-b", price: 15.25, status: "limited", updated: 45, options: ["pickup"] },
+      { product: "medicine-a", category: "medicine", pharmacy: "pharmacy-c", area: "area-a", price: 10.75, status: "unavailable", updated: 80, options: [] },
+      { product: "cream-a", category: "skincare", pharmacy: "pharmacy-a", area: "area-a", price: 24.00, status: "available", updated: 30, options: ["pickup", "delivery"] },
+      { product: "cream-a", category: "skincare", pharmacy: "pharmacy-c", area: "area-b", price: 21.50, status: "available", updated: 60, options: ["pickup"] },
+      { product: "vitamin-a", category: "health", pharmacy: "pharmacy-b", area: "area-b", price: 18.75, status: "limited", updated: 25, options: ["delivery"] },
+      { product: "vitamin-a", category: "health", pharmacy: "pharmacy-c", area: "area-a", price: 20.00, status: "available", updated: 90, options: ["pickup", "delivery"] }
+    ];
+
+    const text = {
+      ar: {
+        navLabel: "التنقل الرئيسي", brandLabel: "شفاء - الصفحة الرئيسية", home: "الرئيسية", search: "البحث", results: "النتائج",
+        backHome: "→ العودة إلى الصفحة الرئيسية", title: "قارن المنتجات لدى الصيدليات القريبة", intro: "ابحث عن دواء أو منتج، ثم قارن الأسعار والتوفر المبلّغ عنه وخيارات الاستلام أو التوصيل.",
+        filtersLabel: "خيارات البحث والتصفية", searchLabel: "ابحث باسم المنتج", searchPlaceholder: "اكتب اسم دواء أو منتج", searchButton: "بحث",
+        areaLabel: "المنطقة (اختياري)", allAreas: "كل المناطق التجريبية", areaA: "منطقة تجريبية أ", areaB: "منطقة تجريبية ب",
+        categoryLabel: "فئة المنتج", allCategories: "كل الفئات", medicine: "أدوية", health: "منتجات صحية", skincare: "عناية بالبشرة",
+        availabilityLabel: "التوفر", anyAvailability: "كل الحالات", availableOnly: "متوفر أو كمية محدودة", unavailableOnly: "غير متوفر",
+        priceLabel: "أعلى سعر (₪)", noLimit: "بلا حد", priceHelp: "اتركه فارغاً لعرض كل الأسعار", demoTitle: "بيانات تجريبية خيالية للعرض فقط",
+        demoText: " أسماء الصيدليات والأسعار والتوفر وأوقات التحديث والمناطق وخيارات الخدمة في هذه الصفحة غير حقيقية، ولا تمثل مخزوناً مباشراً.",
+        resultsTitle: "نتائج المقارنة", resultCount: n => `${n} قائمة تجريبية`, productNames: { "medicine-a": "دواء تجريبي أ", "cream-a": "كريم تجريبي أ", "vitamin-a": "منتج صحي تجريبي أ" },
+        pharmacyNames: { "pharmacy-a": "صيدلية تجريبية أ", "pharmacy-b": "صيدلية تجريبية ب", "pharmacy-c": "صيدلية تجريبية ج" },
+        categories: { medicine: "دواء", health: "منتج صحي", skincare: "عناية بالبشرة" }, areas: { "area-a": "منطقة تجريبية أ", "area-b": "منطقة تجريبية ب" },
+        stock: { available: "متوفر · مثال", limited: "كمية محدودة · مثال", unavailable: "غير متوفر · مثال" }, updated: n => `آخر تحديث تجريبي: منذ ${n} دقيقة`,
+        price: n => `${n.toFixed(2)} ₪ · سعر تجريبي`, pickup: "استلام · مثال", delivery: "توصيل · مثال", noOptions: "لا توجد خيارات خدمة في هذا المثال",
+        pharmacyCol: "الصيدلية", availabilityCol: "التوفر المبلّغ عنه", priceCol: "السعر", optionsCol: "الاستلام أو التوصيل",
+        emptyTitle: "لا توجد نتائج مطابقة", emptyText: "جرّب تغيير كلمة البحث أو أحد عوامل التصفية.", footer: "شفاء منصة تجريبية لمقارنة المنتجات بين صيدليات مستقلة في الضفة الغربية."
+      },
+      en: {
+        navLabel: "Main navigation", brandLabel: "Shifa home", home: "Home", search: "Search", results: "Results",
+        backHome: "Back to homepage ←", title: "Compare products across nearby pharmacies", intro: "Search for a medicine or product, then compare listed prices, reported availability, and pickup or delivery options.",
+        filtersLabel: "Search and filter options", searchLabel: "Search by product name", searchPlaceholder: "Enter a medicine or product name", searchButton: "Search",
+        areaLabel: "Area (optional)", allAreas: "All sample areas", areaA: "Sample area A", areaB: "Sample area B",
+        categoryLabel: "Product category", allCategories: "All categories", medicine: "Medicines", health: "Health products", skincare: "Skincare",
+        availabilityLabel: "Availability", anyAvailability: "Any status", availableOnly: "Available or limited", unavailableOnly: "Unavailable",
+        priceLabel: "Maximum price (₪)", noLimit: "No limit", priceHelp: "Leave empty to show all prices", demoTitle: "Fictional sample data for demonstration only",
+        demoText: " Pharmacy names, prices, availability, update times, areas, and service options on this page are invented and do not represent live inventory.",
+        resultsTitle: "Comparison results", resultCount: n => `${n} sample listings`, productNames: { "medicine-a": "Sample medicine A", "cream-a": "Sample cream A", "vitamin-a": "Sample health product A" },
+        pharmacyNames: { "pharmacy-a": "Sample pharmacy A", "pharmacy-b": "Sample pharmacy B", "pharmacy-c": "Sample pharmacy C" },
+        categories: { medicine: "Medicine", health: "Health product", skincare: "Skincare" }, areas: { "area-a": "Sample area A", "area-b": "Sample area B" },
+        stock: { available: "Available · example", limited: "Limited stock · example", unavailable: "Unavailable · example" }, updated: n => `Sample update: ${n} minutes ago`,
+        price: n => `₪ ${n.toFixed(2)} · sample price`, pickup: "Pickup · example", delivery: "Delivery · example", noOptions: "No service options in this example",
+        pharmacyCol: "Pharmacy", availabilityCol: "Reported availability", priceCol: "Price", optionsCol: "Pickup or delivery",
+        emptyTitle: "No matching results", emptyText: "Try changing your search or one of the filters.", footer: "Shifa is a demonstration platform concept for comparing products across independent pharmacies in the West Bank."
+      }
+    };
+
+    const resultList = document.getElementById("resultsList");
+    const resultCount = document.getElementById("resultCount");
+    const queryInput = document.getElementById("query");
+    const areaInput = document.getElementById("area");
+    const categoryInput = document.getElementById("category");
+    const availabilityInput = document.getElementById("availability");
+    const maxPriceInput = document.getElementById("maxPrice");
+    let currentLanguage = "ar";
+
+    function renderResults() {
+      const words = text[currentLanguage];
+      const query = queryInput.value.trim().toLocaleLowerCase();
+      const maxPrice = maxPriceInput.value === "" ? Infinity : Number(maxPriceInput.value);
+      const matched = sampleListings.filter(item => {
+        const productName = words.productNames[item.product].toLocaleLowerCase();
+        const englishName = text.en.productNames[item.product].toLocaleLowerCase();
+        const areaMatches = areaInput.value === "all" || item.area === areaInput.value;
+        const categoryMatches = categoryInput.value === "all" || item.category === categoryInput.value;
+        const availabilityMatches = availabilityInput.value === "all"
+          || (availabilityInput.value === "available" && item.status !== "unavailable")
+          || (availabilityInput.value === "unavailable" && item.status === "unavailable");
+        return (productName.includes(query) || englishName.includes(query))
+          && areaMatches && categoryMatches && availabilityMatches && item.price <= maxPrice;
+      });
+
+      const products = [...new Set(matched.map(item => item.product))];
+      resultCount.textContent = words.resultCount(matched.length);
+
+      if (matched.length === 0) {
+        resultList.innerHTML = `<div class="empty-state"><strong>${words.emptyTitle}</strong>${words.emptyText}</div>`;
+        return;
+      }
+
+      resultList.innerHTML = products.map(productId => {
+        const productRows = matched.filter(item => item.product === productId);
+        const category = productRows[0].category;
+        const rows = productRows.map(item => {
+          const options = item.options.length
+            ? item.options.map(option => `<span class="option-chip">${words[option]}</span>`).join("")
+            : `<span class="small-note">${words.noOptions}</span>`;
+          return `<div class="listing-row">
+            <div><span class="pharmacy-name">${words.pharmacyNames[item.pharmacy]}</span><span class="small-note">${words.areas[item.area]} · ${words.updated(item.updated)}</span></div>
+            <div><span class="stock ${item.status}"><span class="stock-dot"></span>${words.stock[item.status]}</span></div>
+            <div class="price">${words.price(item.price)}</div>
+            <div class="options options-cell">${options}</div>
+          </div>`;
+        }).join("");
+
+        return `<article class="product-card">
+          <div class="product-heading"><h3>${words.productNames[productId]}</h3><span class="category-tag">${words.categories[category]}</span></div>
+          <div class="listing-head"><span>${words.pharmacyCol}</span><span>${words.availabilityCol}</span><span>${words.priceCol}</span><span>${words.optionsCol}</span></div>
+          ${rows}
+        </article>`;
+      }).join("");
+    }
+
+    function setLanguage(language) {
+      currentLanguage = language;
+      document.documentElement.lang = language;
+      document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+      document.title = language === "ar" ? "نتائج البحث | شفاء" : "Search results | Shifa";
+      document.querySelectorAll("[data-i18n]").forEach(element => {
+        const value = text[language][element.dataset.i18n];
+        if (typeof value === "string") element.textContent = value;
+      });
+      document.querySelectorAll("[data-i18n-aria]").forEach(element => {
+        element.setAttribute("aria-label", text[language][element.dataset.i18nAria]);
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach(element => {
+        element.placeholder = text[language][element.dataset.i18nPlaceholder];
+      });
+      document.getElementById("languageToggle").textContent = language === "ar" ? "English" : "العربية";
+      document.getElementById("languageToggle").lang = language === "ar" ? "en" : "ar";
+      renderResults();
+    }
+
+    document.getElementById("searchForm").addEventListener("submit", event => event.preventDefault());
+    [queryInput, areaInput, categoryInput, availabilityInput, maxPriceInput].forEach(control => {
+      control.addEventListener("input", renderResults);
+      control.addEventListener("change", renderResults);
+    });
+    document.getElementById("languageToggle").addEventListener("click", () => {
+      setLanguage(currentLanguage === "ar" ? "en" : "ar");
+    });
+
+    setLanguage("ar");
+  </script>
+
+  <style>
+    /* Hide labels visually while keeping them available to screen readers. */
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  </style>
+</body>
+</html>
