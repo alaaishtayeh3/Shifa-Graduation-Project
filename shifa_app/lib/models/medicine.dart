@@ -6,7 +6,18 @@ class Medicine {
     required this.strength,
     required this.category,
     required this.requiresPrescription,
+    this.offerCount = 0,
   });
+
+  factory Medicine.fromJson(Map<String, dynamic> json) => Medicine(
+    id: json['id'].toString(),
+    name: json['name'] as String,
+    genericName: json['genericName'] as String,
+    strength: json['strength'] as String,
+    category: json['category'] as String,
+    requiresPrescription: json['requiresPrescription'] as bool,
+    offerCount: (json['offerCount'] as num?)?.toInt() ?? 0,
+  );
 
   final String id;
   final String name;
@@ -14,6 +25,7 @@ class Medicine {
   final String strength;
   final String category;
   final bool requiresPrescription;
+  final int offerCount;
 }
 
 class PharmacyOffer {
@@ -23,6 +35,15 @@ class PharmacyOffer {
     required this.price,
     required this.available,
   });
+
+  /// Works for both `/medicines/:id/offers` rows and `/pharmacies` rows
+  /// (which have no price or availability).
+  factory PharmacyOffer.fromJson(Map<String, dynamic> json) => PharmacyOffer(
+    pharmacyName: (json['pharmacyName'] ?? json['name']) as String,
+    area: json['area'] as String,
+    price: (json['price'] as num?)?.toDouble() ?? 0,
+    available: json['available'] as bool? ?? true,
+  );
 
   final String pharmacyName;
   final String area;
