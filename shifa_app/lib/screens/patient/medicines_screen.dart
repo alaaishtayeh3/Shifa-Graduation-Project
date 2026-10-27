@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_routes.dart';
-import '../../data/sample_catalog.dart';
 import '../../theme_tokens.dart';
 import '../../models/medicine.dart';
+import '../../services/api_client.dart';
+import '../../widgets/async_states.dart';
 import '../../widgets/navigation/patient_shell.dart';
-import '../../widgets/sample_badge.dart';
 
 class MedicinesScreen extends StatefulWidget {
   const MedicinesScreen({super.key, this.query = ''});
@@ -17,13 +17,17 @@ class MedicinesScreen extends StatefulWidget {
 
 class _MedicinesScreenState extends State<MedicinesScreen> {
   late final TextEditingController _controller;
-  String _query = '';
+  late Future<List<Medicine>> _medicines;
 
   @override
   void initState() {
     super.initState();
-    _query = widget.query;
     _controller = TextEditingController(text: widget.query);
+    _medicines = ApiClient.fetchMedicines(widget.query.trim());
+  }
+
+  void _search(String value) {
+    setState(() => _medicines = ApiClient.fetchMedicines(value.trim()));
   }
 
   @override
@@ -34,12 +38,6 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final matches = sampleMedicines.where((medicine) {
-      final term = _query.trim().toLowerCase();
-      return term.isEmpty ||
-          medicine.name.toLowerCase().contains(term) ||
-          medicine.genericName.toLowerCase().contains(term);
-    }).toList();
     return PatientShell(
       title: 'الأدوية',
       selectedIndex: 1,
@@ -53,22 +51,20 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
           ),
           const SizedBox(height: 7),
           const Text(
-            'ابحث في قائمة أمثلة تجريبية، ثم افتح مقارنة العروض.',
+            'ابحث عن دواء، ثم افتح مقارنة العروض بين الصيدليات.',
             style: TextStyle(color: shifaMuted),
           ),
-          const SizedBox(height: 16),
-          const SampleBadge(),
           const SizedBox(height: 18),
           TextField(
             controller: _controller,
             textInputAction: TextInputAction.search,
-            onSubmitted: (value) => setState(() => _query = value),
+            onSubmitted: _search,
             decoration: InputDecoration(
               hintText: 'اسم الدواء أو المادة الفعالة',
               prefixIcon: const Icon(Icons.search, color: shifaGreen),
               suffixIcon: IconButton(
                 tooltip: 'بحث',
-                onPressed: () => setState(() => _query = _controller.text),
+                onPressed: () => _search(_controller.text),
                 icon: const Icon(Icons.arrow_forward_rounded),
               ),
               filled: true,
@@ -84,26 +80,39 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
             ),
           ),
           const SizedBox(height: 18),
-          if (matches.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'لا توجد نتائج ضمن الأمثلة التجريبية.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: shifaMuted),
-              ),
-            )
-          else
-            ...matches.map(
-              (medicine) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _MedicineCard(medicine: medicine),
-              ),
-            ),
-          const SizedBox(height: 8),
-          const Text(
-            'المعلومات والأسعار والتوفر هنا خيالية للعرض فقط ولا تمثل مخزونًا حقيقيًا.',
-            style: TextStyle(color: shifaMuted, fontSize: 12, height: 1.5),
+          FutureBuilder<List<Medicine>>(
+            future: _medicines,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const LoadingBlock();
+              }
+              if (snapshot.hasError) {
+                return ErrorBlock(
+                  message: snapshot.error.toString(),
+                  onRetry: () => _search(_controller.text),
+                );
+              }
+              final matches = snapshot.data!;
+              if (matches.isEmpty) {
+                return const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text(
+                    'لا توجد نتائج مطابقة.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: shifaMuted),
+                  ),
+                );
+              }
+              return Column(
+                children: [
+                  for (final medicine in matches)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _MedicineCard(medicine: medicine),
+                    ),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -117,7 +126,6 @@ class _MedicineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final offers = sampleOffers[medicine.id] ?? const <PharmacyOffer>[];
     return Card(
       color: Colors.white,
       elevation: 0,
@@ -154,7 +162,7 @@ class _MedicineCard extends StatelessWidget {
                     _Tag(label: medicine.category),
                     if (medicine.requiresPrescription)
                       const _Tag(label: 'يتطلب وصفة', warning: true),
-                    _Tag(label: '${offers.length} عروض تجريبية'),
+                    _Tag(label: '${medicine.offerCount} عروض'),
                   ],
                 ),
               ],
