@@ -1,0 +1,23 @@
+{
+  "name": "shifa-backend",
+  "version": "0.1.0",
+  "description": "REST API for the Shifa healthcare and pharmacy platform",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node sql/seed.js",
+    "create-admin": "node sql/create-admin.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.12.0"
+  }
+}
