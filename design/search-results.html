@@ -262,6 +262,10 @@
     const maxPriceInput = document.getElementById("maxPrice");
     let currentLanguage = "ar";
 
+    // Carry a homepage search into this page and filter the sample listings immediately.
+    const initialSearch = new URLSearchParams(window.location.search).get("q");
+    if (initialSearch) queryInput.value = initialSearch;
+
     function renderResults() {
       const words = text[currentLanguage];
       const query = queryInput.value.trim().toLocaleLowerCase();
