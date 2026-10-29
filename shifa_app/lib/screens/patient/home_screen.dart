@@ -4,6 +4,7 @@ import '../../app/app_routes.dart';
 import '../../data/sample_catalog.dart';
 import '../../models/medicine.dart';
 import '../../services/api_client.dart';
+import '../../services/cart_store.dart';
 import '../../theme_tokens.dart';
 import '../../widgets/async_states.dart';
 import '../../widgets/navigation/patient_shell.dart';
@@ -31,11 +32,7 @@ class _HomeScreenState extends State<HomeScreen> {
     arguments: _searchController.text.trim(),
   );
 
-  void _showCartNotice() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('سلة الشراء تجريبية وغير مفعّلة حاليًا.')),
-    );
-  }
+  void _openCart() => Navigator.of(context).pushNamed(AppRoutes.patientCart);
 
   @override
   Widget build(BuildContext context) => PatientShell(
@@ -49,7 +46,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onSearch: _search,
           selectedArea: _selectedArea,
           onAreaSelected: (area) => setState(() => _selectedArea = area),
-          onCartTap: _showCartNotice,
+          onCartTap: _openCart,
         ),
         const SizedBox(height: 30),
         const _SectionHeading(
@@ -440,7 +437,7 @@ class _HomeHero extends StatelessWidget {
                     ),
                   const SizedBox(height: 12),
                   Text(
-                    'اختيار المنطقة توضيحي ولا يستخدم GPS أو يضمن إمكانية الوصول.',
+                    'اختيار المنطقة تجريبي فقط، ولا يغيّر نتائج البحث أو دليل الصيدليات. لا يستخدم GPS ولا يضمن إمكانية الوصول.',
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: .78),
                       fontSize: 11,
@@ -627,40 +624,108 @@ class _AreaPicker extends StatelessWidget {
 
   static const _areas = ['رام الله', 'البيرة', 'نابلس', 'بيت لحم', 'الخليل'];
 
-  @override
-  Widget build(BuildContext context) => PopupMenuButton<String>(
-    onSelected: onSelected,
-    itemBuilder: (context) => [
-      for (final area in _areas)
-        PopupMenuItem(value: area, child: Text('$area (مثال)')),
-    ],
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .13),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: .24)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.location_on_outlined, color: Colors.white, size: 19),
-          const SizedBox(width: 6),
-          Text(
-            selectedArea == null ? 'اختر المنطقة' : '$selectedArea (مثال)',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+  Future<void> _chooseArea(BuildContext context) async {
+    final area = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsetsDirectional.fromSTEB(20, 8, 20, 12),
+              child: Text(
+                'اختر المنطقة',
+                style: TextStyle(
+                  color: shifaDeepGreen,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(width: 4),
-          const Icon(
-            Icons.keyboard_arrow_down_rounded,
-            color: Colors.white,
-            size: 18,
-          ),
-        ],
+            Container(
+              margin: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 10),
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAF6F0),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.info_outline_rounded, color: shifaGreen, size: 20),
+                  SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      'هذا اختيار تجريبي للعرض فقط، ولا يؤثر على نتائج البحث أو الصيدليات.',
+                      style: TextStyle(color: shifaDeepGreen, height: 1.45),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            for (final area in _areas)
+              ListTile(
+                leading: const Icon(
+                  Icons.location_on_outlined,
+                  color: shifaGreen,
+                ),
+                title: Text(area),
+                subtitle: const Text('اختيار تجريبي'),
+                selected: selectedArea == area,
+                selectedTileColor: const Color(0xFFEAF6F0),
+                trailing: selectedArea == area
+                    ? const Icon(Icons.check_circle_rounded, color: shifaGreen)
+                    : null,
+                onTap: () => Navigator.of(sheetContext).pop(area),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (area != null) onSelected(area);
+  }
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: () => _chooseArea(context),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .13),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.white.withValues(alpha: .24)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.location_on_outlined,
+              color: Colors.white,
+              size: 19,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              selectedArea == null ? 'اختر المنطقة' : '$selectedArea (تجريبي)',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              color: Colors.white,
+              size: 18,
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -699,20 +764,23 @@ class _CartEntry extends StatelessWidget {
 class _CartCount extends StatelessWidget {
   const _CartCount();
   @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minWidth: 21, minHeight: 21),
-    alignment: Alignment.center,
-    padding: const EdgeInsets.symmetric(horizontal: 5),
-    decoration: const BoxDecoration(
-      color: Colors.white,
-      shape: BoxShape.circle,
-    ),
-    child: const Text(
-      '0',
-      style: TextStyle(
-        color: shifaDeepGreen,
-        fontWeight: FontWeight.w800,
-        fontSize: 11,
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: CartStore.instance,
+    builder: (context, _) => Container(
+      constraints: const BoxConstraints(minWidth: 21, minHeight: 21),
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+      ),
+      child: Text(
+        '${CartStore.instance.itemCount}',
+        style: const TextStyle(
+          color: shifaDeepGreen,
+          fontWeight: FontWeight.w800,
+          fontSize: 11,
+        ),
       ),
     ),
   );

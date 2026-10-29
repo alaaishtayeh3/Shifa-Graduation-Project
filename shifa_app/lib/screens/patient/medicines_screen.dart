@@ -27,7 +27,9 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
   }
 
   void _search(String value) {
-    setState(() => _medicines = ApiClient.fetchMedicines(value.trim()));
+    setState(() {
+      _medicines = ApiClient.fetchMedicines(value.trim());
+    });
   }
 
   @override

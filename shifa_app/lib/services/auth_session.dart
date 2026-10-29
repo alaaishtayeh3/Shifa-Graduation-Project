@@ -1,0 +1,248 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import '../models/user_profile.dart';
+import 'api_client.dart';
+
+enum AuthSessionStatus { restoring, signedOut, signedIn, error }
+
+abstract interface class AuthApi {
+  Future<AuthCredentials> login({
+    required String email,
+    required String password,
+  });
+
+  Future<UserProfile> currentUser(String token);
+}
+
+abstract interface class AuthTokenStorage {
+  Future<String?> read();
+  Future<void> write(String token);
+  Future<void> delete();
+}
+
+class SecureAuthTokenStorage implements AuthTokenStorage {
+  SecureAuthTokenStorage({FlutterSecureStorage? storage})
+    : _storage = storage ?? const FlutterSecureStorage();
+
+  static const _tokenKey = 'shifa.auth.token';
+  final FlutterSecureStorage _storage;
+
+  @override
+  Future<String?> read() => _storage.read(key: _tokenKey);
+
+  @override
+  Future<void> write(String token) =>
+      _storage.write(key: _tokenKey, value: token);
+
+  @override
+  Future<void> delete() => _storage.delete(key: _tokenKey);
+}
+
+class _ApiAuth implements AuthApi {
+  @override
+  Future<AuthCredentials> login({
+    required String email,
+    required String password,
+  }) => ApiClient.login(email: email, password: password);
+
+  @override
+  Future<UserProfile> currentUser(String token) =>
+      ApiClient.fetchCurrentUser(token);
+}
+
+class AuthSession extends ChangeNotifier {
+  AuthSession({AuthApi? api, AuthTokenStorage? tokenStorage})
+    : _api = api ?? _ApiAuth(),
+      _tokenStorage = tokenStorage ?? SecureAuthTokenStorage();
+
+  static final AuthSession instance = AuthSession();
+
+  final AuthApi _api;
+  final AuthTokenStorage _tokenStorage;
+
+  AuthSessionStatus _status = AuthSessionStatus.signedOut;
+  UserProfile? _user;
+  String? _activeToken;
+  String? _errorMessage;
+  bool _busy = false;
+  bool _restoreInProgress = false;
+  Timer? _expiryTimer;
+
+  AuthSessionStatus get status => _status;
+  UserProfile? get user => _user;
+  String? get errorMessage => _errorMessage;
+  bool get isBusy => _busy;
+  bool get isAuthenticated => _status == AuthSessionStatus.signedIn;
+
+  Future<void> restoreSession() async {
+    if (_restoreInProgress || isAuthenticated) return;
+    _restoreInProgress = true;
+    _status = AuthSessionStatus.restoring;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final token = await _tokenStorage.read();
+      if (token == null || token.isEmpty) {
+        _user = null;
+        _status = AuthSessionStatus.signedOut;
+        return;
+      }
+
+      final user = await _api.currentUser(token);
+      _activeToken = token;
+      _user = user;
+      _status = AuthSessionStatus.signedIn;
+      _scheduleExpiryCheck(token);
+    } on ApiException catch (error) {
+      if (error.statusCode == 401 || error.statusCode == 404) {
+        await _clearExpiredToken();
+        _status = _errorMessage == null
+            ? AuthSessionStatus.signedOut
+            : AuthSessionStatus.error;
+      } else {
+        _errorMessage = error.message;
+        _status = AuthSessionStatus.error;
+      }
+    } catch (_) {
+      _errorMessage = 'تعذّر التحقق من جلسة الدخول. تحقق من الاتصال بالخادم.';
+      _status = AuthSessionStatus.error;
+    } finally {
+      _restoreInProgress = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> signIn({required String email, required String password}) async {
+    _busy = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final credentials = await _api.login(
+        email: email.trim(),
+        password: password,
+      );
+      await _tokenStorage.write(credentials.token);
+      final user = await _api.currentUser(credentials.token);
+      _activeToken = credentials.token;
+      _user = user;
+      _status = AuthSessionStatus.signedIn;
+      _scheduleExpiryCheck(credentials.token);
+    } on ApiException catch (error) {
+      _errorMessage = error.message;
+      if (error.statusCode == 401 || error.statusCode == 404) {
+        await _clearExpiredToken();
+        _errorMessage = error.message;
+      }
+      _status = AuthSessionStatus.signedOut;
+      rethrow;
+    } catch (_) {
+      _errorMessage = 'تعذّر إكمال تسجيل الدخول. تحقق من الاتصال وتخزين الجلسة.';
+      _status = AuthSessionStatus.signedOut;
+      rethrow;
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> signOut() async {
+    _busy = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      await _tokenStorage.delete();
+      _expiryTimer?.cancel();
+      _activeToken = null;
+      _user = null;
+      _status = AuthSessionStatus.signedOut;
+    } catch (_) {
+      _errorMessage = 'تعذّر إنهاء الجلسة من التخزين الآمن.';
+      rethrow;
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _clearExpiredToken() async {
+    try {
+      await _tokenStorage.delete();
+      _expiryTimer?.cancel();
+      _activeToken = null;
+      _user = null;
+      _errorMessage = null;
+    } catch (_) {
+      _errorMessage = 'تعذّر حذف رمز الجلسة المنتهية من التخزين الآمن.';
+    }
+  }
+
+  void _scheduleExpiryCheck(String token) {
+    _expiryTimer?.cancel();
+    final expiry = _jwtExpiry(token);
+    if (expiry == null) return;
+
+    final remaining = expiry.difference(DateTime.now());
+    final delay = remaining.isNegative || remaining == Duration.zero
+        ? const Duration(minutes: 1)
+        : remaining;
+    _expiryTimer = Timer(delay, () => unawaited(_revalidateAtExpiry(token)));
+  }
+
+  Future<void> _revalidateAtExpiry(String token) async {
+    if (_activeToken != token || !isAuthenticated) return;
+    _status = AuthSessionStatus.restoring;
+    notifyListeners();
+
+    try {
+      _user = await _api.currentUser(token);
+      _status = AuthSessionStatus.signedIn;
+      _scheduleExpiryCheck(token);
+    } on ApiException catch (error) {
+      if (error.statusCode == 401 || error.statusCode == 404) {
+        await _clearExpiredToken();
+        _status = _errorMessage == null
+            ? AuthSessionStatus.signedOut
+            : AuthSessionStatus.error;
+      } else {
+        _user = null;
+        _errorMessage = error.message;
+        _status = AuthSessionStatus.error;
+      }
+    } catch (_) {
+      _user = null;
+      _errorMessage = 'تعذّرت إعادة التحقق من جلسة الدخول.';
+      _status = AuthSessionStatus.error;
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  DateTime? _jwtExpiry(String token) {
+    final segments = token.split('.');
+    if (segments.length != 3) return null;
+    try {
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(segments[1]))),
+      );
+      if (payload is! Map<String, dynamic> || payload['exp'] is! num) {
+        return null;
+      }
+      final seconds = (payload['exp'] as num).toInt();
+      return DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _expiryTimer?.cancel();
+    super.dispose();
+  }
+}

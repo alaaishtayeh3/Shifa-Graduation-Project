@@ -42,10 +42,19 @@ class PatientShell extends StatelessWidget {
       Icons.redeem_outlined,
       AppRoutes.patientRewards,
     ),
-    _PatientDestination('حسابي', Icons.person_outline_rounded, AppRoutes.login),
+    _PatientDestination(
+      'حسابي',
+      Icons.person_outline_rounded,
+      AppRoutes.patientAccount,
+    ),
+    _PatientDestination(
+      'سلة المشتريات',
+      Icons.shopping_basket_outlined,
+      AppRoutes.patientCart,
+    ),
   ];
 
-  static const _mobileDestinations = [0, 1, 2];
+  static const _mobileDestinations = [0, 1, 2, 7];
 
   void _navigate(BuildContext context, int destinationIndex) {
     final route = _destinations[destinationIndex].route;
@@ -75,7 +84,7 @@ class PatientShell extends StatelessWidget {
                 ),
               ),
             ),
-            for (var index = 3; index < _destinations.length; index++)
+            for (var index = 3; index < 6; index++)
               ListTile(
                 leading: Icon(_destinations[index].icon, color: shifaGreen),
                 title: Text(_destinations[index].label),
@@ -102,7 +111,7 @@ class PatientShell extends StatelessWidget {
     ),
   );
 
-  Widget _brand({bool compact = false}) => Row(
+  Widget _brand() => Row(
     children: [
       Container(
         width: 38,
@@ -132,10 +141,6 @@ class PatientShell extends StatelessWidget {
           ),
         ],
       ),
-      if (compact) ...[
-        const Spacer(),
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-      ],
     ],
   );
 
@@ -169,16 +174,19 @@ class PatientShell extends StatelessWidget {
                   horizontal: 10,
                   vertical: 2,
                 ),
-                child: ListTile(
-                  leading: Icon(_destinations[index].icon),
-                  title: Text(_destinations[index].label),
-                  selected: selectedIndex == index,
-                  selectedColor: shifaDeepGreen,
-                  selectedTileColor: const Color(0xFFEAF6F0),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                child: Material(
+                  color: Colors.transparent,
+                  child: ListTile(
+                    leading: Icon(_destinations[index].icon),
+                    title: Text(_destinations[index].label),
+                    selected: selectedIndex == index,
+                    selectedColor: shifaDeepGreen,
+                    selectedTileColor: const Color(0xFFEAF6F0),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    onTap: () => _navigate(context, index),
                   ),
-                  onTap: () => _navigate(context, index),
                 ),
               ),
             const Spacer(),
@@ -229,7 +237,16 @@ class PatientShell extends StatelessWidget {
         appBar: AppBar(
           automaticallyImplyLeading: false,
           titleSpacing: 18,
-          title: _brand(compact: true),
+          title: _brand(),
+          actions: [
+            IconButton(
+              tooltip: 'حسابي',
+              onPressed: () =>
+                  Navigator.of(context)
+                      .pushReplacementNamed(AppRoutes.patientAccount),
+              icon: const Icon(Icons.person_outline_rounded),
+            ),
+          ],
           backgroundColor: Colors.white,
           surfaceTintColor: Colors.white,
           bottom: const PreferredSize(
@@ -239,9 +256,13 @@ class PatientShell extends StatelessWidget {
         ),
         body: _pageBody(mobile: true),
         bottomNavigationBar: NavigationBar(
-          selectedIndex: selectedIndex <= 2 ? selectedIndex : 3,
+          selectedIndex: selectedIndex <= 2
+              ? selectedIndex
+              : selectedIndex == 7
+              ? 3
+              : 4,
           onDestinationSelected: (index) {
-            if (index == 3) {
+            if (index == 4) {
               _showMore(context);
             } else {
               _navigate(context, _mobileDestinations[index]);
@@ -259,6 +280,10 @@ class PatientShell extends StatelessWidget {
             NavigationDestination(
               icon: Icon(Icons.local_pharmacy_outlined),
               label: 'الصيدليات',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.shopping_basket_outlined),
+              label: 'سلة المشتريات',
             ),
             NavigationDestination(
               icon: Icon(Icons.more_horiz_rounded),

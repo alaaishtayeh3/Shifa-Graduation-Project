@@ -1,10 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'app/app_router.dart';
 import 'app/app_routes.dart';
+import 'services/auth_session.dart';
 import 'theme_tokens.dart';
 
-void main() => runApp(const MyApp());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const MyApp());
+  unawaited(AuthSession.instance.restoreSession());
+}
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -19,7 +26,9 @@ class MyApp extends StatelessWidget {
       scaffoldBackgroundColor: const Color(0xFFF8FBF9),
       fontFamily: 'Arial',
     ),
-    initialRoute: AppRoutes.patientHome,
+    initialRoute: const bool.fromEnvironment('SHIFA_CART_PREVIEW')
+        ? AppRoutes.cartDesignPreview
+        : AppRoutes.patientHome,
     onGenerateRoute: AppRouter.onGenerateRoute,
     builder: (context, child) => Directionality(
       textDirection: TextDirection.rtl,

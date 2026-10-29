@@ -5,10 +5,12 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/medicine.dart';
+import '../models/user_profile.dart';
 
 class ApiException implements Exception {
-  const ApiException(this.message);
+  const ApiException(this.message, {this.statusCode});
   final String message;
+  final int? statusCode;
 
   @override
   String toString() => message;
@@ -26,6 +28,7 @@ class ApiClient {
 
   static String get baseUrl {
     if (_override.isNotEmpty) return _override;
+    if (kIsWeb) return 'http://127.0.0.1:3000/api';
     // The Android emulator reaches the host machine at 10.0.2.2.
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:3000/api';
@@ -41,13 +44,120 @@ class ApiClient {
   }
 
   static Future<List<PharmacyOffer>> fetchOffers(String medicineId) async {
-    final rows = await _getList('/medicines/$medicineId/offers');
+    final rows = await fetchOfferRows(medicineId);
     return rows.map(PharmacyOffer.fromJson).toList();
   }
+
+  /// Returns offer rows without applying [PharmacyOffer.fromJson] defaults.
+  /// Comparison UI uses this to distinguish missing price/availability fields
+  /// from explicit values until the backend contract is strengthened.
+  static Future<List<Map<String, dynamic>>> fetchOfferRows(String medicineId) =>
+      _getList('/medicines/$medicineId/offers');
 
   static Future<List<PharmacyOffer>> fetchPharmacies() async {
     final rows = await _getList('/pharmacies');
     return rows.map(PharmacyOffer.fromJson).toList();
+  }
+
+  static Future<AuthCredentials> login({
+    required String email,
+    required String password,
+  }) async {
+    final data = await _postObject('/auth/login', {
+      'email': email,
+      'password': password,
+    });
+    final token = data['token'];
+    final user = data['user'];
+    if (token is! String || user is! Map<String, dynamic>) {
+      throw const ApiException('استجابة تسجيل الدخول غير صالحة.');
+    }
+    return AuthCredentials(token: token, user: UserProfile.fromJson(user));
+  }
+
+  static Future<UserProfile> fetchCurrentUser(String token) async {
+    final data = await _getObject('/auth/me', token: token);
+    return UserProfile.fromJson(data);
+  }
+
+  static Future<Map<String, dynamic>> _postObject(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl$path'),
+            headers: const {'Content-Type': 'application/json'},
+            body: jsonEncode(body),
+          )
+          .timeout(_timeout);
+      return _decodeObject(response);
+    } on ApiException {
+      rethrow;
+    } on TimeoutException {
+      throw const ApiException(
+        'انتهت مهلة الاتصال بالخادم.',
+      );
+    } catch (_) {
+      throw const ApiException(
+        'تعذّر الاتصال بالخادم. تأكد من تشغيله ثم حاول مرة أخرى.',
+      );
+    }
+  }
+
+  static Future<Map<String, dynamic>> _getObject(
+    String path, {
+    required String token,
+  }) async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse('$baseUrl$path'),
+            headers: {'Authorization': 'Bearer $token'},
+          )
+          .timeout(_timeout);
+      return _decodeObject(response);
+    } on ApiException {
+      rethrow;
+    } on TimeoutException {
+      throw const ApiException(
+        'انتهت مهلة الاتصال بالخادم.',
+      );
+    } catch (_) {
+      throw const ApiException(
+        'تعذّر الاتصال بالخادم. تأكد من تشغيله ثم حاول مرة أخرى.',
+      );
+    }
+  }
+
+  static Map<String, dynamic> _decodeObject(http.Response response) {
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final message = decoded is Map<String, dynamic> ? decoded['error'] : null;
+      throw ApiException(
+        _authErrorMessage(response.statusCode, message),
+        statusCode: response.statusCode,
+      );
+    }
+    if (decoded is! Map<String, dynamic>) {
+      throw const ApiException('استجابة الخادم غير صالحة.');
+    }
+    return decoded;
+  }
+
+  static String _authErrorMessage(int statusCode, Object? serverMessage) {
+    if (statusCode == 400) {
+      return 'تحقق من البريد الإلكتروني وكلمة المرور.';
+    }
+    if (statusCode == 401) {
+      return 'البريد أو كلمة المرور غير صحيحة، أو انتهت الجلسة.';
+    }
+    if (statusCode == 404) {
+      return 'لم نعثر على بيانات المستخدم.';
+    }
+    if (statusCode == 403) return 'لا تملك صلاحية للوصول.';
+    return 'خطأ من الخادم ($statusCode).';
   }
 
   static Future<List<Map<String, dynamic>>> _getList(

@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../models/cart_item.dart';
 import '../models/medicine.dart';
 import '../screens/patient/home_screen.dart';
+import '../screens/patient/account_screen.dart';
 import '../screens/patient/family_medication_organizer_screen.dart';
+import '../screens/patient/cart_screen.dart';
+import '../screens/patient/cart_comparison_screen.dart';
+import '../screens/patient/cart_preview_screen.dart';
 import '../screens/patient/login_screen.dart';
 import '../screens/patient/medicine_comparison_screen.dart';
 import '../screens/patient/medicine_donation_screen.dart';
@@ -37,6 +42,13 @@ class AppRouter {
       AppRoutes.patientFamilyOrganizer =>
         const FamilyMedicationOrganizerScreen(),
       AppRoutes.patientRewards => const RewardsScreen(),
+      AppRoutes.patientAccount => const PatientAccountScreen(),
+      AppRoutes.patientCart => const CartScreen(),
+      AppRoutes.patientCartComparison =>
+        settings.arguments is List<CartItem>
+            ? CartComparisonScreen(items: settings.arguments! as List<CartItem>)
+            : const _RouteErrorScreen(message: 'لا توجد عناصر لمقارنتها.'),
+      AppRoutes.cartDesignPreview => const CartPreviewScreen(),
       AppRoutes.login => const LoginScreen(),
       AppRoutes.pharmacyAdminDashboard => const PharmacistDashboardScreen(),
       AppRoutes.platformAdminOverview => const PlatformAdminOverviewScreen(),

@@ -8,6 +8,10 @@ class AppRoutes {
   static const patientMedicineDonation = '/patient/medicine-donation';
   static const patientFamilyOrganizer = '/patient/family-organizer';
   static const patientRewards = '/patient/rewards';
+  static const patientAccount = '/patient/account';
+  static const patientCart = '/patient/cart';
+  static const patientCartComparison = '/patient/cart-comparison';
+  static const cartDesignPreview = '/preview/cart-design';
   static const login = '/login';
   static const pharmacyAdminDashboard = '/pharmacy-admin/dashboard';
   static const platformAdminOverview = '/platform-admin';

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme_tokens.dart';
 import '../../models/medicine.dart';
 import '../../services/api_client.dart';
+import '../../services/cart_store.dart';
 import '../../widgets/async_states.dart';
 import '../../widgets/navigation/patient_shell.dart';
 
@@ -26,6 +27,22 @@ class _MedicineComparisonScreenState extends State<MedicineComparisonScreen> {
 
   void _reload() {
     setState(() => _offers = ApiClient.fetchOffers(widget.medicine.id));
+  }
+
+  void _addToCart(PharmacyOffer offer) {
+    final added = CartStore.instance.addOrIncrement(
+      medicine: widget.medicine,
+      offer: offer,
+    );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          added
+              ? 'تمت إضافة ${widget.medicine.name} إلى السلة.'
+              : 'زادت كمية ${widget.medicine.name} في السلة.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -66,7 +83,10 @@ class _MedicineComparisonScreenState extends State<MedicineComparisonScreen> {
               }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [for (final offer in offers) _OfferCard(offer: offer)],
+                children: [
+                  for (final offer in offers)
+                    _OfferCard(offer: offer, onAdd: () => _addToCart(offer)),
+                ],
               );
             },
           ),
@@ -82,8 +102,9 @@ class _MedicineComparisonScreenState extends State<MedicineComparisonScreen> {
 }
 
 class _OfferCard extends StatelessWidget {
-  const _OfferCard({required this.offer});
+  const _OfferCard({required this.offer, required this.onAdd});
   final PharmacyOffer offer;
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -150,12 +171,32 @@ class _OfferCard extends StatelessWidget {
               fontSize: 21,
             ),
           );
+          final addButton = FilledButton.tonalIcon(
+            onPressed: offer.available ? onAdd : null,
+            icon: const Icon(Icons.add_shopping_cart_rounded),
+            label: Text(offer.available ? 'أضف للسلة' : 'غير متوفر'),
+          );
           return compact
               ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [pharmacy, const SizedBox(height: 12), price],
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    pharmacy,
+                    const SizedBox(height: 12),
+                    price,
+                    const SizedBox(height: 9),
+                    addButton,
+                  ],
                 )
-              : Row(children: [Expanded(child: pharmacy), price]);
+              : Row(
+                  children: [
+                    Expanded(child: pharmacy),
+                    const SizedBox(width: 12),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [price, const SizedBox(height: 8), addButton],
+                    ),
+                  ],
+                );
         },
       ),
     ),
