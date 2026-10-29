@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_routes.dart';
 import '../../data/sample_catalog.dart';
+import '../../models/medicine.dart';
+import '../../services/api_client.dart';
 import '../../theme_tokens.dart';
+import '../../widgets/async_states.dart';
 import '../../widgets/navigation/patient_shell.dart';
 import '../../widgets/sample_badge.dart';
 
@@ -153,92 +156,120 @@ class _HomeScreenState extends State<HomeScreen> {
   );
 }
 
-class _OffersPreview extends StatelessWidget {
+class _OffersPreview extends StatefulWidget {
   const _OffersPreview();
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final columns = constraints.maxWidth >= 850
-          ? 3
-          : constraints.maxWidth >= 540
-          ? 2
-          : 1;
-      return GridView.builder(
-        itemCount: sampleMedicines.length,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columns,
-          crossAxisSpacing: 13,
-          mainAxisSpacing: 13,
-          mainAxisExtent: 176,
-        ),
-        itemBuilder: (context, index) {
-          final medicine = sampleMedicines[index];
-          final offers = sampleOffers[medicine.id] ?? const [];
-          final prices = offers.map((offer) => offer.price).toList()..sort();
-          final lowest = prices.isEmpty ? null : prices.first;
-          final highest = prices.isEmpty ? null : prices.last;
-          final saving = lowest != null && highest != null
-              ? highest - lowest
-              : 0.0;
-          return Card(
-            color: Colors.white,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(17),
-              side: const BorderSide(color: Color(0xFFE7EFEB)),
+  State<_OffersPreview> createState() => _OffersPreviewState();
+}
+
+class _OffersPreviewState extends State<_OffersPreview> {
+  late Future<List<Medicine>> _medicines;
+
+  @override
+  void initState() {
+    super.initState();
+    _medicines = ApiClient.fetchMedicines();
+  }
+
+  void _retry() => setState(() => _medicines = ApiClient.fetchMedicines());
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Medicine>>(
+    future: _medicines,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return const LoadingBlock();
+      }
+      if (snapshot.hasError) {
+        return ErrorBlock(message: snapshot.error.toString(), onRetry: _retry);
+      }
+      final medicines = snapshot.data ?? const <Medicine>[];
+      if (medicines.isEmpty) {
+        return const Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            'لا توجد أدوية للعرض حاليًا.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: shifaMuted),
+          ),
+        );
+      }
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = constraints.maxWidth >= 850
+              ? 3
+              : constraints.maxWidth >= 540
+              ? 2
+              : 1;
+          return GridView.builder(
+            itemCount: medicines.length,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              crossAxisSpacing: 13,
+              mainAxisSpacing: 13,
+              mainAxisExtent: 176,
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(15),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    medicine.name,
-                    style: const TextStyle(
-                      color: shifaInk,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    medicine.strength,
-                    style: const TextStyle(color: shifaMuted, fontSize: 12),
-                  ),
-                  const Spacer(),
-                  Text(
-                    lowest == null
-                        ? 'لا توجد عروض تجريبية'
-                        : 'من ${lowest.toStringAsFixed(2)} ₪',
-                    style: const TextStyle(
-                      color: shifaDeepGreen,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 17,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    saving > 0
-                        ? 'فرق تجريبي حتى ${saving.toStringAsFixed(2)} ₪'
-                        : '${offers.length} عروض تجريبية',
-                    style: const TextStyle(color: shifaMuted, fontSize: 11),
-                  ),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: TextButton(
-                      onPressed: () => Navigator.of(context).pushNamed(
-                        AppRoutes.patientMedicineComparison,
-                        arguments: medicine,
+            itemBuilder: (context, index) {
+              final medicine = medicines[index];
+              return Card(
+                color: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(17),
+                  side: const BorderSide(color: Color(0xFFE7EFEB)),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        medicine.name,
+                        style: const TextStyle(
+                          color: shifaInk,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
                       ),
-                      child: const Text('قارن العروض'),
-                    ),
+                      const SizedBox(height: 4),
+                      Text(
+                        medicine.strength,
+                        style: const TextStyle(color: shifaMuted, fontSize: 12),
+                      ),
+                      const Spacer(),
+                      Text(
+                        '${medicine.offerCount} عروض',
+                        style: const TextStyle(
+                          color: shifaDeepGreen,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 17,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        medicine.genericName,
+                        style: const TextStyle(color: shifaMuted, fontSize: 11),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton(
+                          onPressed: () => Navigator.of(context).pushNamed(
+                            AppRoutes.patientMedicineComparison,
+                            arguments: medicine,
+                          ),
+                          child: const Text('قارن العروض'),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           );
         },
       );
