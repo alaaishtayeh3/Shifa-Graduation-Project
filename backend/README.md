@@ -7,6 +7,7 @@ REST API for the Shifa pharmacy platform. Node.js + Express + MySQL.
 - [Endpoints](#endpoints): [Auth](#auth) · [Medicines](#medicines) · [Pharmacies](#pharmacies) · [Orders](#orders-patients) · [Reminders](#medication-reminders) · [Alerts](#alerts-for-patients) · [Assistant](#medicine-information-assistant) · [Donations](#donations) · [Pharmacy admin](#pharmacy-admin) · [Platform admin](#platform-admin) · [Reports](#reports)
 - [Configuration](#configuration)
 - [Security](#security)
+- [Tests](#tests)
 
 ## Setup
 
@@ -41,6 +42,7 @@ Check it: <http://localhost:3000/api/health> should answer `{"status":"ok","data
 | `npm run migrate` | Create or upgrade the database. Run it again after pulling new changes. |
 | `npm run seed` | Load the sample data (never overwrites existing data) |
 | `npm run create-admin -- "Name" email password` | Create (or promote) a **platform admin**. There is no public way to become one. |
+| `npm test` | Run the automated end-to-end tests (see [Tests](#tests)) |
 
 Uploaded files (prescriptions, donation photos) are saved in `backend/uploads/` and are not committed to git.
 
@@ -306,3 +308,26 @@ Set these in `backend/.env` (see `.env.example`).
 - Spreadsheet (CSV) exports neutralise cells that start with `=`, `+`, `-` or `@`.
 - A user can only see their own orders, reminders and donations. Another user's data answers `404`.
 - Counted data such as prices is read on the server. The app cannot set the price of an order.
+
+## Tests
+
+Six end-to-end suites in `backend/tests/` call the real API against the real database, the way the app does.
+
+```bash
+npm test                      # run every suite
+npm test -- orders reports    # only suites whose file name contains one of these words
+npm test -- --verbose         # also list every passing check
+```
+
+`npm test` starts its own temporary server on port 3300 (you do not need to run `npm run dev`), runs the suites one after another, prints one line per suite and stops the server. It needs MySQL running and `backend/.env` filled in. The assistant suite needs no internet: it talks to a fake openFDA server it starts itself.
+
+| Suite | What it checks |
+|---|---|
+| `orders.e2e.js` | Orders for pickup and delivery, prices fixed at order time, status flow, prescriptions (upload, review, access rules), pharmacy profile, opening hours, delivery zones and fees |
+| `reminders.e2e.js` | Medication reminders, dose logging, patient alerts, stock and expiry tracking, pharmacy alerts, stock taken and returned by orders |
+| `donations-ratings.e2e.js` | Donations with photos and the review queue, ratings and averages, moderation |
+| `reports.e2e.js` | Pharmacy and platform reports against hand-computed totals, date ranges, CSV export, access rules |
+| `assistant.e2e.js` | The OpenFDA assistant: label lookup, Arabic and English questions, missing topics, errors and timeouts, caching, rate limit |
+| `hardening.e2e.js` | Security headers, login rate limits, roles applied at once, weak `JWT_SECRET` refused, CORS list |
+
+**Warning:** the tests use the database named in `.env` and create temporary users, pharmacies and medicines (emails ending in `@test.local`, names starting with `E2E`). They delete all of it when they finish, but never run them against a database with real users.
