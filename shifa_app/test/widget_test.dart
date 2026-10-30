@@ -5,7 +5,7 @@ import 'package:shifa_app/main.dart';
 import 'support/test_support.dart';
 
 void main() {
-  testWidgets('the app starts on the home page', (tester) async {
+  testWidgets('the app starts on the welcome page and a guest continues to the home page', (tester) async {
     signedOut();
     FakeServer()
       ..on('GET', '/medicines', json: [
@@ -25,6 +25,12 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    // First comes the welcome page with its three options.
+    expect(find.text('تسجيل الدخول'), findsOneWidget);
+    expect(find.text('إنشاء حساب'), findsOneWidget);
+    await tester.tap(find.text('المتابعة كزائر'));
     await tester.pumpAndSettle();
 
     // The home page shows real data from the server: a medicine and a pharmacy.

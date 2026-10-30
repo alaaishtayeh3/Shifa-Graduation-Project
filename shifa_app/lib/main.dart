@@ -11,8 +11,10 @@ import 'theme_tokens.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MyApp());
+  // Started before the first frame so the welcome page knows a saved session is being checked
+  // and does not flash its buttons at someone who is already signed in.
   unawaited(AuthSession.instance.restoreSession());
+  runApp(const MyApp());
   unawaited(AppLocale.instance.restore());
 }
 
@@ -40,7 +42,7 @@ class MyApp extends StatelessWidget {
         ),
         initialRoute: const bool.fromEnvironment('SHIFA_CART_PREVIEW')
             ? AppRoutes.cartDesignPreview
-            : AppRoutes.patientHome,
+            : AppRoutes.welcome,
         onGenerateRoute: AppRouter.onGenerateRoute,
       ),
     ),

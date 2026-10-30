@@ -1,6 +1,8 @@
 class AppRoutes {
   AppRoutes._();
 
+  /// The first page: sign in, create an account or continue as a guest.
+  static const welcome = '/';
   static const patientHome = '/patient';
   static const patientMedicines = '/patient/medicines';
   static const patientMedicineComparison = '/patient/medicine-comparison';

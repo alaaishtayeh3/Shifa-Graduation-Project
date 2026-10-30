@@ -1,46 +1,348 @@
 import 'package:flutter/material.dart';
 
+import '../../app/app_routes.dart';
 import '../../l10n/app_locale.dart';
 import '../../models/json_helpers.dart';
 import '../../models/pharmacy_profile.dart';
+import '../../services/cart_store.dart';
 import '../../services/patient_api.dart';
 import '../../theme_tokens.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/navigation/patient_shell.dart';
 
-/// One pharmacy: contact details, opening hours, delivery zones and reviews.
-class PharmacyDetailScreen extends StatelessWidget {
+enum _Tab { medicines, about, hours, reviews }
+
+/// A pharmacy's own page, like a small shop of its own: its medicines and prices (order from
+/// this pharmacy only), plus its contact details, opening hours, delivery zones and reviews.
+class PharmacyDetailScreen extends StatefulWidget {
   const PharmacyDetailScreen({super.key, required this.pharmacyId});
 
   final int pharmacyId;
+
+  @override
+  State<PharmacyDetailScreen> createState() => _PharmacyDetailScreenState();
+}
+
+class _PharmacyDetailScreenState extends State<PharmacyDetailScreen> {
+  _Tab _tab = _Tab.medicines;
+
+  String _label(BuildContext context, _Tab tab) => switch (tab) {
+    _Tab.medicines => context.tr('الأدوية', 'Medicines'),
+    _Tab.about => context.tr('عن الصيدلية', 'About'),
+    _Tab.hours => context.tr('الدوام والتوصيل', 'Hours & delivery'),
+    _Tab.reviews => context.tr('التقييمات', 'Reviews'),
+  };
 
   @override
   Widget build(BuildContext context) => PatientShell(
     title: context.tr('الصيدلية', 'Pharmacy'),
     selectedIndex: 2,
     child: AsyncSection<PharmacyProfile>(
-      load: () => PharmaciesApi.profile(pharmacyId),
+      load: () => PharmaciesApi.profile(widget.pharmacyId),
       builder: (context, pharmacy, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          PageHeading(
-            title: pharmacy.name,
-            subtitle: pharmacy.area,
-            trailing: pharmacy.openNow == null
-                ? null
-                : StatusChip(
-                    label: pharmacy.openNow! ? context.tr('مفتوحة الآن', 'Open now') : context.tr('مغلقة الآن', 'Closed now'),
-                    color: pharmacy.openNow! ? const Color(0xFF116B4A) : const Color(0xFFB3463A),
-                  ),
+          _Banner(pharmacy: pharmacy),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final tab in _Tab.values)
+                ChoiceChip(
+                  label: Text(_label(context, tab)),
+                  selected: _tab == tab,
+                  onSelected: (_) => setState(() => _tab = tab),
+                ),
+            ],
           ),
-          _Contact(pharmacy: pharmacy),
-          _Hours(pharmacy: pharmacy),
-          _Zones(pharmacy: pharmacy),
-          _Reviews(pharmacyId: pharmacy.id),
+          const SizedBox(height: 16),
+          switch (_tab) {
+            _Tab.medicines => _Shelf(pharmacy: pharmacy),
+            _Tab.about => _Contact(pharmacy: pharmacy),
+            _Tab.hours => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [_Hours(pharmacy: pharmacy), _Zones(pharmacy: pharmacy)],
+            ),
+            _Tab.reviews => _Reviews(pharmacyId: pharmacy.id),
+          },
         ],
       ),
     ),
   );
+}
+
+/// The top of the pharmacy's page: its name, where it is, and whether it is open.
+class _Banner extends StatelessWidget {
+  const _Banner({required this.pharmacy});
+
+  final PharmacyProfile pharmacy;
+
+  Widget _pill(String text, {IconData? icon}) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: 0.18),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (icon != null) ...[Icon(icon, size: 15, color: Colors.white), const SizedBox(width: 6)],
+        Text(text, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
+      ],
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 16),
+    padding: const EdgeInsets.all(22),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [Color(0xFF116B4A), Color(0xFF16845B), Color(0xFF218E67)],
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+      ),
+      borderRadius: BorderRadius.circular(22),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
+              child: const Icon(Icons.local_pharmacy_rounded, color: shifaGreen, size: 28),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    pharmacy.name,
+                    style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    pharmacy.address == null ? pharmacy.area : '${pharmacy.area} · ${pharmacy.address}',
+                    style: const TextStyle(color: Color(0xFFD7EFE4)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (pharmacy.openNow != null)
+              _pill(
+                pharmacy.openNow! ? context.tr('مفتوحة الآن', 'Open now') : context.tr('مغلقة الآن', 'Closed now'),
+                icon: pharmacy.openNow! ? Icons.check_circle_outline_rounded : Icons.schedule_rounded,
+              ),
+            if (pharmacy.ratingCount > 0)
+              _pill('${pharmacy.averageRating?.toStringAsFixed(1)} (${pharmacy.ratingCount})', icon: Icons.star_rounded),
+            _pill(
+              pharmacy.deliveryAvailable ? context.tr('توصيل متاح', 'Delivery available') : context.tr('استلام من الصيدلية', 'Pickup only'),
+              icon: pharmacy.deliveryAvailable ? Icons.delivery_dining_outlined : Icons.storefront_outlined,
+            ),
+            if (pharmacy.phone != null) _pill(pharmacy.phone!, icon: Icons.phone_outlined),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// This pharmacy's shelf: search, its medicines with its own prices, and a basket summary.
+class _Shelf extends StatefulWidget {
+  const _Shelf({required this.pharmacy});
+
+  final PharmacyProfile pharmacy;
+
+  @override
+  State<_Shelf> createState() => _ShelfState();
+}
+
+class _ShelfState extends State<_Shelf> {
+  String _query = '';
+
+  bool _matches(PharmacyMedicine item) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return item.medicine.name.toLowerCase().contains(q) || item.medicine.genericName.toLowerCase().contains(q);
+  }
+
+  void _add(PharmacyMedicine item) {
+    final added = CartStore.instance.addOrIncrement(
+      medicine: item.medicine,
+      offer: item.offerFrom(widget.pharmacy),
+    );
+    showMessage(
+      context,
+      added
+          ? context.tr('تمت إضافة ${item.medicine.name} إلى السلة.', '${item.medicine.name} was added to the cart.')
+          : context.tr('زادت كمية ${item.medicine.name} في السلة.', 'The quantity of ${item.medicine.name} in the cart went up.'),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _BasketBar(pharmacy: widget.pharmacy),
+      TextField(
+        onChanged: (value) => setState(() => _query = value),
+        decoration: InputDecoration(
+          hintText: context.tr('ابحث في أدوية هذه الصيدلية', "Search this pharmacy's medicines"),
+          prefixIcon: const Icon(Icons.search_rounded),
+          filled: true,
+          fillColor: Colors.white,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFDCE7E1)),
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
+      AsyncSection<List<PharmacyMedicine>>(
+        load: () => PharmaciesApi.medicines(widget.pharmacy.id),
+        builder: (context, items, _) {
+          if (items.isEmpty) {
+            return _Empty(context.tr('لم تضف هذه الصيدلية أي أدوية بعد.', 'This pharmacy has not listed any medicines yet.'));
+          }
+          final shown = items.where(_matches).toList();
+          if (shown.isEmpty) {
+            return _Empty(context.tr('لا توجد أدوية مطابقة لبحثك.', 'No medicines match your search.'));
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [for (final item in shown) _MedicineRow(item: item, onAdd: () => _add(item))],
+          );
+        },
+      ),
+    ],
+  );
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => SectionCard(
+    child: Center(child: Text(text, textAlign: TextAlign.center, style: const TextStyle(color: shifaMuted))),
+  );
+}
+
+/// Shows what is in the basket from this pharmacy, with a way to open the cart.
+class _BasketBar extends StatelessWidget {
+  const _BasketBar({required this.pharmacy});
+
+  final PharmacyProfile pharmacy;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: CartStore.instance,
+    builder: (context, _) {
+      final lines = CartStore.instance.items.where(
+        (item) => item.pharmacyName == pharmacy.name && item.pharmacyArea == pharmacy.area,
+      );
+      final units = lines.fold<int>(0, (sum, item) => sum + item.quantity);
+      if (units == 0) return const SizedBox.shrink();
+      final total = CartStore.instance.subtotalForPharmacy(
+        pharmacyName: pharmacy.name,
+        pharmacyArea: pharmacy.area,
+      );
+      return SectionCard(
+        color: const Color(0xFFEAF6F0),
+        borderColor: const Color(0xFFCFE8DB),
+        child: Row(
+          children: [
+            const Icon(Icons.shopping_basket_outlined, color: shifaGreen),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                context.tr(
+                  '$units من هذه الصيدلية · ${shekel(total)}',
+                  '$units from this pharmacy · ${shekel(total)}',
+                ),
+                style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
+              ),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pushNamed(AppRoutes.patientCart),
+              child: Text(context.tr('عرض السلة', 'View cart')),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _MedicineRow extends StatelessWidget {
+  const _MedicineRow({required this.item, required this.onAdd});
+
+  final PharmacyMedicine item;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final medicine = item.medicine;
+    return SectionCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(color: const Color(0xFFEAF6F0), borderRadius: BorderRadius.circular(13)),
+            child: const Icon(Icons.medication_outlined, color: shifaGreen),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(medicine.name, style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 2),
+                Text('${medicine.genericName} · ${medicine.strength}', style: const TextStyle(color: shifaMuted, fontSize: 13)),
+                if (medicine.requiresPrescription) ...[
+                  const SizedBox(height: 6),
+                  StatusChip(label: context.tr('يحتاج وصفة طبية', 'Prescription required'), color: const Color(0xFFB3463A)),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                shekel(item.price),
+                style: TextStyle(
+                  color: item.available ? shifaDeepGreen : shifaMuted,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
+              ),
+              const SizedBox(height: 6),
+              item.available
+                  ? FilledButton.tonal(onPressed: onAdd, child: Text(context.tr('أضف للسلة', 'Add to cart')))
+                  : Text(context.tr('غير متوفر', 'Unavailable'), style: const TextStyle(color: shifaMuted, fontSize: 13)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 String dayName(BuildContext context, int day) {

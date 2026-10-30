@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/medicine.dart';
+import '../models/social_providers.dart';
 import '../models/user_profile.dart';
 
 class ApiException implements Exception {
@@ -96,6 +97,31 @@ class ApiClient {
     return AuthCredentials(token: token, user: UserProfile.fromJson(user));
   }
 
+  /// Which of the Google/Facebook buttons the server has set up.
+  static Future<SocialProviders> fetchSocialProviders() async =>
+      SocialProviders.fromJson(await _getObject('/auth/providers'));
+
+  /// [idToken] is the Google ID token the app received from Google Sign-In.
+  static Future<AuthCredentials> loginWithGoogle(String idToken) =>
+      _socialLogin('/auth/google', {'idToken': idToken});
+
+  /// [accessToken] is the access token the app received from Facebook Login.
+  static Future<AuthCredentials> loginWithFacebook(String accessToken) =>
+      _socialLogin('/auth/facebook', {'accessToken': accessToken});
+
+  static Future<AuthCredentials> _socialLogin(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    final data = await _postObject(path, body);
+    final token = data['token'];
+    final user = data['user'];
+    if (token is! String || user is! Map<String, dynamic>) {
+      throw const ApiException('استجابة تسجيل الدخول غير صالحة.');
+    }
+    return AuthCredentials(token: token, user: UserProfile.fromJson(user));
+  }
+
   static Future<UserProfile> fetchCurrentUser(String token) async {
     final data = await _getObject('/auth/me', token: token);
     return UserProfile.fromJson(data);
@@ -129,13 +155,13 @@ class ApiClient {
 
   static Future<Map<String, dynamic>> _getObject(
     String path, {
-    required String token,
+    String? token,
   }) async {
     try {
       final response = await httpClient
           .get(
             Uri.parse('$baseUrl$path'),
-            headers: {'Authorization': 'Bearer $token'},
+            headers: {if (token != null) 'Authorization': 'Bearer $token'},
           )
           .timeout(_timeout);
       return _decodeObject(response);

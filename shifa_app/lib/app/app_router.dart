@@ -21,6 +21,7 @@ import '../screens/patient/medicine_donation_screen.dart';
 import '../screens/patient/medicines_screen.dart';
 import '../screens/patient/pharmacy_directory_screen.dart';
 import '../screens/patient/rewards_screen.dart';
+import '../screens/patient/welcome_screen.dart';
 import '../screens/pharmacy_admin/dashboard_screen.dart';
 import '../screens/platform_admin/overview_screen.dart';
 import 'app_routes.dart';
@@ -30,6 +31,7 @@ class AppRouter {
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     final Widget page = switch (settings.name) {
+      AppRoutes.welcome => const WelcomeScreen(),
       AppRoutes.patientHome => const HomeScreen(),
       AppRoutes.patientMedicines => MedicinesScreen(
         query: settings.arguments is String

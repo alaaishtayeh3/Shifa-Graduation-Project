@@ -461,12 +461,20 @@ void _pharmacyTests() {
         });
       await pumpScreen(tester, const PharmacyDetailScreen(pharmacyId: 1));
 
-      expect(find.text('شارع الإرسال'), findsOneWidget);
-      expect(find.text('02-000-0001'), findsOneWidget);
+      Future<void> openTab(String label) async {
+        await tester.tap(find.widgetWithText(ChoiceChip, label));
+        await tester.pumpAndSettle();
+      }
+
+      await openTab('عن الصيدلية');
+      expect(find.text('شارع الإرسال'), findsWidgets);
+      expect(find.text('02-000-0001'), findsWidgets);
+      await openTab('الدوام والتوصيل');
       expect(find.text('الأحد'), findsOneWidget);
       expect(find.text('08:30 - 21:00'), findsOneWidget);
       expect(find.text('مغلقة'), findsOneWidget); // Friday
       expect(find.text('رسوم التوصيل 5.00 ₪'), findsOneWidget);
+      await openTab('التقييمات');
       expect(find.text('خدمة ممتازة'), findsOneWidget);
       expect(find.text('سارة'), findsOneWidget);
     });
@@ -476,8 +484,12 @@ void _pharmacyTests() {
         ..on('GET', '/pharmacies/1', json: {...pharmacyJson(delivery: false, zones: const []), 'hours': [], 'openNow': null, 'ratingCount': 0, 'averageRating': null})
         ..on('GET', '/pharmacies/1/ratings', json: {'average': null, 'count': 0, 'breakdown': {}, 'ratings': []});
       await pumpScreen(tester, const PharmacyDetailScreen(pharmacyId: 1));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'الدوام والتوصيل'));
+      await tester.pumpAndSettle();
       expect(find.text('لم تنشر الصيدلية ساعات عملها بعد.'), findsOneWidget);
       expect(find.text('لا يوجد توصيل من هذه الصيدلية حاليًا.'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'التقييمات'));
+      await tester.pumpAndSettle();
       expect(find.textContaining('لا توجد تقييمات بعد'), findsOneWidget);
     });
   });
@@ -585,6 +597,9 @@ void _accountTests() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
+      // The app opens on the welcome page; a guest continues to the home page.
+      await tester.tap(find.text('المتابعة كزائر'));
       await tester.pumpAndSettle();
 
       expect(find.text('الأدوية'), findsWidgets);

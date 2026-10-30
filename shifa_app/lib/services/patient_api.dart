@@ -110,6 +110,12 @@ class PharmaciesApi {
     _map(await ApiHttp.send('GET', '/pharmacies/$id', auth: false)),
   );
 
+  /// The medicines this pharmacy sells, with its own prices.
+  static Future<List<PharmacyMedicine>> medicines(int id) async =>
+      _list(await ApiHttp.send('GET', '/pharmacies/$id/medicines', auth: false))
+          .map(PharmacyMedicine.fromJson)
+          .toList();
+
   static Future<PharmacyReviews> reviews(int id, {int limit = 20, int offset = 0}) async =>
       PharmacyReviews.fromJson(
         _map(

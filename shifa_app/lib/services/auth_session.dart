@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../models/social_providers.dart';
 import '../models/user_profile.dart';
 import 'api_client.dart';
 
@@ -16,6 +17,13 @@ abstract interface class AuthApi {
   });
 
   Future<UserProfile> currentUser(String token);
+}
+
+/// The Google and Facebook calls, kept apart from [AuthApi] so it stays small.
+abstract interface class SocialAuthApi {
+  Future<SocialProviders> providers();
+  Future<AuthCredentials> loginWithGoogle(String idToken);
+  Future<AuthCredentials> loginWithFacebook(String accessToken);
 }
 
 abstract interface class AuthTokenStorage {
@@ -42,7 +50,7 @@ class SecureAuthTokenStorage implements AuthTokenStorage {
   Future<void> delete() => _storage.delete(key: _tokenKey);
 }
 
-class _ApiAuth implements AuthApi {
+class _ApiAuth implements AuthApi, SocialAuthApi {
   @override
   Future<AuthCredentials> login({
     required String email,
@@ -52,17 +60,33 @@ class _ApiAuth implements AuthApi {
   @override
   Future<UserProfile> currentUser(String token) =>
       ApiClient.fetchCurrentUser(token);
+
+  @override
+  Future<SocialProviders> providers() => ApiClient.fetchSocialProviders();
+
+  @override
+  Future<AuthCredentials> loginWithGoogle(String idToken) =>
+      ApiClient.loginWithGoogle(idToken);
+
+  @override
+  Future<AuthCredentials> loginWithFacebook(String accessToken) =>
+      ApiClient.loginWithFacebook(accessToken);
 }
 
 class AuthSession extends ChangeNotifier {
-  AuthSession({AuthApi? api, AuthTokenStorage? tokenStorage})
-    : _api = api ?? _ApiAuth(),
-      _tokenStorage = tokenStorage ?? SecureAuthTokenStorage();
+  AuthSession({
+    AuthApi? api,
+    SocialAuthApi? socialApi,
+    AuthTokenStorage? tokenStorage,
+  }) : _api = api ?? _ApiAuth(),
+       _socialApi = socialApi ?? _ApiAuth(),
+       _tokenStorage = tokenStorage ?? SecureAuthTokenStorage();
 
   /// The session shared by the whole app. Tests replace it with one backed by fakes.
   static AuthSession instance = AuthSession();
 
   final AuthApi _api;
+  final SocialAuthApi _socialApi;
   final AuthTokenStorage _tokenStorage;
 
   AuthSessionStatus _status = AuthSessionStatus.signedOut;
@@ -121,17 +145,48 @@ class AuthSession extends ChangeNotifier {
     }
   }
 
-  Future<void> signIn({required String email, required String password}) async {
+  /// With [rememberMe] off the token is kept in memory only, so the next app start is signed out.
+  Future<void> signIn({
+    required String email,
+    required String password,
+    bool rememberMe = true,
+  }) => _signInWith(
+    () => _api.login(email: email.trim(), password: password),
+    rememberMe,
+  );
+
+  /// [idToken] is the ID token Google Sign-In gave the app.
+  Future<void> signInWithGoogle(String idToken, {bool rememberMe = true}) =>
+      _signInWith(() => _socialApi.loginWithGoogle(idToken), rememberMe);
+
+  /// [accessToken] is the access token Facebook Login gave the app.
+  Future<void> signInWithFacebook(String accessToken, {bool rememberMe = true}) =>
+      _signInWith(() => _socialApi.loginWithFacebook(accessToken), rememberMe);
+
+  /// Which social buttons the server supports. Nothing is offered if it cannot be asked.
+  Future<SocialProviders> loadSocialProviders() async {
+    try {
+      return await _socialApi.providers();
+    } catch (_) {
+      return SocialProviders.none;
+    }
+  }
+
+  Future<void> _signInWith(
+    Future<AuthCredentials> Function() authenticate,
+    bool rememberMe,
+  ) async {
     _busy = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final credentials = await _api.login(
-        email: email.trim(),
-        password: password,
-      );
-      await _tokenStorage.write(credentials.token);
+      final credentials = await authenticate();
+      if (rememberMe) {
+        await _tokenStorage.write(credentials.token);
+      } else {
+        await _tokenStorage.delete();
+      }
       final user = await _api.currentUser(credentials.token);
       _activeToken = credentials.token;
       _user = user;

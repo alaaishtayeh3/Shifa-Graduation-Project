@@ -189,39 +189,46 @@ class PatientShell extends StatelessWidget {
               child: _brand(),
             ),
             const Divider(height: 1, color: Color(0xFFE8EFEB)),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(18, 19, 18, 8),
-              child: Text(
-                context.tr('مساحة المستخدم', 'Your space'),
-                style: TextStyle(
-                  color: shifaMuted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+            // Scrolls on short windows so the list never overflows the sidebar.
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(18, 19, 18, 8),
+                    child: Text(
+                      context.tr('مساحة المستخدم', 'Your space'),
+                      style: TextStyle(
+                        color: shifaMuted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  for (var index = 0; index < _destinations.length; index++)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 2,
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: ListTile(
+                          leading: Icon(_destinations[index].icon),
+                          title: Text(_destinations[index].label(context)),
+                          selected: selectedIndex == index,
+                          selectedColor: shifaDeepGreen,
+                          selectedTileColor: const Color(0xFFEAF6F0),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          onTap: () => _navigate(context, index),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
-            for (var index = 0; index < _destinations.length; index++)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 2,
-                ),
-                child: Material(
-                  color: Colors.transparent,
-                  child: ListTile(
-                    leading: Icon(_destinations[index].icon),
-                    title: Text(_destinations[index].label(context)),
-                    selected: selectedIndex == index,
-                    selectedColor: shifaDeepGreen,
-                    selectedTileColor: const Color(0xFFEAF6F0),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    onTap: () => _navigate(context, index),
-                  ),
-                ),
-              ),
-            const Spacer(),
             const Padding(padding: EdgeInsets.all(8), child: LanguageToggle()),
           ],
         ),

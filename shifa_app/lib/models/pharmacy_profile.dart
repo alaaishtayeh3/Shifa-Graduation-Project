@@ -1,4 +1,5 @@
 import 'json_helpers.dart';
+import 'medicine.dart';
 
 class OpeningHours {
   const OpeningHours({required this.day, required this.closed, this.opens, this.closes});
@@ -129,4 +130,29 @@ class PharmacyReviews {
   /// How many ratings of each star (1 to 5).
   final Map<int, int> breakdown;
   final List<PharmacyReview> reviews;
+}
+
+/// One medicine on a pharmacy's own shelf, with that pharmacy's price.
+class PharmacyMedicine {
+  const PharmacyMedicine({required this.medicine, required this.price, required this.available});
+
+  /// A row of `GET /pharmacies/:id/medicines`: the catalog fields plus `price` and `available`.
+  factory PharmacyMedicine.fromJson(Map<String, dynamic> json) => PharmacyMedicine(
+    medicine: Medicine.fromJson(json),
+    price: asDouble(json['price']),
+    available: json['available'] == true,
+  );
+
+  final Medicine medicine;
+  final double price;
+  final bool available;
+
+  /// The same thing in the form the cart takes.
+  PharmacyOffer offerFrom(PharmacyProfile pharmacy) => PharmacyOffer(
+    pharmacyId: pharmacy.id,
+    pharmacyName: pharmacy.name,
+    area: pharmacy.area,
+    price: price,
+    available: available,
+  );
 }
