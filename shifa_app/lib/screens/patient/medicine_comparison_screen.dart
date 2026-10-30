@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../app/app_routes.dart';
+import '../../l10n/app_locale.dart';
 import '../../theme_tokens.dart';
 import '../../models/medicine.dart';
 import '../../services/api_client.dart';
@@ -26,7 +28,9 @@ class _MedicineComparisonScreenState extends State<MedicineComparisonScreen> {
   }
 
   void _reload() {
-    setState(() => _offers = ApiClient.fetchOffers(widget.medicine.id));
+    setState(() {
+      _offers = ApiClient.fetchOffers(widget.medicine.id);
+    });
   }
 
   void _addToCart(PharmacyOffer offer) {
@@ -38,8 +42,14 @@ class _MedicineComparisonScreenState extends State<MedicineComparisonScreen> {
       SnackBar(
         content: Text(
           added
-              ? 'تمت إضافة ${widget.medicine.name} إلى السلة.'
-              : 'زادت كمية ${widget.medicine.name} في السلة.',
+              ? context.tr(
+                  'تمت إضافة ${widget.medicine.name} إلى السلة.',
+                  '${widget.medicine.name} was added to the cart.',
+                )
+              : context.tr(
+                  'زادت كمية ${widget.medicine.name} في السلة.',
+                  'The quantity of ${widget.medicine.name} in the cart went up.',
+                ),
         ),
       ),
     );
@@ -49,13 +59,13 @@ class _MedicineComparisonScreenState extends State<MedicineComparisonScreen> {
   Widget build(BuildContext context) {
     final medicine = widget.medicine;
     return PatientShell(
-      title: 'مقارنة الأسعار',
+      title: context.tr('مقارنة الأسعار', 'Price comparison'),
       selectedIndex: 1,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'مقارنة العروض',
+            context.tr('مقارنة العروض', 'Compare offers'),
             style: Theme.of(context).textTheme.headlineMedium
                 ?.copyWith(color: shifaInk, fontWeight: FontWeight.w800),
           ),
@@ -64,7 +74,23 @@ class _MedicineComparisonScreenState extends State<MedicineComparisonScreen> {
             '${medicine.name} · ${medicine.strength}',
             style: const TextStyle(color: shifaMuted),
           ),
-          const SizedBox(height: 18),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () => Navigator.of(context).pushNamed(
+                AppRoutes.patientAssistant,
+                arguments: medicine,
+              ),
+              icon: const Icon(Icons.support_agent_rounded, size: 18),
+              label: Text(
+                context.tr(
+                  'معلومات عن هذا الدواء من نشرته الرسمية',
+                  "Information about this medicine from its official label",
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
           FutureBuilder<List<PharmacyOffer>>(
             future: _offers,
             builder: (context, snapshot) {
@@ -79,7 +105,12 @@ class _MedicineComparisonScreenState extends State<MedicineComparisonScreen> {
               }
               final offers = snapshot.data!;
               if (offers.isEmpty) {
-                return const Text('لا توجد عروض لهذا الدواء حاليًا.');
+                return Text(
+                  context.tr(
+                    'لا توجد عروض لهذا الدواء حاليًا.',
+                    'There are no offers for this medicine right now.',
+                  ),
+                );
               }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -91,9 +122,12 @@ class _MedicineComparisonScreenState extends State<MedicineComparisonScreen> {
             },
           ),
           const SizedBox(height: 8),
-          const Text(
-            'تحقّق من الصيدلية مباشرة قبل اتخاذ قرار صحي، فقد تتغير الأسعار والتوفر.',
-            style: TextStyle(color: shifaMuted, height: 1.6, fontSize: 12),
+          Text(
+            context.tr(
+              'تحقّق من الصيدلية مباشرة قبل اتخاذ قرار صحي، فقد تتغير الأسعار والتوفر.',
+              'Check with the pharmacy directly before any health decision; prices and availability may change.',
+            ),
+            style: const TextStyle(color: shifaMuted, height: 1.6, fontSize: 12),
           ),
         ],
       ),
@@ -133,7 +167,7 @@ class _OfferCard extends StatelessWidget {
               ),
               const SizedBox(height: 5),
               Text(
-                'المنطقة: ${offer.area}',
+                context.tr('المنطقة: ${offer.area}', 'Area: ${offer.area}'),
                 style: const TextStyle(color: shifaMuted),
               ),
               const SizedBox(height: 8),
@@ -151,7 +185,9 @@ class _OfferCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    offer.available ? 'متوفر' : 'غير متوفر',
+                    offer.available
+                        ? context.tr('متوفر', 'Available')
+                        : context.tr('غير متوفر', 'Unavailable'),
                     style: TextStyle(
                       color: offer.available
                           ? shifaDeepGreen
@@ -174,7 +210,11 @@ class _OfferCard extends StatelessWidget {
           final addButton = FilledButton.tonalIcon(
             onPressed: offer.available ? onAdd : null,
             icon: const Icon(Icons.add_shopping_cart_rounded),
-            label: Text(offer.available ? 'أضف للسلة' : 'غير متوفر'),
+            label: Text(
+              offer.available
+                  ? context.tr('أضف للسلة', 'Add to cart')
+                  : context.tr('غير متوفر', 'Unavailable'),
+            ),
           );
           return compact
               ? Column(

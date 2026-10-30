@@ -30,6 +30,7 @@ class Medicine {
 
 class PharmacyOffer {
   const PharmacyOffer({
+    this.pharmacyId,
     required this.pharmacyName,
     required this.area,
     required this.price,
@@ -39,12 +40,15 @@ class PharmacyOffer {
   /// Works for both `/medicines/:id/offers` rows and `/pharmacies` rows
   /// (which have no price or availability).
   factory PharmacyOffer.fromJson(Map<String, dynamic> json) => PharmacyOffer(
+    pharmacyId: ((json['pharmacyId'] ?? json['id']) as num?)?.toInt(),
     pharmacyName: (json['pharmacyName'] ?? json['name']) as String,
     area: json['area'] as String,
     price: (json['price'] as num?)?.toDouble() ?? 0,
     available: json['available'] as bool? ?? true,
   );
 
+  /// The pharmacy's id on the server. Needed to place an order.
+  final int? pharmacyId;
   final String pharmacyName;
   final String area;
   final double price;

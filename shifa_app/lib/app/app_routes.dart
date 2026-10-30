@@ -1,6 +1,8 @@
 class AppRoutes {
   AppRoutes._();
 
+  /// The first page: sign in, create an account or continue as a guest.
+  static const welcome = '/';
   static const patientHome = '/patient';
   static const patientMedicines = '/patient/medicines';
   static const patientMedicineComparison = '/patient/medicine-comparison';
@@ -11,6 +13,13 @@ class AppRoutes {
   static const patientAccount = '/patient/account';
   static const patientCart = '/patient/cart';
   static const patientCartComparison = '/patient/cart-comparison';
+  static const patientCheckout = '/patient/checkout';
+  static const patientOrders = '/patient/orders';
+  static const patientOrderDetail = '/patient/order';
+  static const patientReminders = '/patient/reminders';
+  static const patientAssistant = '/patient/assistant';
+  static const patientPharmacyDetail = '/patient/pharmacy';
+  static const register = '/register';
   static const cartDesignPreview = '/preview/cart-design';
   static const login = '/login';
   static const pharmacyAdminDashboard = '/pharmacy-admin/dashboard';

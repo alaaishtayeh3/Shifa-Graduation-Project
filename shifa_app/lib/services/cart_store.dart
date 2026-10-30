@@ -63,6 +63,7 @@ class CartStore extends ChangeNotifier {
         pharmacyName: offer.pharmacyName,
         pharmacyArea: offer.area,
         quantity: 1,
+        pharmacyId: offer.pharmacyId,
       ),
     );
     notifyListeners();
@@ -75,6 +76,15 @@ class CartStore extends ChangeNotifier {
     if (index < 0) return;
     _items[index] = _items[index].copyWith(quantity: quantity);
     notifyListeners();
+  }
+
+  /// Removes every line of one pharmacy, after its order has been placed.
+  void removePharmacy({required String pharmacyName, required String pharmacyArea}) {
+    final before = _items.length;
+    _items.removeWhere(
+      (item) => item.pharmacyName == pharmacyName && item.pharmacyArea == pharmacyArea,
+    );
+    if (_items.length != before) notifyListeners();
   }
 
   void remove(CartItem item) {

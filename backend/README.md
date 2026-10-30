@@ -4,7 +4,7 @@ REST API for the Shifa pharmacy platform. Node.js + Express + MySQL.
 
 - [Setup](#setup)
 - [How the API works](#how-the-api-works)
-- [Endpoints](#endpoints): [Auth](#auth) · [Medicines](#medicines) · [Pharmacies](#pharmacies) · [Orders](#orders-patients) · [Reminders](#medication-reminders) · [Alerts](#alerts-for-patients) · [Assistant](#medicine-information-assistant) · [Donations](#donations) · [Pharmacy admin](#pharmacy-admin) · [Platform admin](#platform-admin) · [Reports](#reports)
+- [Endpoints](#endpoints): [Auth](#auth) · [Medicines](#medicines) · [Pharmacies](#pharmacies) · [Orders](#orders-patients) · [Reminders](#medication-reminders) · [Alerts](#alerts-for-patients) · [Assistant](#medicine-information-assistant) · [Donations](#donations) · [Rewards](#rewards) · [Pharmacy admin](#pharmacy-admin) · [Platform admin](#platform-admin) · [Reports](#reports)
 - [Configuration](#configuration)
 - [Security](#security)
 - [Tests](#tests)
@@ -94,16 +94,25 @@ In the tables below, **public** means no login, **any user** means any logged-in
 |---|---|---|---|
 | POST | `/auth/register` | public | `{name, email, password}` (password 8+ characters). Always creates a `patient`. Returns `201 {token, user}`. `409` if the email exists. |
 | POST | `/auth/login` | public | `{email, password}` → `{token, user}`. Limited to 10 tries per account and 20 per device every 15 minutes. |
+| POST | `/auth/google` | public | `{idToken}`: the Google ID token the app gets from Google Sign-In. Returns `{token, user}` like login. |
+| POST | `/auth/facebook` | public | `{accessToken}`: the access token the app gets from Facebook Login. Returns `{token, user}` like login. |
+| GET | `/auth/providers` | public | `{google: {enabled, clientId}, facebook: {enabled, appId}}`: which social buttons work, plus the public ids the app needs to start each sign-in. |
 | GET | `/auth/me` | any user | `{id, name, email, role}` |
 
 `user` is `{id, name, email, role}`.
+
+**Social sign-in.** The app signs the user in with Google or Facebook, then sends the token it received to the matching endpoint. The server checks the token itself (Google: signature, audience and issuer; Facebook: the token must belong to this app) and never trusts an email sent by the app.
+- A person seen for the first time gets a new `patient` account with a random password nobody knows.
+- If a `patient` account with the same email already exists, the Google/Facebook account is linked to it. The password keeps working.
+- An email that belongs to a `pharmacy_admin` or `platform_admin` is never linked: `403`, sign in with the password.
+- `400` if the provider shares no email address (Facebook accounts without one). `401` for a bad, expired or foreign token and for a Google email that is not verified. `501` if the server has no Google/Facebook settings (see [Configuration](#configuration)). `502` if the provider cannot be reached.
 
 ### Medicines
 
 | Method | Path | Who | Notes |
 |---|---|---|---|
 | GET | `/medicines?search=` | public | Searches name and generic name. → `[{id, name, genericName, strength, category, requiresPrescription, offerCount}]` |
-| GET | `/medicines/:id/offers` | public | Price per pharmacy, cheapest first → `[{pharmacyName, area, price, available}]`. `available` is false when out of stock, switched off or expired. |
+| GET | `/medicines/:id/offers` | public | Price per pharmacy, cheapest first → `[{pharmacyId, pharmacyName, area, price, available}]`. Use `pharmacyId` to place an order. `available` is false when out of stock, switched off or expired. |
 | POST | `/medicines` | pharmacy_admin, platform_admin | Add to the shared catalog: `{name, genericName, strength, category, requiresPrescription?}` |
 
 ### Pharmacies
@@ -112,6 +121,7 @@ In the tables below, **public** means no login, **any user** means any logged-in
 |---|---|---|---|
 | GET | `/pharmacies?area=&delivery=true` | public | → `[{id, name, area, address, phone, latitude, longitude, deliveryAvailable, averageRating, ratingCount, openNow}]`. `openNow` is `null` when the pharmacy has not published hours. |
 | GET | `/pharmacies/:id` | public | Same, plus `hours: [{day, closed, opens, closes}]` and `deliveryZones: [{area, fee}]` |
+| GET | `/pharmacies/:id/medicines?search=` | public | What this pharmacy sells, for its own page: `[{id, name, genericName, strength, category, requiresPrescription, price, available}]`. `price` is this pharmacy's price. Sellable medicines come first, then by name. `available` is false when switched off or past its expiry date. `404` for an unknown pharmacy. |
 | GET | `/pharmacies/:id/ratings?limit=20&offset=0` | public | `{average, count, breakdown: {1..5}, ratings: [{id, stars, comment, createdAt, reviewer}]}`. `reviewer` is the first name only. |
 
 ### Orders (patients)
@@ -222,6 +232,10 @@ A donation is `{id, userId, donorName, medicineName, strength, form, quantity, e
 | GET | `/donation-review?status=` | Oldest first |
 | PATCH | `/donation-review/:id` | `{status, note?}`. A rejection needs a `note` (the reason). |
 
+### Rewards
+
+`GET /rewards` (any user) → `{balance, rules: [{reason, points}], history: [{id, points, reason, refId, createdAt}]}`. Points are earned automatically: **10** when one of your orders is completed and **50** when a donation is preliminarily accepted. The same order or donation is never rewarded twice. There is nothing to redeem yet.
+
 ### Pharmacy admin
 
 All paths start with `/pharmacy-admin` and need the `pharmacy_admin` role. A pharmacy admin only ever sees their own pharmacy, which a platform admin assigns.
@@ -267,6 +281,7 @@ All paths start with `/platform-admin` and need the `platform_admin` role.
 | GET | `/stats` | Counts: `users, pharmacies, medicines, availableOffers, orders, donationsToReview, ratings` |
 | GET | `/users` | All users |
 | PATCH | `/users/:id/role` | `{role}`. You cannot remove your own admin role. |
+| GET | `/pharmacies` | Every pharmacy with its admin: `[{id, name, area, adminUserId, adminName, adminEmail}]` |
 | POST | `/pharmacies` | `{name, area, adminUserId?}`. The user becomes a `pharmacy_admin`. |
 | PUT | `/pharmacies/:id/admin` | `{userId}`. Assign or change the pharmacy's admin. |
 | DELETE | `/ratings/:id` | Remove a fake or abusive rating |
@@ -295,6 +310,8 @@ Set these in `backend/.env` (see `.env.example`).
 | `JWT_SECRET` | required | Signs login tokens. At least 16 characters; `change-me` is refused. |
 | `CORS_ORIGINS` | empty (any website) | Comma separated websites allowed to call the API from a browser. Set this in production. |
 | `TRUST_PROXY` | empty | Number of reverse proxies in front of the server (usually `1` in production) |
+| `GOOGLE_CLIENT_IDS` | empty | Google OAuth client ids, comma separated. Empty switches Google sign-in off. |
+| `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | empty | Facebook app credentials. Both are needed; empty switches Facebook sign-in off. |
 | `OPENFDA_API_KEY` | empty | Optional free key from <https://open.fda.gov/apis/authentication/> for a higher daily limit |
 | `AUTH_RATE_LIMIT_MAX`, `AUTH_EMAIL_RATE_LIMIT_MAX` | `20`, `10` | Login/register attempts per 15 minutes, per device and per account |
 
@@ -311,7 +328,7 @@ Set these in `backend/.env` (see `.env.example`).
 
 ## Tests
 
-Six end-to-end suites in `backend/tests/` call the real API against the real database, the way the app does.
+Nine end-to-end suites in `backend/tests/` call the real API against the real database, the way the app does.
 
 ```bash
 npm test                      # run every suite
@@ -326,6 +343,7 @@ npm test -- --verbose         # also list every passing check
 | `orders.e2e.js` | Orders for pickup and delivery, prices fixed at order time, status flow, prescriptions (upload, review, access rules), pharmacy profile, opening hours, delivery zones and fees |
 | `reminders.e2e.js` | Medication reminders, dose logging, patient alerts, stock and expiry tracking, pharmacy alerts, stock taken and returned by orders |
 | `donations-ratings.e2e.js` | Donations with photos and the review queue, ratings and averages, moderation |
+| `rewards.e2e.js` | Reward points (orders and donations, never twice), `pharmacyId` in offers, the platform admin's pharmacy list |
 | `reports.e2e.js` | Pharmacy and platform reports against hand-computed totals, date ranges, CSV export, access rules |
 | `assistant.e2e.js` | The OpenFDA assistant: label lookup, Arabic and English questions, missing topics, errors and timeouts, caching, rate limit |
 | `hardening.e2e.js` | Security headers, login rate limits, roles applied at once, weak `JWT_SECRET` refused, CORS list |

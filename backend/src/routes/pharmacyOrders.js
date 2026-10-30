@@ -2,6 +2,7 @@ const { Router } = require('express');
 
 const pool = require('../config/db');
 const { loadOrder } = require('../services/orders');
+const { awardPoints } = require('../services/rewards');
 
 // Mounted under /api/pharmacy-admin/orders, after the middleware that
 // authenticates the admin and sets req.pharmacy.
@@ -131,6 +132,7 @@ router.patch('/:id/status', async (req, res, next) => {
         }
       }
       await conn.query('UPDATE orders SET status = ? WHERE id = ?', [status, order.id]);
+      if (status === 'completed') await awardPoints(order.userId, 'order_completed', order.id, conn);
       await conn.commit();
     } catch (err) {
       await conn.rollback();

@@ -63,6 +63,12 @@ function run(file) {
       PORT: String(PORT),
       AUTH_RATE_LIMIT_MAX: '100000',
       AUTH_EMAIL_RATE_LIMIT_MAX: '100000',
+      // Fake Google/Facebook, served by tests/social-auth.e2e.js on port 3301.
+      GOOGLE_CLIENT_IDS: 'test-google-client.apps.test',
+      GOOGLE_CERTS_URL: 'http://127.0.0.1:3301/certs',
+      FACEBOOK_APP_ID: 'test-fb-app',
+      FACEBOOK_APP_SECRET: 'test-fb-secret',
+      FACEBOOK_GRAPH_URL: 'http://127.0.0.1:3301/graph',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });

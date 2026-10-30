@@ -69,6 +69,21 @@ router.delete('/ratings/:id', async (req, res, next) => {
   }
 });
 
+// GET /api/platform-admin/pharmacies  -> every pharmacy with its admin (if any)
+router.get('/pharmacies', async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT p.id, p.name, p.area, p.admin_user_id AS adminUserId, u.name AS adminName,
+              u.email AS adminEmail
+         FROM pharmacies p LEFT JOIN users u ON u.id = p.admin_user_id
+        ORDER BY p.name`,
+    );
+    res.json(rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
 // POST /api/platform-admin/pharmacies  { name, area, adminUserId? }
 router.post('/pharmacies', async (req, res, next) => {
   try {

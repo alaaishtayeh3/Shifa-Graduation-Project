@@ -4,6 +4,13 @@ import '../models/cart_item.dart';
 import '../models/medicine.dart';
 import '../screens/patient/home_screen.dart';
 import '../screens/patient/account_screen.dart';
+import '../screens/patient/assistant_screen.dart';
+import '../screens/patient/checkout_screen.dart';
+import '../screens/patient/order_detail_screen.dart';
+import '../screens/patient/orders_screen.dart';
+import '../screens/patient/pharmacy_detail_screen.dart';
+import '../screens/patient/register_screen.dart';
+import '../screens/patient/reminders_screen.dart';
 import '../screens/patient/family_medication_organizer_screen.dart';
 import '../screens/patient/cart_screen.dart';
 import '../screens/patient/cart_comparison_screen.dart';
@@ -14,6 +21,7 @@ import '../screens/patient/medicine_donation_screen.dart';
 import '../screens/patient/medicines_screen.dart';
 import '../screens/patient/pharmacy_directory_screen.dart';
 import '../screens/patient/rewards_screen.dart';
+import '../screens/patient/welcome_screen.dart';
 import '../screens/pharmacy_admin/dashboard_screen.dart';
 import '../screens/platform_admin/overview_screen.dart';
 import 'app_routes.dart';
@@ -23,6 +31,7 @@ class AppRouter {
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     final Widget page = switch (settings.name) {
+      AppRoutes.welcome => const WelcomeScreen(),
       AppRoutes.patientHome => const HomeScreen(),
       AppRoutes.patientMedicines => MedicinesScreen(
         query: settings.arguments is String
@@ -49,7 +58,27 @@ class AppRouter {
             ? CartComparisonScreen(items: settings.arguments! as List<CartItem>)
             : const _RouteErrorScreen(message: 'لا توجد عناصر لمقارنتها.'),
       AppRoutes.cartDesignPreview => const CartPreviewScreen(),
+      AppRoutes.patientCheckout =>
+        settings.arguments is List<CartItem>
+            ? CheckoutScreen(items: settings.arguments! as List<CartItem>)
+            : const _RouteErrorScreen(message: 'لا توجد أدوية لإتمام الطلب.'),
+      AppRoutes.patientOrders => const OrdersScreen(),
+      AppRoutes.patientOrderDetail =>
+        settings.arguments is int
+            ? OrderDetailScreen(orderId: settings.arguments! as int)
+            : const _RouteErrorScreen(message: 'لم يتم تحديد الطلب.'),
+      AppRoutes.patientReminders => const RemindersScreen(),
+      AppRoutes.patientAssistant => AssistantScreen(
+        initialMedicine: settings.arguments is Medicine
+            ? settings.arguments! as Medicine
+            : null,
+      ),
+      AppRoutes.patientPharmacyDetail =>
+        settings.arguments is int
+            ? PharmacyDetailScreen(pharmacyId: settings.arguments! as int)
+            : const _RouteErrorScreen(message: 'لم يتم تحديد الصيدلية.'),
       AppRoutes.login => const LoginScreen(),
+      AppRoutes.register => const RegisterScreen(),
       AppRoutes.pharmacyAdminDashboard => const PharmacistDashboardScreen(),
       AppRoutes.platformAdminOverview => const PlatformAdminOverviewScreen(),
       _ => const _RouteErrorScreen(message: 'الصفحة المطلوبة غير متاحة.'),

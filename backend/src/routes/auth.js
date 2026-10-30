@@ -1,10 +1,12 @@
 const { Router } = require('express');
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const pool = require('../config/db');
 const { requireAuth } = require('../middleware/auth');
 const rateLimit = require('../middleware/rateLimit');
+const socialAuth = require('../services/socialAuth');
 
 const router = Router();
 
@@ -85,6 +87,91 @@ router.post('/login', perDevice, perEmail, async (req, res, next) => {
     next(err);
   }
 });
+
+// GET /api/auth/providers
+// Which social sign-in buttons work on this server (the ids are public, safe to expose).
+router.get('/providers', (req, res) => res.json(socialAuth.providers()));
+
+// Finds the user for a verified Google/Facebook account, linking or creating one if needed.
+async function userForIdentity(provider, identity) {
+  const { providerUserId, email, name } = identity;
+  const findLinked = async () => {
+    const [rows] = await pool.query(
+      `SELECT u.* FROM user_identities i JOIN users u ON u.id = i.user_id
+        WHERE i.provider = ? AND i.provider_user_id = ?`,
+      [provider, providerUserId],
+    );
+    return rows[0];
+  };
+
+  const linked = await findLinked();
+  if (linked) return linked;
+
+  // IGNORE: a simultaneous sign-in of the same person may have added this row already.
+  const link = (userId) =>
+    pool.query(
+      'INSERT IGNORE INTO user_identities (user_id, provider, provider_user_id) VALUES (?, ?, ?)',
+      [userId, provider, providerUserId],
+    );
+
+  const [byEmail] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
+  if (byEmail.length) {
+    // Never attach a social login to an admin account: it would be a way around the password.
+    if (byEmail[0].role !== 'patient') {
+      const err = new Error('This email belongs to a staff account. Please sign in with your password.');
+      err.status = 403;
+      throw err;
+    }
+    await link(byEmail[0].id);
+    return byEmail[0];
+  }
+
+  // Social users never type a password, so store a random one nobody can guess or use.
+  const hash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+  try {
+    const [r] = await pool.query(
+      'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)',
+      [name.slice(0, 120), email, hash, 'patient'],
+    );
+    await link(r.insertId);
+    return { id: r.insertId, name: name.slice(0, 120), email, role: 'patient' };
+  } catch (err) {
+    // Two sign-ins for the same new person at once: the other one created the account first,
+    // so use it (it may not have linked the identity yet, which is done here too).
+    if (err.code !== 'ER_DUP_ENTRY') throw err;
+    const [winner] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
+    if (!winner.length) throw err;
+    await link(winner[0].id);
+    return winner[0];
+  }
+}
+
+function socialLogin(provider, verify, field) {
+  return async (req, res, next) => {
+    try {
+      const proof = req.body && req.body[field];
+      if (!proof || typeof proof !== 'string') {
+        return res.status(400).json({ error: `${field} is required` });
+      }
+      const identity = await verify(proof);
+      const user = await userForIdentity(provider, identity);
+      res.json({ token: signToken(user), user: publicUser(user) });
+    } catch (err) {
+      if (err.status) return res.status(err.status).json({ error: err.message });
+      next(err);
+    }
+  };
+}
+
+// POST /api/auth/google  { idToken }      -> { token, user }, same as login
+router.post('/google', perDevice, socialLogin('google', socialAuth.verifyGoogleIdToken, 'idToken'));
+
+// POST /api/auth/facebook  { accessToken } -> { token, user }, same as login
+router.post(
+  '/facebook',
+  perDevice,
+  socialLogin('facebook', socialAuth.verifyFacebookToken, 'accessToken'),
+);
 
 // GET /api/auth/me
 router.get('/me', requireAuth, async (req, res, next) => {

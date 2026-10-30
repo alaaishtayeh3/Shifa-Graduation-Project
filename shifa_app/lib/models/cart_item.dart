@@ -9,9 +9,11 @@ class CartItem {
     required this.pharmacyName,
     required this.pharmacyArea,
     required this.quantity,
+    this.pharmacyId,
   });
 
   final Medicine medicine;
+  final int? pharmacyId;
   final double unitPrice;
   final String pharmacyName;
   final String pharmacyArea;
@@ -25,5 +27,6 @@ class CartItem {
     pharmacyName: pharmacyName,
     pharmacyArea: pharmacyArea,
     quantity: quantity ?? this.quantity,
+    pharmacyId: pharmacyId,
   );
 }

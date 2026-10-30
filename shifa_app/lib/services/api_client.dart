@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/medicine.dart';
+import '../models/social_providers.dart';
 import '../models/user_profile.dart';
 
 class ApiException implements Exception {
@@ -23,6 +24,9 @@ class ApiException implements Exception {
 /// (needed when testing on a real phone).
 class ApiClient {
   ApiClient._();
+
+  /// The HTTP client every request goes through. Tests replace it with a fake.
+  static http.Client httpClient = http.Client();
 
   static const _override = String.fromEnvironment('API_BASE_URL');
 
@@ -75,6 +79,49 @@ class ApiClient {
     return AuthCredentials(token: token, user: UserProfile.fromJson(user));
   }
 
+  static Future<AuthCredentials> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final data = await _postObject('/auth/register', {
+      'name': name,
+      'email': email,
+      'password': password,
+    });
+    final token = data['token'];
+    final user = data['user'];
+    if (token is! String || user is! Map<String, dynamic>) {
+      throw const ApiException('استجابة إنشاء الحساب غير صالحة.');
+    }
+    return AuthCredentials(token: token, user: UserProfile.fromJson(user));
+  }
+
+  /// Which of the Google/Facebook buttons the server has set up.
+  static Future<SocialProviders> fetchSocialProviders() async =>
+      SocialProviders.fromJson(await _getObject('/auth/providers'));
+
+  /// [idToken] is the Google ID token the app received from Google Sign-In.
+  static Future<AuthCredentials> loginWithGoogle(String idToken) =>
+      _socialLogin('/auth/google', {'idToken': idToken});
+
+  /// [accessToken] is the access token the app received from Facebook Login.
+  static Future<AuthCredentials> loginWithFacebook(String accessToken) =>
+      _socialLogin('/auth/facebook', {'accessToken': accessToken});
+
+  static Future<AuthCredentials> _socialLogin(
+    String path,
+    Map<String, dynamic> body,
+  ) async {
+    final data = await _postObject(path, body);
+    final token = data['token'];
+    final user = data['user'];
+    if (token is! String || user is! Map<String, dynamic>) {
+      throw const ApiException('استجابة تسجيل الدخول غير صالحة.');
+    }
+    return AuthCredentials(token: token, user: UserProfile.fromJson(user));
+  }
+
   static Future<UserProfile> fetchCurrentUser(String token) async {
     final data = await _getObject('/auth/me', token: token);
     return UserProfile.fromJson(data);
@@ -85,7 +132,7 @@ class ApiClient {
     Map<String, dynamic> body,
   ) async {
     try {
-      final response = await http
+      final response = await httpClient
           .post(
             Uri.parse('$baseUrl$path'),
             headers: const {'Content-Type': 'application/json'},
@@ -108,13 +155,13 @@ class ApiClient {
 
   static Future<Map<String, dynamic>> _getObject(
     String path, {
-    required String token,
+    String? token,
   }) async {
     try {
-      final response = await http
+      final response = await httpClient
           .get(
             Uri.parse('$baseUrl$path'),
-            headers: {'Authorization': 'Bearer $token'},
+            headers: {if (token != null) 'Authorization': 'Bearer $token'},
           )
           .timeout(_timeout);
       return _decodeObject(response);
@@ -157,6 +204,10 @@ class ApiClient {
       return 'لم نعثر على بيانات المستخدم.';
     }
     if (statusCode == 403) return 'لا تملك صلاحية للوصول.';
+    if (statusCode == 409) return 'هذا البريد الإلكتروني مسجّل مسبقًا.';
+    if (statusCode == 429) {
+      return 'محاولات كثيرة. انتظر بضع دقائق ثم أعد المحاولة.';
+    }
     return 'خطأ من الخادم ($statusCode).';
   }
 
@@ -170,7 +221,7 @@ class ApiClient {
           : query,
     );
     try {
-      final response = await http.get(uri).timeout(_timeout);
+      final response = await httpClient.get(uri).timeout(_timeout);
       if (response.statusCode != 200) {
         throw ApiException('خطأ من الخادم (${response.statusCode}).');
       }

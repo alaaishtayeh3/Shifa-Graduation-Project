@@ -70,6 +70,39 @@ router.get('/:id/ratings', async (req, res, next) => {
   }
 });
 
+// GET /api/pharmacies/:id/medicines?search=para
+// What this pharmacy sells, with its own price. Sellable medicines come first, then by name.
+router.get('/:id/medicines', async (req, res, next) => {
+  try {
+    const search = (req.query.search || '').trim();
+    const like = `%${search}%`;
+    const [pharmacy] = await pool.query('SELECT id FROM pharmacies WHERE id = ?', [req.params.id]);
+    if (!pharmacy.length) return res.status(404).json({ error: 'Pharmacy not found' });
+
+    // "available" is worked out the same way as in /medicines/:id/offers.
+    const [rows] = await pool.query(
+      `SELECT m.id, m.name, m.generic_name AS genericName, m.strength, m.category,
+              m.requires_prescription AS requiresPrescription, pm.price,
+              (pm.available AND (pm.expiry_date IS NULL OR pm.expiry_date >= CURDATE())) AS available
+         FROM pharmacy_medicines pm
+         JOIN medicines m ON m.id = pm.medicine_id
+        WHERE pm.pharmacy_id = ? AND (? = '' OR m.name LIKE ? OR m.generic_name LIKE ?)
+        ORDER BY available DESC, m.name`,
+      [req.params.id, search, like, like],
+    );
+    res.json(
+      rows.map((r) => ({
+        ...r,
+        price: Number(r.price),
+        requiresPrescription: !!r.requiresPrescription,
+        available: !!r.available,
+      })),
+    );
+  } catch (err) {
+    next(err);
+  }
+});
+
 // GET /api/pharmacies/:id  -> details, weekly hours and delivery zones
 router.get('/:id', async (req, res, next) => {
   try {

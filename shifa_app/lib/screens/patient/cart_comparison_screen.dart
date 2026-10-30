@@ -86,7 +86,11 @@ class _CartComparisonScreenState extends State<CartComparisonScreen> {
     );
   }
 
-  void _retry() => setState(() => _offers = _loadOffers());
+  void _retry() {
+    setState(() {
+      _offers = _loadOffers();
+    });
+  }
 
   @override
   Widget build(BuildContext context) => PatientShell(

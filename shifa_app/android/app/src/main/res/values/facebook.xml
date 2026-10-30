@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Replace these three with the values of your app at https://developers.facebook.com/apps
+         (App id and Client token: Settings > Basic and Settings > Advanced). The protocol scheme
+         is "fb" followed by the app id. Until then Facebook sign-in will not work on Android,
+         but the rest of the app does. -->
+    <string name="facebook_app_id">000000000000000</string>
+    <string name="facebook_client_token">00000000000000000000000000000000</string>
+    <string name="fb_login_protocol_scheme">fb000000000000000</string>
+    <string name="app_name">Shifa</string>
+</resources>

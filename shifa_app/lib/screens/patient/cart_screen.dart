@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_routes.dart';
+import '../../l10n/app_locale.dart';
 import '../../models/cart_item.dart';
 import 'cart_comparison_screen.dart';
 import '../../services/cart_store.dart';
@@ -23,20 +24,23 @@ class CartScreen extends StatelessWidget {
         final groups = _groupByPharmacy(items);
 
         return PatientShell(
-          title: 'سلة المشتريات',
+          title: context.tr('سلة المشتريات', 'Cart'),
           selectedIndex: 7,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'سلة المشتريات',
+                context.tr('سلة المشتريات', 'Cart'),
                 style: Theme.of(context).textTheme.headlineMedium
                     ?.copyWith(color: shifaInk, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'الأسعار المعروضة قد تتغير. هذه السلة للمعاينة ولا تؤكد طلبًا.',
-                style: TextStyle(color: shifaMuted, height: 1.5),
+              Text(
+                context.tr(
+                  'الأسعار المعروضة قد تتغير حتى تؤكد الصيدلية الطلب. أتمم الطلب مع كل صيدلية على حدة.',
+                  'Prices may change until the pharmacy confirms the order. Place the order with each pharmacy separately.',
+                ),
+                style: const TextStyle(color: shifaMuted, height: 1.5),
               ),
               const SizedBox(height: 18),
               if (items.isEmpty)
@@ -65,7 +69,7 @@ class CartScreen extends StatelessWidget {
                     }
                   },
                   icon: const Icon(Icons.compare_arrows_rounded),
-                  label: const Text('قارن تكلفة القائمة'),
+                  label: Text(context.tr('قارن تكلفة القائمة', 'Compare the cost of the list')),
                 ),
                 const SizedBox(height: 14),
                 for (final entry in groups.entries)
@@ -79,14 +83,21 @@ class CartScreen extends StatelessWidget {
                     ),
                     onQuantityChanged: cart.setQuantity,
                     onRemove: cart.remove,
+                    onCheckout: () => Navigator.of(context).pushNamed(
+                      AppRoutes.patientCheckout,
+                      arguments: entry.value,
+                    ),
                   ),
                 const SizedBox(height: 4),
                 _TotalCard(total: cart.total),
                 const SizedBox(height: 10),
-                const Text(
-                  'الإجمالي هو مجموع أسعار الأدوية المعروضة فقط، دون رسوم توصيل أو تأكيد للطلب.',
+                Text(
+                  context.tr(
+                    'الإجمالي هو مجموع أسعار الأدوية المعروضة فقط. تُضاف رسوم التوصيل ويُؤكَّد السعر عند إتمام الطلب مع كل صيدلية.',
+                    'The total is only the sum of the medicine prices. Delivery fees are added and prices confirmed when you place the order with each pharmacy.',
+                  ),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: shifaMuted,
                     fontSize: 12,
                     height: 1.5,
@@ -132,15 +143,15 @@ class _EmptyCart extends StatelessWidget {
             size: 42,
           ),
           const SizedBox(height: 12),
-          const Text(
-            'السلة فارغة حاليًا',
-            style: TextStyle(color: shifaInk, fontWeight: FontWeight.w800),
+          Text(
+            context.tr('السلة فارغة حاليًا', 'Your cart is empty'),
+            style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: onBrowse,
             icon: const Icon(Icons.medication_outlined),
-            label: const Text('تصفّح الأدوية'),
+            label: Text(context.tr('تصفّح الأدوية', 'Browse medicines')),
           ),
         ],
       ),
@@ -156,8 +167,10 @@ class _PharmacyGroup extends StatelessWidget {
     required this.subtotal,
     required this.onQuantityChanged,
     required this.onRemove,
+    required this.onCheckout,
   });
 
+  final VoidCallback onCheckout;
   final String pharmacyName;
   final String pharmacyArea;
   final List<CartItem> items;
@@ -214,9 +227,9 @@ class _PharmacyGroup extends StatelessWidget {
             const Divider(height: 22),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'المجموع الفرعي للصيدلية',
+                    context.tr('المجموع الفرعي للصيدلية', 'Pharmacy subtotal'),
                     style: TextStyle(
                       color: shifaInk,
                       fontWeight: FontWeight.w700,
@@ -232,6 +245,12 @@ class _PharmacyGroup extends StatelessWidget {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: onCheckout,
+              icon: const Icon(Icons.shopping_cart_checkout_rounded),
+              label: Text(context.tr('إتمام الطلب مع هذه الصيدلية', 'Place the order with this pharmacy')),
             ),
           ],
         ),
@@ -286,7 +305,7 @@ class _CartLine extends StatelessWidget {
               ),
             ),
             IconButton(
-              tooltip: 'حذف من السلة',
+              tooltip: context.tr('حذف من السلة', 'Remove from cart'),
               onPressed: () => onRemove(item),
               icon: const Icon(Icons.delete_outline_rounded),
               color: shifaMuted,
@@ -309,7 +328,7 @@ class _CartLine extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  tooltip: 'تقليل الكمية',
+                  tooltip: context.tr('تقليل الكمية', 'Decrease quantity'),
                   onPressed: item.quantity > 1
                       ? () => onQuantityChanged(item, item.quantity - 1)
                       : null,
@@ -324,7 +343,7 @@ class _CartLine extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'زيادة الكمية',
+                  tooltip: context.tr('زيادة الكمية', 'Increase quantity'),
                   onPressed: () => onQuantityChanged(item, item.quantity + 1),
                   icon: const Icon(Icons.add_circle_outline_rounded),
                   color: shifaGreen,
@@ -352,10 +371,10 @@ class _TotalCard extends StatelessWidget {
     ),
     child: Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Text(
-            'الإجمالي العام',
-            style: TextStyle(
+            context.tr('الإجمالي العام', 'Grand total'),
+            style: const TextStyle(
               color: shifaDeepGreen,
               fontSize: 17,
               fontWeight: FontWeight.w800,
