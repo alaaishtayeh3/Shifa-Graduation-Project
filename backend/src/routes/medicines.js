@@ -30,7 +30,8 @@ router.get('/', async (req, res, next) => {
 router.get('/:id/offers', async (req, res, next) => {
   try {
     const [rows] = await pool.query(
-      `SELECT p.name AS pharmacyName, p.area, pm.price, pm.available
+      `SELECT p.name AS pharmacyName, p.area, pm.price,
+              (pm.available AND (pm.expiry_date IS NULL OR pm.expiry_date >= CURDATE())) AS available
          FROM pharmacy_medicines pm
          JOIN pharmacies p ON p.id = pm.pharmacy_id
         WHERE pm.medicine_id = ?

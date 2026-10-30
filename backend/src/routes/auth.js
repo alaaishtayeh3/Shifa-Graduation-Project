@@ -4,8 +4,31 @@ const jwt = require('jsonwebtoken');
 
 const pool = require('../config/db');
 const { requireAuth } = require('../middleware/auth');
+const rateLimit = require('../middleware/rateLimit');
 
 const router = Router();
+
+// Slows down password guessing: attempts are limited per device (IP address) and, for login,
+// also per email address, so one account cannot be attacked from many addresses.
+const WINDOW_MS = 15 * 60 * 1000;
+const perDevice = rateLimit({
+  windowMs: WINDOW_MS,
+  max: Number(process.env.AUTH_RATE_LIMIT_MAX) || 20,
+  message: 'Too many attempts from this device, please try again in a few minutes',
+});
+const perEmail = rateLimit({
+  windowMs: WINDOW_MS,
+  max: Number(process.env.AUTH_EMAIL_RATE_LIMIT_MAX) || 10,
+  key: (req) => {
+    const email = req.body && req.body.email;
+    return typeof email === 'string' && email ? `email:${email.toLowerCase()}` : null;
+  },
+  message: 'Too many attempts for this account, please try again in a few minutes',
+});
+
+// Compared against when the email is unknown, so a missing account takes as long to reject
+// as a wrong password and the response time does not reveal which emails exist.
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10);
 
 function signToken(user) {
   return jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, {
@@ -19,7 +42,7 @@ function publicUser(u) {
 
 // POST /api/auth/register  { name, email, password }
 // Public sign-up always creates a patient; admin roles are assigned separately.
-router.post('/register', async (req, res, next) => {
+router.post('/register', perDevice, async (req, res, next) => {
   try {
     const { name, email, password } = req.body || {};
     if (!name || !email || !password || password.length < 8) {
@@ -44,7 +67,7 @@ router.post('/register', async (req, res, next) => {
 });
 
 // POST /api/auth/login  { email, password }
-router.post('/login', async (req, res, next) => {
+router.post('/login', perDevice, perEmail, async (req, res, next) => {
   try {
     const { email, password } = req.body || {};
     if (!email || !password) {
@@ -53,7 +76,8 @@ router.post('/login', async (req, res, next) => {
 
     const [rows] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
     const user = rows[0];
-    if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+    const passwordOk = await bcrypt.compare(password, user ? user.password_hash : DUMMY_HASH);
+    if (!user || !passwordOk) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
     res.json({ token: signToken(user), user: publicUser(user) });

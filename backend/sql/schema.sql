@@ -36,3 +36,147 @@ CREATE TABLE IF NOT EXISTS pharmacy_medicines (
   FOREIGN KEY (pharmacy_id) REFERENCES pharmacies(id) ON DELETE CASCADE,
   FOREIGN KEY (medicine_id) REFERENCES medicines(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS orders (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  pharmacy_id INT NOT NULL,
+  fulfillment ENUM('pickup', 'delivery') NOT NULL,
+  delivery_address VARCHAR(255) NULL,
+  status ENUM('awaiting_prescription', 'pending', 'confirmed', 'preparing',
+              'ready', 'out_for_delivery', 'completed', 'rejected', 'cancelled')
+         NOT NULL DEFAULT 'pending',
+  total DECIMAL(10, 2) NOT NULL,
+  notes VARCHAR(500) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  FOREIGN KEY (pharmacy_id) REFERENCES pharmacies(id)
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  order_id INT NOT NULL,
+  medicine_id INT NOT NULL,
+  quantity INT NOT NULL,
+  unit_price DECIMAL(10, 2) NOT NULL,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  FOREIGN KEY (medicine_id) REFERENCES medicines(id)
+);
+
+CREATE TABLE IF NOT EXISTS prescriptions (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  order_id INT NOT NULL,
+  user_id INT NOT NULL,
+  file_name VARCHAR(100) NOT NULL,
+  original_name VARCHAR(255) NOT NULL,
+  mime_type VARCHAR(60) NOT NULL,
+  status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+  review_note VARCHAR(500) NULL,
+  reviewed_by INT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  reviewed_at TIMESTAMP NULL,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id),
+  FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL
+);
+
+-- Extra columns on pharmacies (address, phone, coordinates, delivery_available)
+-- and orders (delivery_area, delivery_fee) are added by sql/migrate.js, so that
+-- databases created before they existed can be upgraded in place.
+
+-- day_of_week follows JavaScript's Date.getDay(): 0 = Sunday ... 6 = Saturday.
+CREATE TABLE IF NOT EXISTS pharmacy_hours (
+  pharmacy_id INT NOT NULL,
+  day_of_week TINYINT NOT NULL,
+  opens TIME NULL,
+  closes TIME NULL,
+  is_closed BOOLEAN NOT NULL DEFAULT FALSE,
+  PRIMARY KEY (pharmacy_id, day_of_week),
+  FOREIGN KEY (pharmacy_id) REFERENCES pharmacies(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS delivery_zones (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  pharmacy_id INT NOT NULL,
+  area VARCHAR(120) NOT NULL,
+  fee DECIMAL(10, 2) NOT NULL DEFAULT 0,
+  UNIQUE KEY uniq_zone (pharmacy_id, area),
+  FOREIGN KEY (pharmacy_id) REFERENCES pharmacies(id) ON DELETE CASCADE
+);
+
+-- Patient medication reminders. medicine_id is optional so people can also
+-- add a medicine that is not in the catalog (medicine_name is always filled).
+CREATE TABLE IF NOT EXISTS medication_schedules (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  medicine_id INT NULL,
+  medicine_name VARCHAR(160) NOT NULL,
+  dosage VARCHAR(100) NULL,
+  start_date DATE NOT NULL,
+  end_date DATE NULL,
+  doses_remaining INT NULL,
+  notes VARCHAR(500) NULL,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (medicine_id) REFERENCES medicines(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS schedule_times (
+  schedule_id INT NOT NULL,
+  dose_time TIME NOT NULL,
+  PRIMARY KEY (schedule_id, dose_time),
+  FOREIGN KEY (schedule_id) REFERENCES medication_schedules(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS dose_logs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  schedule_id INT NOT NULL,
+  dose_date DATE NOT NULL,
+  dose_time TIME NOT NULL,
+  status ENUM('taken', 'skipped') NOT NULL,
+  logged_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uniq_dose (schedule_id, dose_date, dose_time),
+  FOREIGN KEY (schedule_id) REFERENCES medication_schedules(id) ON DELETE CASCADE
+);
+
+-- One rating per completed order, written by the patient who placed it.
+CREATE TABLE IF NOT EXISTS ratings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  order_id INT NOT NULL UNIQUE,
+  user_id INT NOT NULL,
+  pharmacy_id INT NOT NULL,
+  stars TINYINT NOT NULL,
+  comment VARCHAR(500) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (pharmacy_id) REFERENCES pharmacies(id) ON DELETE CASCADE
+);
+
+-- Medicines offered as donations. They are only reviewed here; nothing is handed over
+-- through the app.
+CREATE TABLE IF NOT EXISTS donations (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  medicine_name VARCHAR(160) NOT NULL,
+  strength VARCHAR(100) NOT NULL,
+  form VARCHAR(40) NOT NULL,
+  quantity VARCHAR(60) NOT NULL,
+  expiry_date DATE NOT NULL,
+  storage_conditions VARCHAR(255) NULL,
+  notes VARCHAR(500) NULL,
+  approximate_area VARCHAR(120) NOT NULL,
+  photo_file VARCHAR(100) NULL,
+  photo_mime VARCHAR(60) NULL,
+  status ENUM('pending_review', 'under_review', 'preliminarily_accepted', 'rejected')
+         NOT NULL DEFAULT 'pending_review',
+  review_note VARCHAR(500) NULL,
+  reviewed_by INT NULL,
+  reviewed_at TIMESTAMP NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL
+);

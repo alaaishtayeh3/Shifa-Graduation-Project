@@ -1,9 +1,16 @@
 const { Router } = require('express');
 
 const pool = require('../config/db');
+const alerts = require('./alerts');
+const assistant = require('./assistant');
 const auth = require('./auth');
+const donationReview = require('./donationReview');
+const donations = require('./donations');
+const reminders = require('./reminders');
 const medicines = require('./medicines');
+const orders = require('./orders');
 const pharmacies = require('./pharmacies');
+const prescriptions = require('./prescriptions');
 const pharmacyAdmin = require('./pharmacyAdmin');
 const platformAdmin = require('./platformAdmin');
 
@@ -21,6 +28,13 @@ router.get('/health', async (req, res) => {
 router.use('/auth', auth);
 router.use('/medicines', medicines);
 router.use('/pharmacies', pharmacies);
+router.use('/orders', orders);
+router.use('/reminders', reminders);
+router.use('/assistant', assistant);
+router.use('/donations', donations);
+router.use('/donation-review', donationReview);
+router.use('/alerts', alerts);
+router.use('/prescriptions', prescriptions);
 router.use('/pharmacy-admin', pharmacyAdmin);
 router.use('/platform-admin', platformAdmin);
 

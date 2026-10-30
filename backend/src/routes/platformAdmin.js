@@ -6,6 +6,7 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 const router = Router();
 
 router.use(requireAuth, requireRole('platform_admin'));
+router.use('/reports', require('./reports')('platform'));
 
 const ROLES = ['patient', 'pharmacy_admin', 'platform_admin'];
 
@@ -16,7 +17,10 @@ router.get('/stats', async (req, res, next) => {
       `SELECT (SELECT COUNT(*) FROM users) AS users,
               (SELECT COUNT(*) FROM pharmacies) AS pharmacies,
               (SELECT COUNT(*) FROM medicines) AS medicines,
-              (SELECT COUNT(*) FROM pharmacy_medicines WHERE available) AS availableOffers`,
+              (SELECT COUNT(*) FROM pharmacy_medicines WHERE available) AS availableOffers,
+              (SELECT COUNT(*) FROM orders) AS orders,
+              (SELECT COUNT(*) FROM donations WHERE status = 'pending_review') AS donationsToReview,
+              (SELECT COUNT(*) FROM ratings) AS ratings`,
     );
     res.json(stats);
   } catch (err) {
@@ -49,6 +53,17 @@ router.patch('/users/:id/role', async (req, res, next) => {
     const [r] = await pool.query('UPDATE users SET role = ? WHERE id = ?', [role, req.params.id]);
     if (!r.affectedRows) return res.status(404).json({ error: 'User not found' });
     res.json({ id: Number(req.params.id), role });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /api/platform-admin/ratings/:id  -> remove an abusive or fake rating
+router.delete('/ratings/:id', async (req, res, next) => {
+  try {
+    const [r] = await pool.query('DELETE FROM ratings WHERE id = ?', [req.params.id]);
+    if (!r.affectedRows) return res.status(404).json({ error: 'Rating not found' });
+    res.status(204).end();
   } catch (err) {
     next(err);
   }
