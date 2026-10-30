@@ -1,0 +1,326 @@
+import 'package:flutter/material.dart';
+
+import '../app/app_routes.dart';
+import '../l10n/app_locale.dart';
+import '../services/api_client.dart';
+import '../services/auth_session.dart';
+import '../theme_tokens.dart';
+import 'async_states.dart';
+
+/// A white rounded card, the look used across the app.
+class SectionCard extends StatelessWidget {
+  const SectionCard({
+    super.key,
+    required this.child,
+    this.margin = const EdgeInsets.only(bottom: 14),
+    this.padding = const EdgeInsets.all(16),
+    this.color = Colors.white,
+    this.borderColor = const Color(0xFFE9F0EC),
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry margin;
+  final EdgeInsetsGeometry padding;
+  final Color color;
+  final Color borderColor;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: margin,
+    padding: padding,
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: borderColor),
+    ),
+    child: child,
+  );
+}
+
+/// The big title and short explanation at the top of a page.
+class PageHeading extends StatelessWidget {
+  const PageHeading({super.key, required this.title, this.subtitle, this.trailing});
+
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 18),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  color: shifaInk,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 7),
+                Text(subtitle!, style: const TextStyle(color: shifaMuted, height: 1.5)),
+              ],
+            ],
+          ),
+        ),
+        ?trailing,
+      ],
+    ),
+  );
+}
+
+/// A small coloured label such as an order status.
+class StatusChip extends StatelessWidget {
+  const StatusChip({super.key, required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700),
+    ),
+  );
+}
+
+/// Stars, either just shown ([onChanged] null) or tappable.
+class StarRating extends StatelessWidget {
+  const StarRating({super.key, required this.stars, this.onChanged, this.size = 20});
+
+  final double stars;
+  final ValueChanged<int>? onChanged;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (var i = 1; i <= 5; i++)
+        InkResponse(
+          onTap: onChanged == null ? null : () => onChanged!(i),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 1),
+            child: Icon(
+              stars >= i
+                  ? Icons.star_rounded
+                  : stars >= i - 0.5
+                  ? Icons.star_half_rounded
+                  : Icons.star_outline_rounded,
+              size: size,
+              color: const Color(0xFFE0A526),
+            ),
+          ),
+        ),
+    ],
+  );
+}
+
+/// What to show for a failed request: the Arabic explanation, or a general message.
+String errorText(BuildContext context, Object error) =>
+    error is ApiException ? error.message : context.tr('حدث خطأ غير متوقع.', 'Something went wrong.');
+
+void showMessage(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+void showError(BuildContext context, Object error) => showMessage(context, errorText(context, error));
+
+/// Loads something when the page opens and shows a spinner, an error with a retry button, or
+/// the content. Call [AsyncPageState.reload] (through a key) or just rebuild the parent to refresh.
+class AsyncSection<T> extends StatefulWidget {
+  const AsyncSection({super.key, required this.load, required this.builder});
+
+  final Future<T> Function() load;
+  final Widget Function(BuildContext context, T data, Future<void> Function() reload) builder;
+
+  @override
+  State<AsyncSection<T>> createState() => AsyncPageState<T>();
+}
+
+class AsyncPageState<T> extends State<AsyncSection<T>> {
+  late Future<T> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = widget.load();
+  }
+
+  Future<void> reload() async {
+    final next = widget.load();
+    setState(() => _future = next);
+    try {
+      await next;
+    } catch (_) {
+      // The error is shown by the builder below.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<T>(
+    future: _future,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) return const LoadingBlock();
+      if (snapshot.hasError) {
+        return ErrorBlock(message: errorText(context, snapshot.error!), onRetry: reload);
+      }
+      return widget.builder(context, snapshot.data as T, reload);
+    },
+  );
+}
+
+/// Shows [builder] only to a signed-in user (optionally with one of [roles]); otherwise a
+/// card asks them to sign in or explains that the page is for another kind of account.
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key, required this.builder, this.roles, this.session});
+
+  final WidgetBuilder builder;
+
+  /// Allowed roles, or null for any signed-in user.
+  final Set<String>? roles;
+  final AuthSession? session;
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = session ?? AuthSession.instance;
+    return AnimatedBuilder(
+      animation: auth,
+      builder: (context, _) {
+        final user = auth.user;
+        if (user == null && auth.status == AuthSessionStatus.restoring) return const LoadingBlock();
+        if (user == null) return const _SignInCard();
+        if (roles != null && !roles!.contains(user.role)) {
+          return SectionCard(
+            child: Column(
+              children: [
+                const Icon(Icons.lock_outline_rounded, color: shifaMuted, size: 36),
+                const SizedBox(height: 10),
+                Text(
+                  context.tr(
+                    'هذه الصفحة غير متاحة لنوع حسابك الحالي.',
+                    'This page is not available for your type of account.',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: shifaMuted, height: 1.5),
+                ),
+              ],
+            ),
+          );
+        }
+        return builder(context);
+      },
+    );
+  }
+}
+
+class _SignInCard extends StatelessWidget {
+  const _SignInCard();
+
+  @override
+  Widget build(BuildContext context) => SectionCard(
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      children: [
+        const Icon(Icons.person_outline_rounded, color: shifaGreen, size: 40),
+        const SizedBox(height: 12),
+        Text(
+          context.tr('سجّل الدخول للمتابعة', 'Sign in to continue'),
+          style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800, fontSize: 17),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          context.tr(
+            'تحتاج إلى حساب لاستخدام هذه الميزة.',
+            'You need an account to use this feature.',
+          ),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: shifaMuted, height: 1.5),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).pushNamed(AppRoutes.login),
+              icon: const Icon(Icons.login_rounded),
+              label: Text(context.tr('تسجيل الدخول', 'Sign in')),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).pushNamed(AppRoutes.register),
+              icon: const Icon(Icons.person_add_alt_1_rounded),
+              label: Text(context.tr('إنشاء حساب', 'Create account')),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+/// Asks the user to confirm something; true if they agree.
+Future<bool> confirmAction(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirmLabel,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(dialogContext.tr('تراجع', 'Cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(confirmLabel),
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
+}
+
+/// Switches between Arabic and English. [compact] shows just a globe icon (for app bars).
+class LanguageToggle extends StatelessWidget {
+  const LanguageToggle({super.key, this.compact = false});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final arabic = context.isArabic;
+    if (compact) {
+      return IconButton(
+        tooltip: arabic ? 'Switch to English' : 'التبديل إلى العربية',
+        onPressed: () => AppLocale.instance.setLanguage(arabic ? 'en' : 'ar'),
+        icon: const Icon(Icons.language_rounded),
+      );
+    }
+    return TextButton.icon(
+      onPressed: () => AppLocale.instance.setLanguage(arabic ? 'en' : 'ar'),
+      icon: const Icon(Icons.language_rounded, size: 18),
+      label: Text(arabic ? 'English' : 'العربية'),
+    );
+  }
+}

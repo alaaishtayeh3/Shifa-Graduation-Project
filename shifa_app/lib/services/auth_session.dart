@@ -74,6 +74,9 @@ class AuthSession extends ChangeNotifier {
 
   AuthSessionStatus get status => _status;
   UserProfile? get user => _user;
+
+  /// The login token, for calls that need a logged-in user. Null when signed out.
+  String? get token => _activeToken;
   String? get errorMessage => _errorMessage;
   bool get isBusy => _busy;
   bool get isAuthenticated => _status == AuthSessionStatus.signedIn;
@@ -143,6 +146,41 @@ class AuthSession extends ChangeNotifier {
       rethrow;
     } catch (_) {
       _errorMessage = 'تعذّر إكمال تسجيل الدخول. تحقق من الاتصال وتخزين الجلسة.';
+      _status = AuthSessionStatus.signedOut;
+      rethrow;
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
+
+  /// Creates a patient account and signs in with it.
+  Future<void> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    _busy = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final credentials = await ApiClient.register(
+        name: name.trim(),
+        email: email.trim(),
+        password: password,
+      );
+      await _tokenStorage.write(credentials.token);
+      _activeToken = credentials.token;
+      _user = credentials.user;
+      _status = AuthSessionStatus.signedIn;
+      _scheduleExpiryCheck(credentials.token);
+    } on ApiException catch (error) {
+      _errorMessage = error.message;
+      _status = AuthSessionStatus.signedOut;
+      rethrow;
+    } catch (_) {
+      _errorMessage = 'تعذّر إنشاء الحساب. تحقق من الاتصال وتخزين الجلسة.';
       _status = AuthSessionStatus.signedOut;
       rethrow;
     } finally {

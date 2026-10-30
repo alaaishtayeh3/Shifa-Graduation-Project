@@ -75,6 +75,24 @@ class ApiClient {
     return AuthCredentials(token: token, user: UserProfile.fromJson(user));
   }
 
+  static Future<AuthCredentials> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final data = await _postObject('/auth/register', {
+      'name': name,
+      'email': email,
+      'password': password,
+    });
+    final token = data['token'];
+    final user = data['user'];
+    if (token is! String || user is! Map<String, dynamic>) {
+      throw const ApiException('استجابة إنشاء الحساب غير صالحة.');
+    }
+    return AuthCredentials(token: token, user: UserProfile.fromJson(user));
+  }
+
   static Future<UserProfile> fetchCurrentUser(String token) async {
     final data = await _getObject('/auth/me', token: token);
     return UserProfile.fromJson(data);
@@ -157,6 +175,10 @@ class ApiClient {
       return 'لم نعثر على بيانات المستخدم.';
     }
     if (statusCode == 403) return 'لا تملك صلاحية للوصول.';
+    if (statusCode == 409) return 'هذا البريد الإلكتروني مسجّل مسبقًا.';
+    if (statusCode == 429) {
+      return 'محاولات كثيرة. انتظر بضع دقائق ثم أعد المحاولة.';
+    }
     return 'خطأ من الخادم ($statusCode).';
   }
 
