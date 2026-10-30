@@ -4,7 +4,7 @@ REST API for the Shifa pharmacy platform. Node.js + Express + MySQL.
 
 - [Setup](#setup)
 - [How the API works](#how-the-api-works)
-- [Endpoints](#endpoints): [Auth](#auth) · [Medicines](#medicines) · [Pharmacies](#pharmacies) · [Orders](#orders-patients) · [Reminders](#medication-reminders) · [Alerts](#alerts-for-patients) · [Assistant](#medicine-information-assistant) · [Donations](#donations) · [Pharmacy admin](#pharmacy-admin) · [Platform admin](#platform-admin) · [Reports](#reports)
+- [Endpoints](#endpoints): [Auth](#auth) · [Medicines](#medicines) · [Pharmacies](#pharmacies) · [Orders](#orders-patients) · [Reminders](#medication-reminders) · [Alerts](#alerts-for-patients) · [Assistant](#medicine-information-assistant) · [Donations](#donations) · [Rewards](#rewards) · [Pharmacy admin](#pharmacy-admin) · [Platform admin](#platform-admin) · [Reports](#reports)
 - [Configuration](#configuration)
 - [Security](#security)
 - [Tests](#tests)
@@ -103,7 +103,7 @@ In the tables below, **public** means no login, **any user** means any logged-in
 | Method | Path | Who | Notes |
 |---|---|---|---|
 | GET | `/medicines?search=` | public | Searches name and generic name. → `[{id, name, genericName, strength, category, requiresPrescription, offerCount}]` |
-| GET | `/medicines/:id/offers` | public | Price per pharmacy, cheapest first → `[{pharmacyName, area, price, available}]`. `available` is false when out of stock, switched off or expired. |
+| GET | `/medicines/:id/offers` | public | Price per pharmacy, cheapest first → `[{pharmacyId, pharmacyName, area, price, available}]`. Use `pharmacyId` to place an order. `available` is false when out of stock, switched off or expired. |
 | POST | `/medicines` | pharmacy_admin, platform_admin | Add to the shared catalog: `{name, genericName, strength, category, requiresPrescription?}` |
 
 ### Pharmacies
@@ -222,6 +222,10 @@ A donation is `{id, userId, donorName, medicineName, strength, form, quantity, e
 | GET | `/donation-review?status=` | Oldest first |
 | PATCH | `/donation-review/:id` | `{status, note?}`. A rejection needs a `note` (the reason). |
 
+### Rewards
+
+`GET /rewards` (any user) → `{balance, rules: [{reason, points}], history: [{id, points, reason, refId, createdAt}]}`. Points are earned automatically: **10** when one of your orders is completed and **50** when a donation is preliminarily accepted. The same order or donation is never rewarded twice. There is nothing to redeem yet.
+
 ### Pharmacy admin
 
 All paths start with `/pharmacy-admin` and need the `pharmacy_admin` role. A pharmacy admin only ever sees their own pharmacy, which a platform admin assigns.
@@ -267,6 +271,7 @@ All paths start with `/platform-admin` and need the `platform_admin` role.
 | GET | `/stats` | Counts: `users, pharmacies, medicines, availableOffers, orders, donationsToReview, ratings` |
 | GET | `/users` | All users |
 | PATCH | `/users/:id/role` | `{role}`. You cannot remove your own admin role. |
+| GET | `/pharmacies` | Every pharmacy with its admin: `[{id, name, area, adminUserId, adminName, adminEmail}]` |
 | POST | `/pharmacies` | `{name, area, adminUserId?}`. The user becomes a `pharmacy_admin`. |
 | PUT | `/pharmacies/:id/admin` | `{userId}`. Assign or change the pharmacy's admin. |
 | DELETE | `/ratings/:id` | Remove a fake or abusive rating |
@@ -311,7 +316,7 @@ Set these in `backend/.env` (see `.env.example`).
 
 ## Tests
 
-Six end-to-end suites in `backend/tests/` call the real API against the real database, the way the app does.
+Seven end-to-end suites in `backend/tests/` call the real API against the real database, the way the app does.
 
 ```bash
 npm test                      # run every suite
@@ -326,6 +331,7 @@ npm test -- --verbose         # also list every passing check
 | `orders.e2e.js` | Orders for pickup and delivery, prices fixed at order time, status flow, prescriptions (upload, review, access rules), pharmacy profile, opening hours, delivery zones and fees |
 | `reminders.e2e.js` | Medication reminders, dose logging, patient alerts, stock and expiry tracking, pharmacy alerts, stock taken and returned by orders |
 | `donations-ratings.e2e.js` | Donations with photos and the review queue, ratings and averages, moderation |
+| `rewards.e2e.js` | Reward points (orders and donations, never twice), `pharmacyId` in offers, the platform admin's pharmacy list |
 | `reports.e2e.js` | Pharmacy and platform reports against hand-computed totals, date ranges, CSV export, access rules |
 | `assistant.e2e.js` | The OpenFDA assistant: label lookup, Arabic and English questions, missing topics, errors and timeouts, caching, rate limit |
 | `hardening.e2e.js` | Security headers, login rate limits, roles applied at once, weak `JWT_SECRET` refused, CORS list |

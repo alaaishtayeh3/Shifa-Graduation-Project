@@ -180,3 +180,16 @@ CREATE TABLE IF NOT EXISTS donations (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL
 );
+
+-- Reward points. One row per event, and (reason, ref_id) is unique so the same completed
+-- order or accepted donation can never be rewarded twice.
+CREATE TABLE IF NOT EXISTS reward_points (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  points INT NOT NULL,
+  reason ENUM('order_completed', 'donation_accepted') NOT NULL,
+  ref_id INT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uniq_reward (reason, ref_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);

@@ -3,6 +3,7 @@ const { Router } = require('express');
 const pool = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { loadDonation, REVIEWER_ROLES } = require('../services/donations');
+const { awardPoints } = require('../services/rewards');
 
 // Pharmacy admins and platform admins review donations. A donation is not tied to one
 // pharmacy, so every reviewer sees the same queue.
@@ -60,6 +61,9 @@ router.patch('/:id', async (req, res, next) => {
         WHERE id = ?`,
       [status, typeof note === 'string' && note.trim() ? note.trim().slice(0, 500) : null, req.user.id, donation.id],
     );
+    if (status === 'preliminarily_accepted') {
+      await awardPoints(donation.userId, 'donation_accepted', donation.id);
+    }
     res.json(await loadDonation(donation.id));
   } catch (err) {
     next(err);
