@@ -26,10 +26,68 @@ const offers = [
   [2, 0, 23.5, false],
 ];
 
+// Fictional contact details, hours and delivery zones for the three sample pharmacies.
+// Only fills pharmacies that have no address yet, so it never overwrites real data.
+const pharmacyDetails = {
+  'صيدلية الأمل (تجريبية)': {
+    address: 'شارع الإرسال، رام الله',
+    phone: '02-000-0001',
+    latitude: 31.9038,
+    longitude: 35.2034,
+    zones: [['رام الله', 5], ['البيرة', 8]],
+  },
+  'صيدلية الشفاء (تجريبية)': {
+    address: 'شارع القدس، البيرة',
+    phone: '02-000-0002',
+    latitude: 31.91,
+    longitude: 35.215,
+    zones: [['البيرة', 5], ['رام الله', 8]],
+  },
+  'صيدلية الندى (تجريبية)': {
+    address: 'وسط البلد، نابلس',
+    phone: '09-000-0003',
+    latitude: 32.2211,
+    longitude: 35.2544,
+    zones: [],
+  },
+};
+
+async function seedPharmacyDetails() {
+  const [rows] = await pool.query('SELECT id, name FROM pharmacies WHERE address IS NULL');
+  for (const { id, name } of rows) {
+    const d = pharmacyDetails[name];
+    if (!d) continue;
+    await pool.query(
+      `UPDATE pharmacies SET address = ?, phone = ?, latitude = ?, longitude = ?,
+              delivery_available = ? WHERE id = ?`,
+      [d.address, d.phone, d.latitude, d.longitude, d.zones.length > 0, id],
+    );
+    // Sunday-Thursday 08:30-21:00, Friday closed, Saturday 10:00-18:00.
+    const hours = [0, 1, 2, 3, 4].map((day) => [id, day, '08:30', '21:00', false]);
+    hours.push([id, 5, null, null, true], [id, 6, '10:00', '18:00', false]);
+    for (const h of hours) {
+      await pool.query(
+        `INSERT IGNORE INTO pharmacy_hours (pharmacy_id, day_of_week, opens, closes, is_closed)
+         VALUES (?, ?, ?, ?, ?)`,
+        h,
+      );
+    }
+    for (const [area, fee] of d.zones) {
+      await pool.query('INSERT IGNORE INTO delivery_zones (pharmacy_id, area, fee) VALUES (?, ?, ?)', [
+        id,
+        area,
+        fee,
+      ]);
+    }
+    console.log(`added details for ${name}`);
+  }
+}
+
 async function main() {
   const [[{ count }]] = await pool.query('SELECT COUNT(*) AS count FROM medicines');
   if (count > 0) {
-    console.log('medicines table is not empty, skipping seed');
+    console.log('medicines table is not empty, skipping medicines and offers');
+    await seedPharmacyDetails();
     return;
   }
 
@@ -55,6 +113,7 @@ async function main() {
     );
   }
 
+  await seedPharmacyDetails();
   console.log('seeded sample medicines, pharmacies and offers');
 }
 

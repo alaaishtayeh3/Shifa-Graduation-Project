@@ -16,6 +16,12 @@ app.use((req, res) => {
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
+  // Upload problems (wrong type, too large) are the client's fault.
+  if (err.status === 400 || err.name === 'MulterError') {
+    return res.status(400).json({
+      error: err.code === 'LIMIT_FILE_SIZE' ? 'File is too large (max 5 MB)' : err.message,
+    });
+  }
   console.error(err);
   res.status(500).json({ error: 'Internal server error' });
 });
