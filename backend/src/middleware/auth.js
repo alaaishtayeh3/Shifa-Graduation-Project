@@ -1,15 +1,29 @@
 const jwt = require('jsonwebtoken');
 
-function requireAuth(req, res, next) {
+const pool = require('../config/db');
+
+// Checks the login token, then reads the user's role from the database instead of trusting
+// the one inside the token. That way a role change (a new pharmacy admin, a removed admin)
+// or a deleted account takes effect on the next request, not when the old token expires.
+async function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
   if (!token) return res.status(401).json({ error: 'Missing token' });
 
+  let payload;
   try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    payload = jwt.verify(token, process.env.JWT_SECRET);
+  } catch (err) {
+    return res.status(401).json({ error: 'Invalid or expired token' });
+  }
+
+  try {
+    const [rows] = await pool.query('SELECT id, role FROM users WHERE id = ?', [payload.id]);
+    if (!rows.length) return res.status(401).json({ error: 'This account no longer exists' });
+    req.user = { id: rows[0].id, role: rows[0].role };
     next();
   } catch (err) {
-    res.status(401).json({ error: 'Invalid or expired token' });
+    next(err);
   }
 }
 

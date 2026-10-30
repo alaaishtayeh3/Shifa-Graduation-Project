@@ -3,6 +3,7 @@ const { Router } = require('express');
 const pool = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { loadPharmacy } = require('../services/pharmacies');
+const { isValidDate } = require('../services/time');
 
 const router = Router();
 
@@ -25,6 +26,8 @@ router.use(async (req, res, next) => {
 });
 
 router.use('/orders', require('./pharmacyOrders'));
+router.use('/alerts', require('./pharmacyAlerts'));
+router.use('/reports', require('./reports')('pharmacy'));
 
 // GET /api/pharmacy-admin/pharmacy
 router.get('/pharmacy', async (req, res, next) => {
@@ -189,7 +192,8 @@ router.get('/inventory', async (req, res, next) => {
   try {
     const [rows] = await pool.query(
       `SELECT m.id AS medicineId, m.name, m.generic_name AS genericName, m.strength,
-              pm.price, pm.available
+              pm.price, pm.available, pm.quantity, pm.low_stock_threshold AS lowStockThreshold,
+              DATE_FORMAT(pm.expiry_date, '%Y-%m-%d') AS expiryDate
          FROM pharmacy_medicines pm
          JOIN medicines m ON m.id = pm.medicine_id
         WHERE pm.pharmacy_id = ?
@@ -202,14 +206,26 @@ router.get('/inventory', async (req, res, next) => {
   }
 });
 
-// PUT /api/pharmacy-admin/inventory/:medicineId  { price, available }
-// Adds the medicine to this pharmacy's stock or updates its price/availability.
+// PUT /api/pharmacy-admin/inventory/:medicineId
+// { price, available?, quantity?, lowStockThreshold?, expiryDate? }
+// Adds the medicine to this pharmacy's stock or updates it. quantity, lowStockThreshold and
+// expiryDate keep their current value when left out; send null to clear quantity or expiryDate.
+// A quantity of 0 always makes the medicine unavailable.
 router.put('/inventory/:medicineId', async (req, res, next) => {
   try {
-    const { price, available = true } = req.body || {};
-    const numericPrice = Number(price);
-    if (price === undefined || !Number.isFinite(numericPrice) || numericPrice < 0) {
+    const body = req.body || {};
+    const numericPrice = Number(body.price);
+    if (body.price === undefined || !Number.isFinite(numericPrice) || numericPrice < 0) {
       return res.status(400).json({ error: 'price must be a non-negative number' });
+    }
+    if ('quantity' in body && body.quantity !== null && !(Number.isInteger(body.quantity) && body.quantity >= 0)) {
+      return res.status(400).json({ error: 'quantity must be a whole number from 0, or null' });
+    }
+    if ('lowStockThreshold' in body && !(Number.isInteger(body.lowStockThreshold) && body.lowStockThreshold >= 0)) {
+      return res.status(400).json({ error: 'lowStockThreshold must be a whole number from 0' });
+    }
+    if ('expiryDate' in body && body.expiryDate !== null && !isValidDate(body.expiryDate)) {
+      return res.status(400).json({ error: 'expiryDate must look like 2026-01-31, or null' });
     }
 
     const [med] = await pool.query('SELECT id FROM medicines WHERE id = ?', [
@@ -217,16 +233,34 @@ router.put('/inventory/:medicineId', async (req, res, next) => {
     ]);
     if (!med.length) return res.status(404).json({ error: 'Medicine not found' });
 
+    const [current] = await pool.query(
+      `SELECT quantity, low_stock_threshold AS lowStockThreshold,
+              DATE_FORMAT(expiry_date, '%Y-%m-%d') AS expiryDate
+         FROM pharmacy_medicines WHERE pharmacy_id = ? AND medicine_id = ?`,
+      [req.pharmacy.id, req.params.medicineId],
+    );
+    const old = current[0] || { quantity: null, lowStockThreshold: 5, expiryDate: null };
+    const quantity = 'quantity' in body ? body.quantity : old.quantity;
+    const lowStockThreshold = 'lowStockThreshold' in body ? body.lowStockThreshold : old.lowStockThreshold;
+    const expiryDate = 'expiryDate' in body ? body.expiryDate : old.expiryDate;
+    const available = quantity === 0 ? false : (body.available ?? true) === true;
+
     await pool.query(
-      `INSERT INTO pharmacy_medicines (pharmacy_id, medicine_id, price, available)
-       VALUES (?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE price = VALUES(price), available = VALUES(available)`,
-      [req.pharmacy.id, req.params.medicineId, numericPrice, !!available],
+      `INSERT INTO pharmacy_medicines
+         (pharmacy_id, medicine_id, price, available, quantity, low_stock_threshold, expiry_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE price = VALUES(price), available = VALUES(available),
+         quantity = VALUES(quantity), low_stock_threshold = VALUES(low_stock_threshold),
+         expiry_date = VALUES(expiry_date)`,
+      [req.pharmacy.id, req.params.medicineId, numericPrice, available, quantity, lowStockThreshold, expiryDate],
     );
     res.json({
       medicineId: Number(req.params.medicineId),
       price: numericPrice,
-      available: !!available,
+      available,
+      quantity,
+      lowStockThreshold,
+      expiryDate,
     });
   } catch (err) {
     next(err);

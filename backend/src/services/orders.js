@@ -30,9 +30,16 @@ async function loadOrder(orderId) {
     [orderId],
   );
 
+  const [ratings] = await pool.query(
+    `SELECT id, stars, comment, created_at AS createdAt, updated_at AS updatedAt
+       FROM ratings WHERE order_id = ?`,
+    [orderId],
+  );
+
   const order = orders[0];
   return {
     ...order,
+    rating: ratings[0] || null,
     total: Number(order.total),
     deliveryFee: Number(order.deliveryFee),
     items: items.map((i) => ({

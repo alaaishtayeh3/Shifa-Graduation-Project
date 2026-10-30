@@ -16,6 +16,10 @@ const COLUMNS = [
   ['pharmacies', 'delivery_available', 'BOOLEAN NOT NULL DEFAULT FALSE'],
   ['orders', 'delivery_area', 'VARCHAR(120) NULL'],
   ['orders', 'delivery_fee', 'DECIMAL(10, 2) NOT NULL DEFAULT 0'],
+  // Stock tracking: quantity NULL means the pharmacy does not count units.
+  ['pharmacy_medicines', 'quantity', 'INT NULL'],
+  ['pharmacy_medicines', 'low_stock_threshold', 'INT NOT NULL DEFAULT 5'],
+  ['pharmacy_medicines', 'expiry_date', 'DATE NULL'],
 ];
 
 async function ensureColumn(conn, table, column, definition) {

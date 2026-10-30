@@ -1,37 +1,15 @@
 const pool = require('../config/db');
 
-const TIME_ZONE = 'Asia/Hebron';
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const { palestineNow, toMinutes } = require('./time');
 
 function hhmm(time) {
   return time ? String(time).slice(0, 5) : null;
 }
 
-function toMinutes(time) {
-  const [h, m] = time.split(':').map(Number);
-  return h * 60 + m;
-}
-
-// Current day (0 = Sunday) and minutes since midnight in Palestine.
-function nowInPalestine(date = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: TIME_ZONE,
-    weekday: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date);
-  const get = (type) => parts.find((p) => p.type === type).value;
-  return {
-    day: WEEKDAYS.indexOf(get('weekday')),
-    minutes: Number(get('hour')) * 60 + Number(get('minute')),
-  };
-}
-
 // true / false, or null when the pharmacy has not published any hours.
 function isOpenNow(hours, date) {
   if (!hours.length) return null;
-  const { day, minutes } = nowInPalestine(date);
+  const { day, minutes } = palestineNow(date);
   const today = hours.find((h) => h.day === day);
   if (!today || today.closed) return false;
   return minutes >= toMinutes(today.opens) && minutes < toMinutes(today.closes);
@@ -69,10 +47,14 @@ function shape(row) {
     latitude: row.latitude === null ? null : Number(row.latitude),
     longitude: row.longitude === null ? null : Number(row.longitude),
     deliveryAvailable: !!row.delivery_available,
+    averageRating: row.averageRating === null ? null : Number(row.averageRating),
+    ratingCount: Number(row.ratingCount),
   };
 }
 
-const COLUMNS = 'id, name, area, address, phone, latitude, longitude, delivery_available';
+const COLUMNS = `id, name, area, address, phone, latitude, longitude, delivery_available,
+  (SELECT ROUND(AVG(r.stars), 1) FROM ratings r WHERE r.pharmacy_id = pharmacies.id) AS averageRating,
+  (SELECT COUNT(*) FROM ratings r WHERE r.pharmacy_id = pharmacies.id) AS ratingCount`;
 
 // Full public profile: details, weekly hours, whether it is open right now, delivery zones.
 async function loadPharmacy(pharmacyId) {

@@ -5,6 +5,7 @@ const pool = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { prescriptionUpload } = require('../middleware/upload');
 const { loadOrder } = require('../services/orders');
+const { palestineNow } = require('../services/time');
 
 const router = Router();
 
@@ -86,7 +87,8 @@ router.post('/', async (req, res, next) => {
 
     const [stock] = await conn.query(
       `SELECT m.id, m.name, m.requires_prescription AS requiresPrescription,
-              pm.price, pm.available
+              pm.price, pm.available, pm.quantity,
+              DATE_FORMAT(pm.expiry_date, '%Y-%m-%d') AS expiryDate
          FROM pharmacy_medicines pm JOIN medicines m ON m.id = pm.medicine_id
         WHERE pm.pharmacy_id = ? AND pm.medicine_id IN (?)`,
       [pharmacyId, [...quantities.keys()]],
@@ -103,9 +105,15 @@ router.post('/', async (req, res, next) => {
           .status(400)
           .json({ error: `Medicine ${medicineId} is not sold by this pharmacy` });
       }
-      if (!row.available) {
+      if (!row.available || (row.expiryDate && row.expiryDate < palestineNow().date)) {
         await conn.rollback();
         return res.status(400).json({ error: `${row.name} is currently unavailable` });
+      }
+      if (row.quantity !== null && row.quantity < quantity) {
+        await conn.rollback();
+        return res
+          .status(400)
+          .json({ error: `Only ${row.quantity} of ${row.name} left in this pharmacy` });
       }
       total += Number(row.price) * quantity;
       if (row.requiresPrescription) needsPrescription = true;
@@ -194,6 +202,58 @@ router.post('/:id/cancel', async (req, res, next) => {
     }
     await pool.query("UPDATE orders SET status = 'cancelled' WHERE id = ?", [order.id]);
     res.json(await loadOrder(order.id));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PUT /api/orders/:id/rating  { stars: 1-5, comment? }
+// Rates the pharmacy for a completed order. Sending it again changes the rating.
+router.put('/:id/rating', async (req, res, next) => {
+  try {
+    const order = await myOrder(req, res);
+    if (!order) return;
+    if (order.status !== 'completed') {
+      return res.status(409).json({ error: 'You can only rate an order that is completed' });
+    }
+    const { stars, comment } = req.body || {};
+    if (!Number.isInteger(stars) || stars < 1 || stars > 5) {
+      return res.status(400).json({ error: 'stars must be a whole number from 1 to 5' });
+    }
+    const text = typeof comment === 'string' && comment.trim() ? comment.trim().slice(0, 500) : null;
+
+    const created = !order.rating;
+    await pool.query(
+      `INSERT INTO ratings (order_id, user_id, pharmacy_id, stars, comment) VALUES (?, ?, ?, ?, ?)
+       ON DUPLICATE KEY UPDATE stars = VALUES(stars), comment = VALUES(comment)`,
+      [order.id, req.user.id, order.pharmacyId, stars, text],
+    );
+    res.status(created ? 201 : 200).json((await loadOrder(order.id)).rating);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/orders/:id/rating
+router.get('/:id/rating', async (req, res, next) => {
+  try {
+    const order = await myOrder(req, res);
+    if (!order) return;
+    if (!order.rating) return res.status(404).json({ error: 'This order has not been rated' });
+    res.json(order.rating);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /api/orders/:id/rating
+router.delete('/:id/rating', async (req, res, next) => {
+  try {
+    const order = await myOrder(req, res);
+    if (!order) return;
+    if (!order.rating) return res.status(404).json({ error: 'This order has not been rated' });
+    await pool.query('DELETE FROM ratings WHERE order_id = ?', [order.id]);
+    res.status(204).end();
   } catch (err) {
     next(err);
   }

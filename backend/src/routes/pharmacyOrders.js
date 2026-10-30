@@ -98,7 +98,46 @@ router.patch('/:id/status', async (req, res, next) => {
         allowed,
       });
     }
-    await pool.query('UPDATE orders SET status = ? WHERE id = ?', [status, order.id]);
+    // Counted stock is taken when the pharmacy confirms and given back if it then
+    // rejects the order. Medicines without a quantity are not counted.
+    const takesStock = status === 'confirmed';
+    const returnsStock = status === 'rejected' && ['confirmed', 'preparing'].includes(order.status);
+
+    const conn = await pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      if (takesStock || returnsStock) {
+        for (const item of order.items) {
+          const [rows] = await conn.query(
+            'SELECT quantity FROM pharmacy_medicines WHERE pharmacy_id = ? AND medicine_id = ? FOR UPDATE',
+            [order.pharmacyId, item.medicineId],
+          );
+          const quantity = rows.length ? rows[0].quantity : null;
+          if (quantity === null) continue;
+
+          if (takesStock && quantity < item.quantity) {
+            await conn.rollback();
+            return res.status(409).json({
+              error: `Only ${quantity} of ${item.name} in stock, the order needs ${item.quantity}`,
+            });
+          }
+          const left = takesStock ? quantity - item.quantity : quantity + item.quantity;
+          // Running out makes the medicine unavailable; restocking makes it available again.
+          await conn.query(
+            `UPDATE pharmacy_medicines SET quantity = ?, available = ?
+              WHERE pharmacy_id = ? AND medicine_id = ?`,
+            [left, left > 0, order.pharmacyId, item.medicineId],
+          );
+        }
+      }
+      await conn.query('UPDATE orders SET status = ? WHERE id = ?', [status, order.id]);
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
     res.json(withActions(await loadOrder(order.id)));
   } catch (err) {
     next(err);
