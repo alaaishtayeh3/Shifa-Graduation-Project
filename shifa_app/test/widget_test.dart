@@ -1,30 +1,36 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:flutter/material.dart';
 import 'package:shifa_app/main.dart';
 
+import 'support/test_support.dart';
+
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
+  testWidgets('the app starts on the home page', (tester) async {
+    signedOut();
+    FakeServer()
+      ..on('GET', '/medicines', json: [
+        {
+          'id': 1,
+          'name': 'باراسيتامول',
+          'genericName': 'Paracetamol',
+          'strength': '500 ملغ',
+          'category': 'مسكنات',
+          'requiresPrescription': false,
+          'offerCount': 3,
+        },
+      ])
+      ..on('GET', '/pharmacies', json: [pharmacyJson()]);
+    tester.view.physicalSize = const Size(1100, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
     await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    // The home page shows real data from the server: a medicine and a pharmacy.
+    expect(find.textContaining('اعثر على دوائك'), findsOneWidget);
+    expect(find.text('باراسيتامول'), findsOneWidget);
+    expect(find.text('3 عروض'), findsOneWidget);
+    expect(find.text('صيدلية الأمل'), findsOneWidget);
   });
 }

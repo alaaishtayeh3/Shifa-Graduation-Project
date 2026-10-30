@@ -24,16 +24,19 @@ class SectionCard extends StatelessWidget {
   final Color color;
   final Color borderColor;
 
+  // A Material surface (not a coloured Container), so list tiles and switches inside the
+  // card can paint their own background and ink splashes.
   @override
-  Widget build(BuildContext context) => Container(
-    margin: margin,
-    padding: padding,
-    decoration: BoxDecoration(
+  Widget build(BuildContext context) => Padding(
+    padding: margin,
+    child: Material(
       color: color,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: borderColor),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: borderColor),
+      ),
+      child: Padding(padding: padding, child: child),
     ),
-    child: child,
   );
 }
 
@@ -163,7 +166,9 @@ class AsyncPageState<T> extends State<AsyncSection<T>> {
 
   Future<void> reload() async {
     final next = widget.load();
-    setState(() => _future = next);
+    setState(() {
+      _future = next;
+    });
     try {
       await next;
     } catch (_) {

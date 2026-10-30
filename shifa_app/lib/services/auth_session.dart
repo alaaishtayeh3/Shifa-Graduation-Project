@@ -59,7 +59,8 @@ class AuthSession extends ChangeNotifier {
     : _api = api ?? _ApiAuth(),
       _tokenStorage = tokenStorage ?? SecureAuthTokenStorage();
 
-  static final AuthSession instance = AuthSession();
+  /// The session shared by the whole app. Tests replace it with one backed by fakes.
+  static AuthSession instance = AuthSession();
 
   final AuthApi _api;
   final AuthTokenStorage _tokenStorage;

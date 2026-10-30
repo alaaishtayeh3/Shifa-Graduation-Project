@@ -15,7 +15,8 @@ import 'auth_session.dart';
 class ApiHttp {
   ApiHttp._();
 
-  static http.Client client = http.Client();
+  static http.Client get client => ApiClient.httpClient;
+  static set client(http.Client value) => ApiClient.httpClient = value;
   static const _timeout = Duration(seconds: 20);
 
   static Uri _uri(String path, [Map<String, String?>? query]) {

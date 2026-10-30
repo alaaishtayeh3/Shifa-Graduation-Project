@@ -24,6 +24,9 @@ class ApiException implements Exception {
 class ApiClient {
   ApiClient._();
 
+  /// The HTTP client every request goes through. Tests replace it with a fake.
+  static http.Client httpClient = http.Client();
+
   static const _override = String.fromEnvironment('API_BASE_URL');
 
   static String get baseUrl {
@@ -103,7 +106,7 @@ class ApiClient {
     Map<String, dynamic> body,
   ) async {
     try {
-      final response = await http
+      final response = await httpClient
           .post(
             Uri.parse('$baseUrl$path'),
             headers: const {'Content-Type': 'application/json'},
@@ -129,7 +132,7 @@ class ApiClient {
     required String token,
   }) async {
     try {
-      final response = await http
+      final response = await httpClient
           .get(
             Uri.parse('$baseUrl$path'),
             headers: {'Authorization': 'Bearer $token'},
@@ -192,7 +195,7 @@ class ApiClient {
           : query,
     );
     try {
-      final response = await http.get(uri).timeout(_timeout);
+      final response = await httpClient.get(uri).timeout(_timeout);
       if (response.statusCode != 200) {
         throw ApiException('خطأ من الخادم (${response.statusCode}).');
       }

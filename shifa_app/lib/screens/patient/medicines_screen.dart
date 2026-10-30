@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_routes.dart';
+import '../../l10n/app_locale.dart';
 import '../../theme_tokens.dart';
 import '../../models/medicine.dart';
 import '../../services/api_client.dart';
@@ -41,20 +42,23 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
   @override
   Widget build(BuildContext context) {
     return PatientShell(
-      title: 'الأدوية',
+      title: context.tr('الأدوية', 'Medicines'),
       selectedIndex: 1,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'الأدوية',
+            context.tr('الأدوية', 'Medicines'),
             style: Theme.of(context).textTheme.headlineMedium
                 ?.copyWith(color: shifaInk, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 7),
-          const Text(
-            'ابحث عن دواء، ثم افتح مقارنة العروض بين الصيدليات.',
-            style: TextStyle(color: shifaMuted),
+          Text(
+            context.tr(
+              'ابحث عن دواء، ثم افتح مقارنة العروض بين الصيدليات.',
+              'Search for a medicine, then open the comparison of offers between pharmacies.',
+            ),
+            style: const TextStyle(color: shifaMuted),
           ),
           const SizedBox(height: 18),
           TextField(
@@ -62,10 +66,10 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
             textInputAction: TextInputAction.search,
             onSubmitted: _search,
             decoration: InputDecoration(
-              hintText: 'اسم الدواء أو المادة الفعالة',
+              hintText: context.tr('اسم الدواء أو المادة الفعالة', 'Medicine or active ingredient'),
               prefixIcon: const Icon(Icons.search, color: shifaGreen),
               suffixIcon: IconButton(
-                tooltip: 'بحث',
+                tooltip: context.tr('بحث', 'Search'),
                 onPressed: () => _search(_controller.text),
                 icon: const Icon(Icons.arrow_forward_rounded),
               ),
@@ -96,12 +100,12 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
               }
               final matches = snapshot.data!;
               if (matches.isEmpty) {
-                return const Padding(
-                  padding: EdgeInsets.all(24),
+                return Padding(
+                  padding: const EdgeInsets.all(24),
                   child: Text(
-                    'لا توجد نتائج مطابقة.',
+                    context.tr('لا توجد نتائج مطابقة.', 'No matching results.'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: shifaMuted),
+                    style: const TextStyle(color: shifaMuted),
                   ),
                 );
               }
@@ -163,8 +167,16 @@ class _MedicineCard extends StatelessWidget {
                   children: [
                     _Tag(label: medicine.category),
                     if (medicine.requiresPrescription)
-                      const _Tag(label: 'يتطلب وصفة', warning: true),
-                    _Tag(label: '${medicine.offerCount} عروض'),
+                      _Tag(
+                        label: context.tr('يتطلب وصفة', 'Needs a prescription'),
+                        warning: true,
+                      ),
+                    _Tag(
+                      label: context.tr(
+                        '${medicine.offerCount} عروض',
+                        '${medicine.offerCount} offers',
+                      ),
+                    ),
                   ],
                 ),
               ],
@@ -175,7 +187,7 @@ class _MedicineCard extends StatelessWidget {
                 arguments: medicine,
               ),
               icon: const Icon(Icons.compare_arrows_rounded),
-              label: const Text('قارن العروض'),
+              label: Text(context.tr('قارن العروض', 'Compare offers')),
             );
             return compact
                 ? Column(
