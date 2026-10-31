@@ -42,14 +42,15 @@ class PrescriptionInfo {
     this.createdAt,
   });
 
-  factory PrescriptionInfo.fromJson(Map<String, dynamic> json) => PrescriptionInfo(
-    id: asInt(json['id']),
-    originalName: asString(json['originalName']),
-    mimeType: asString(json['mimeType']),
-    status: asString(json['status']),
-    reviewNote: asStringOrNull(json['reviewNote']),
-    createdAt: asDateTime(json['createdAt']),
-  );
+  factory PrescriptionInfo.fromJson(Map<String, dynamic> json) =>
+      PrescriptionInfo(
+        id: asInt(json['id']),
+        originalName: asString(json['originalName']),
+        mimeType: asString(json['mimeType']),
+        status: asString(json['status']),
+        reviewNote: asStringOrNull(json['reviewNote']),
+        createdAt: asDateTime(json['createdAt']),
+      );
 
   final int id;
   final String originalName;
@@ -148,7 +149,9 @@ class OrderDetail {
     notes: asStringOrNull(json['notes']),
     createdAt: asDateTime(json['createdAt']),
     items: asMapList(json['items']).map(OrderLine.fromJson).toList(),
-    prescriptions: asMapList(json['prescriptions']).map(PrescriptionInfo.fromJson).toList(),
+    prescriptions: asMapList(json['prescriptions'])
+        .map(PrescriptionInfo.fromJson)
+        .toList(),
     rating: json['rating'] is Map<String, dynamic>
         ? OrderRating.fromJson(json['rating'] as Map<String, dynamic>)
         : null,
@@ -180,9 +183,11 @@ class OrderDetail {
   double get itemsTotal => total - deliveryFee;
   bool get needsPrescription => status == 'awaiting_prescription';
 
-  bool get canCancel => status == 'awaiting_prescription' || status == 'pending';
+  bool get canCancel =>
+      status == 'awaiting_prescription' || status == 'pending';
   bool get canRate => status == 'completed' && rating == null;
-  bool get hasPendingPrescription => prescriptions.any((p) => p.status == 'pending');
+  bool get hasPendingPrescription =>
+      prescriptions.any((p) => p.status == 'pending');
 }
 
 /// The steps of a normal order, in order, for the progress bar. `out_for_delivery` and
@@ -195,21 +200,69 @@ List<String> orderSteps({required bool delivery}) => [
   'completed',
 ];
 
+enum OrderTrackingKind {
+  awaitingPrescription,
+  inProgress,
+  rejected,
+  cancelled,
+  unexpected,
+}
+
+class OrderTrackingState {
+  const OrderTrackingState(this.kind, {this.currentStageIndex});
+
+  final OrderTrackingKind kind;
+  final int? currentStageIndex;
+}
+
+/// Maps only statuses in the backend's documented flow to a progress stage.
+/// Prescription waiting and terminal or unknown statuses are handled separately.
+OrderTrackingState orderTrackingState({
+  required String status,
+  required bool delivery,
+}) {
+  if (status == 'awaiting_prescription') {
+    return const OrderTrackingState(OrderTrackingKind.awaitingPrescription);
+  }
+  if (status == 'rejected') {
+    return const OrderTrackingState(OrderTrackingKind.rejected);
+  }
+  if (status == 'cancelled') {
+    return const OrderTrackingState(OrderTrackingKind.cancelled);
+  }
+
+  final currentStageIndex = orderSteps(delivery: delivery).indexOf(status);
+  if (currentStageIndex < 0) {
+    return const OrderTrackingState(OrderTrackingKind.unexpected);
+  }
+  return OrderTrackingState(
+    OrderTrackingKind.inProgress,
+    currentStageIndex: currentStageIndex,
+  );
+}
+
 bool isFinishedBadly(String status) =>
     status == 'rejected' || status == 'cancelled';
 
-String orderStatusLabel(BuildContext context, String status) => switch (status) {
-  'awaiting_prescription' => context.tr('بانتظار الوصفة', 'Waiting for prescription'),
-  'pending' => context.tr('بانتظار موافقة الصيدلية', 'Waiting for the pharmacy'),
-  'confirmed' => context.tr('تم التأكيد', 'Confirmed'),
-  'preparing' => context.tr('قيد التجهيز', 'Being prepared'),
-  'ready' => context.tr('جاهز للاستلام', 'Ready for pickup'),
-  'out_for_delivery' => context.tr('في الطريق إليك', 'Out for delivery'),
-  'completed' => context.tr('مكتمل', 'Completed'),
-  'rejected' => context.tr('مرفوض', 'Rejected'),
-  'cancelled' => context.tr('ملغى', 'Cancelled'),
-  _ => status,
-};
+String orderStatusLabel(BuildContext context, String status) =>
+    switch (status) {
+      'awaiting_prescription' => context.tr(
+        'بانتظار الوصفة',
+        'Waiting for prescription',
+      ),
+      'pending' => context.tr(
+        'بانتظار موافقة الصيدلية',
+        'Waiting for the pharmacy',
+      ),
+      'confirmed' => context.tr('تم التأكيد', 'Confirmed'),
+      'preparing' => context.tr('قيد التجهيز', 'Being prepared'),
+      'ready' => context.tr('جاهز للاستلام', 'Ready for pickup'),
+      'out_for_delivery' => context.tr('في الطريق إليك', 'Out for delivery'),
+      'completed' => context.tr('مكتمل', 'Completed'),
+      'rejected' => context.tr('مرفوض', 'Rejected'),
+      'cancelled' => context.tr('ملغى', 'Cancelled'),
+      _ => status,
+    };
 
 Color orderStatusColor(String status) => switch (status) {
   'completed' => const Color(0xFF116B4A),
@@ -218,9 +271,10 @@ Color orderStatusColor(String status) => switch (status) {
   _ => const Color(0xFF2F6F9B),
 };
 
-String prescriptionStatusLabel(BuildContext context, String status) => switch (status) {
-  'pending' => context.tr('قيد المراجعة', 'Under review'),
-  'approved' => context.tr('تمت الموافقة', 'Approved'),
-  'rejected' => context.tr('مرفوضة', 'Rejected'),
-  _ => status,
-};
+String prescriptionStatusLabel(BuildContext context, String status) =>
+    switch (status) {
+      'pending' => context.tr('قيد المراجعة', 'Under review'),
+      'approved' => context.tr('تمت الموافقة', 'Approved'),
+      'rejected' => context.tr('مرفوضة', 'Rejected'),
+      _ => status,
+    };

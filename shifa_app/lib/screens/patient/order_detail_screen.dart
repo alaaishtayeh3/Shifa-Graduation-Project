@@ -24,7 +24,8 @@ class OrderDetailScreen extends StatelessWidget {
       roles: const {'patient'},
       builder: (context) => AsyncSection<OrderDetail>(
         load: () => OrdersApi.get(orderId),
-        builder: (context, order, reload) => _OrderBody(order: order, reload: reload),
+        builder: (context, order, reload) =>
+            _OrderBody(order: order, reload: reload),
       ),
     ),
   );
@@ -65,7 +66,10 @@ class _OrderBodyState extends State<_OrderBody> {
     final ok = await confirmAction(
       context,
       title: context.tr('إلغاء الطلب', 'Cancel the order'),
-      message: context.tr('هل تريد إلغاء هذا الطلب؟', 'Do you want to cancel this order?'),
+      message: context.tr(
+        'هل تريد إلغاء هذا الطلب؟',
+        'Do you want to cancel this order?',
+      ),
       confirmLabel: context.tr('نعم، ألغِ الطلب', 'Yes, cancel it'),
     );
     if (!ok || !mounted) return;
@@ -85,8 +89,15 @@ class _OrderBodyState extends State<_OrderBody> {
     }
     if (file == null || !mounted) return;
     await _run(
-      () => OrdersApi.uploadPrescription(order.id, bytes: file!.bytes, filename: file.name),
-      done: context.tr('تم رفع الوصفة وبانتظار مراجعة الصيدلية.', 'Prescription uploaded. The pharmacy will review it.'),
+      () => OrdersApi.uploadPrescription(
+        order.id,
+        bytes: file!.bytes,
+        filename: file.name,
+      ),
+      done: context.tr(
+        'تم رفع الوصفة وبانتظار مراجعة الصيدلية.',
+        'Prescription uploaded. The pharmacy will review it.',
+      ),
     );
   }
 
@@ -101,7 +112,10 @@ class _OrderBodyState extends State<_OrderBody> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(prescription.originalName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(
+                  prescription.originalName,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 12),
                 Flexible(
                   child: FutureBuilder(
@@ -116,7 +130,9 @@ class _OrderBodyState extends State<_OrderBody> {
                       if (snapshot.hasError) {
                         return Text(errorText(context, snapshot.error!));
                       }
-                      return InteractiveViewer(child: Image.memory(snapshot.data!));
+                      return InteractiveViewer(
+                        child: Image.memory(snapshot.data!),
+                      );
                     },
                   ),
                 ),
@@ -148,7 +164,8 @@ class _OrderBodyState extends State<_OrderBody> {
       _ProgressCard(order: order),
       _InfoCard(order: order),
       _ItemsCard(order: order),
-      if (order.items.any((i) => i.requiresPrescription) || order.prescriptions.isNotEmpty)
+      if (order.items.any((i) => i.requiresPrescription) ||
+          order.prescriptions.isNotEmpty)
         _PrescriptionCard(
           order: order,
           busy: _busy,
@@ -178,7 +195,12 @@ class _ProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isFinishedBadly(order.status)) {
+    final tracking = orderTrackingState(
+      status: order.status,
+      delivery: order.isDelivery,
+    );
+    if (tracking.kind == OrderTrackingKind.rejected ||
+        tracking.kind == OrderTrackingKind.cancelled) {
       final color = orderStatusColor(order.status);
       return SectionCard(
         color: color.withValues(alpha: 0.07),
@@ -189,13 +211,20 @@ class _ProgressCard extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                order.status == 'rejected'
+                tracking.kind == OrderTrackingKind.rejected
                     ? context.tr(
                         'رفضت الصيدلية هذا الطلب. يمكنك طلب الدواء من صيدلية أخرى.',
                         'The pharmacy rejected this order. You can order from another pharmacy.',
                       )
-                    : context.tr('تم إلغاء هذا الطلب.', 'This order was cancelled.'),
-                style: TextStyle(color: color, fontWeight: FontWeight.w700, height: 1.5),
+                    : context.tr(
+                        'تم إلغاء هذا الطلب.',
+                        'This order was cancelled.',
+                      ),
+                style: TextStyle(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                  height: 1.5,
+                ),
               ),
             ),
           ],
@@ -204,31 +233,50 @@ class _ProgressCard extends StatelessWidget {
     }
 
     final steps = orderSteps(delivery: order.isDelivery);
-    final reached = order.status == 'awaiting_prescription' ? -1 : steps.indexOf(order.status);
+    final currentStage = tracking.currentStageIndex;
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             context.tr('تقدّم الطلب', 'Order progress'),
-            style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              color: shifaInk,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 12),
+          if (tracking.kind == OrderTrackingKind.unexpected)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                context.tr(
+                  'تعذّر عرض مراحل الطلب للحالة غير المتوقعة: ${order.status.isEmpty ? 'غير معروفة' : order.status}',
+                  'Progress is unavailable for the unexpected order status: ${order.status.isEmpty ? 'unknown' : order.status}',
+                ),
+                style: const TextStyle(color: shifaMuted),
+              ),
+            ),
           for (var i = 0; i < steps.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(
                 children: [
                   Icon(
-                    i <= reached
+                    i < (currentStage ?? -1)
                         ? Icons.check_circle_rounded
-                        : i == reached + 1
+                        : i == currentStage && currentStage == steps.length - 1
+                        ? Icons.check_circle_rounded
+                        : i == currentStage
                         ? Icons.radio_button_checked_rounded
                         : Icons.radio_button_unchecked_rounded,
                     size: 22,
-                    color: i <= reached
+                    color:
+                        currentStage != null && i < currentStage ||
+                            currentStage == steps.length - 1 &&
+                                i == currentStage
                         ? shifaGreen
-                        : i == reached + 1
+                        : i == currentStage
                         ? const Color(0xFF2F6F9B)
                         : const Color(0xFFC5D1CB),
                   ),
@@ -236,14 +284,20 @@ class _ProgressCard extends StatelessWidget {
                   Text(
                     orderStatusLabel(context, steps[i]),
                     style: TextStyle(
-                      color: i <= reached + 1 ? shifaInk : shifaMuted,
-                      fontWeight: i == reached ? FontWeight.w800 : FontWeight.w500,
+                      color: currentStage == null
+                          ? shifaMuted
+                          : i <= currentStage
+                          ? shifaInk
+                          : shifaMuted,
+                      fontWeight: i == currentStage
+                          ? FontWeight.w800
+                          : FontWeight.w500,
                     ),
                   ),
                 ],
               ),
             ),
-          if (order.needsPrescription)
+          if (tracking.kind == OrderTrackingKind.awaitingPrescription)
             Container(
               margin: const EdgeInsets.only(top: 4),
               padding: const EdgeInsets.all(12),
@@ -270,7 +324,13 @@ class _InfoCard extends StatelessWidget {
 
   final OrderDetail order;
 
-  Widget _row(BuildContext context, IconData icon, String label, String value, {VoidCallback? onTap}) => Padding(
+  Widget _row(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String value, {
+    VoidCallback? onTap,
+  }) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: InkWell(
       onTap: onTap,
@@ -279,7 +339,10 @@ class _InfoCard extends StatelessWidget {
         children: [
           Icon(icon, size: 19, color: shifaGreen),
           const SizedBox(width: 10),
-          SizedBox(width: 110, child: Text(label, style: const TextStyle(color: shifaMuted))),
+          SizedBox(
+            width: 110,
+            child: Text(label, style: const TextStyle(color: shifaMuted)),
+          ),
           Expanded(
             child: Text(
               value,
@@ -304,19 +367,42 @@ class _InfoCard extends StatelessWidget {
           Icons.local_pharmacy_outlined,
           context.tr('الصيدلية', 'Pharmacy'),
           order.pharmacyName,
-          onTap: () => Navigator.of(context).pushNamed(AppRoutes.patientPharmacyDetail, arguments: order.pharmacyId),
+          onTap: () => Navigator.of(context).pushNamed(
+            AppRoutes.patientPharmacyDetail,
+            arguments: order.pharmacyId,
+          ),
         ),
         _row(
           context,
-          order.isDelivery ? Icons.delivery_dining_outlined : Icons.storefront_outlined,
+          order.isDelivery
+              ? Icons.delivery_dining_outlined
+              : Icons.storefront_outlined,
           context.tr('طريقة الاستلام', 'Fulfilment'),
-          order.isDelivery ? context.tr('توصيل', 'Delivery') : context.tr('استلام من الصيدلية', 'Pickup at the pharmacy'),
+          order.isDelivery
+              ? context.tr('توصيل', 'Delivery')
+              : context.tr('استلام من الصيدلية', 'Pickup at the pharmacy'),
         ),
         if (order.isDelivery) ...[
-          _row(context, Icons.map_outlined, context.tr('منطقة التوصيل', 'Delivery area'), order.deliveryArea ?? ''),
-          _row(context, Icons.home_outlined, context.tr('العنوان', 'Address'), order.deliveryAddress ?? ''),
+          _row(
+            context,
+            Icons.map_outlined,
+            context.tr('منطقة التوصيل', 'Delivery area'),
+            order.deliveryArea ?? '',
+          ),
+          _row(
+            context,
+            Icons.home_outlined,
+            context.tr('العنوان', 'Address'),
+            order.deliveryAddress ?? '',
+          ),
         ],
-        if (order.notes != null) _row(context, Icons.notes_rounded, context.tr('ملاحظات', 'Notes'), order.notes!),
+        if (order.notes != null)
+          _row(
+            context,
+            Icons.notes_rounded,
+            context.tr('ملاحظات', 'Notes'),
+            order.notes!,
+          ),
       ],
     ),
   );
@@ -346,15 +432,30 @@ class _ItemsCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(item.name, style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700)),
+                      Text(
+                        item.name,
+                        style: const TextStyle(
+                          color: shifaInk,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                       Text(
                         '${item.strength} · ${shekel(item.unitPrice)} × ${item.quantity}',
-                        style: const TextStyle(color: shifaMuted, fontSize: 12.5),
+                        style: const TextStyle(
+                          color: shifaMuted,
+                          fontSize: 12.5,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                Text(shekel(item.lineTotal), style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700)),
+                Text(
+                  shekel(item.lineTotal),
+                  style: const TextStyle(
+                    color: shifaInk,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
           ),
@@ -364,7 +465,12 @@ class _ItemsCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               children: [
-                Expanded(child: Text(context.tr('رسوم التوصيل', 'Delivery fee'), style: const TextStyle(color: shifaMuted))),
+                Expanded(
+                  child: Text(
+                    context.tr('رسوم التوصيل', 'Delivery fee'),
+                    style: const TextStyle(color: shifaMuted),
+                  ),
+                ),
                 Text(shekel(order.deliveryFee)),
               ],
             ),
@@ -376,12 +482,20 @@ class _ItemsCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   context.tr('الإجمالي', 'Total'),
-                  style: const TextStyle(color: shifaDeepGreen, fontWeight: FontWeight.w800, fontSize: 16),
+                  style: const TextStyle(
+                    color: shifaDeepGreen,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
                 ),
               ),
               Text(
                 shekel(order.total),
-                style: const TextStyle(color: shifaDeepGreen, fontWeight: FontWeight.w800, fontSize: 18),
+                style: const TextStyle(
+                  color: shifaDeepGreen,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
+                ),
               ),
             ],
           ),
@@ -421,7 +535,10 @@ class _PrescriptionCard extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               context.tr('الوصفة الطبية', 'Prescription'),
-              style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800),
+              style: const TextStyle(
+                color: shifaInk,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ],
         ),
@@ -432,7 +549,10 @@ class _PrescriptionCard extends StatelessWidget {
                   'يحتوي طلبك على دواء يتطلب وصفة. ارفع صورة واضحة للوصفة (JPG أو PNG أو PDF، حتى 5 ميغابايت) لتراجعها الصيدلية.',
                   'Your order has a medicine that needs a prescription. Upload a clear photo of it (JPG, PNG or PDF, up to 5 MB) for the pharmacy to review.',
                 )
-              : context.tr('الوصفات المرفوعة لهذا الطلب:', 'Prescriptions uploaded for this order:'),
+              : context.tr(
+                  'الوصفات المرفوعة لهذا الطلب:',
+                  'Prescriptions uploaded for this order:',
+                ),
           style: const TextStyle(color: shifaMuted, height: 1.5),
         ),
         const SizedBox(height: 10),
@@ -451,10 +571,16 @@ class _PrescriptionCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(prescription.originalName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      child: Text(
+                        prescription.originalName,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
                     ),
                     StatusChip(
-                      label: prescriptionStatusLabel(context, prescription.status),
+                      label: prescriptionStatusLabel(
+                        context,
+                        prescription.status,
+                      ),
                       color: _color(prescription.status),
                     ),
                   ],
@@ -462,8 +588,12 @@ class _PrescriptionCard extends StatelessWidget {
                 if (prescription.reviewNote != null) ...[
                   const SizedBox(height: 6),
                   Text(
-                    context.tr('ملاحظة الصيدلية: ', 'Pharmacy note: ') + prescription.reviewNote!,
-                    style: TextStyle(color: _color(prescription.status), height: 1.4),
+                    context.tr('ملاحظة الصيدلية: ', 'Pharmacy note: ') +
+                        prescription.reviewNote!,
+                    style: TextStyle(
+                      color: _color(prescription.status),
+                      height: 1.4,
+                    ),
                   ),
                 ],
                 if (prescription.isImage)
@@ -526,14 +656,27 @@ class _RatingCardState extends State<_RatingCard> {
 
   Future<void> _save() async {
     if (_stars < 1) {
-      showMessage(context, context.tr('اختر عدد النجوم أولًا.', 'Choose the number of stars first.'));
+      showMessage(
+        context,
+        context.tr(
+          'اختر عدد النجوم أولًا.',
+          'Choose the number of stars first.',
+        ),
+      );
       return;
     }
     setState(() => _busy = true);
     try {
-      await OrdersApi.rate(widget.order.id, stars: _stars, comment: _comment.text.trim());
+      await OrdersApi.rate(
+        widget.order.id,
+        stars: _stars,
+        comment: _comment.text.trim(),
+      );
       if (!mounted) return;
-      showMessage(context, context.tr('شكرًا على تقييمك.', 'Thank you for your rating.'));
+      showMessage(
+        context,
+        context.tr('شكرًا على تقييمك.', 'Thank you for your rating.'),
+      );
       setState(() => _editing = false);
       await widget.reload();
     } catch (error) {
@@ -564,7 +707,10 @@ class _RatingCardState extends State<_RatingCard> {
         children: [
           Text(
             context.tr('تقييم الصيدلية', 'Rate the pharmacy'),
-            style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              color: shifaInk,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 10),
           if (rating != null && !_editing) ...[
@@ -572,7 +718,10 @@ class _RatingCardState extends State<_RatingCard> {
               children: [
                 StarRating(stars: rating.stars.toDouble(), size: 24),
                 const SizedBox(width: 8),
-                Text(context.tr('تقييمك', 'Your rating'), style: const TextStyle(color: shifaMuted)),
+                Text(
+                  context.tr('تقييمك', 'Your rating'),
+                  style: const TextStyle(color: shifaMuted),
+                ),
               ],
             ),
             if (rating.comment != null) ...[
@@ -597,7 +746,10 @@ class _RatingCardState extends State<_RatingCard> {
             ),
           ] else if (!_editing && rating == null) ...[
             Text(
-              context.tr('كيف كانت تجربتك مع هذه الصيدلية؟', 'How was your experience with this pharmacy?'),
+              context.tr(
+                'كيف كانت تجربتك مع هذه الصيدلية؟',
+                'How was your experience with this pharmacy?',
+              ),
               style: const TextStyle(color: shifaMuted),
             ),
             const SizedBox(height: 8),
@@ -610,7 +762,11 @@ class _RatingCardState extends State<_RatingCard> {
               ),
             ),
           ] else ...[
-            StarRating(stars: _stars.toDouble(), size: 34, onChanged: (v) => setState(() => _stars = v)),
+            StarRating(
+              stars: _stars.toDouble(),
+              size: 34,
+              onChanged: (v) => setState(() => _stars = v),
+            ),
             const SizedBox(height: 10),
             TextField(
               controller: _comment,
@@ -629,7 +785,9 @@ class _RatingCardState extends State<_RatingCard> {
                 ),
                 const SizedBox(width: 8),
                 TextButton(
-                  onPressed: _busy ? null : () => setState(() => _editing = false),
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() => _editing = false),
                   child: Text(context.tr('تراجع', 'Cancel')),
                 ),
               ],

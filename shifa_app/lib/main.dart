@@ -34,12 +34,7 @@ class MyApp extends StatelessWidget {
         locale: AppLocale.instance.locale,
         supportedLocales: const [Locale('ar'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(seedColor: shifaGreen),
-          scaffoldBackgroundColor: const Color(0xFFF8FBF9),
-          fontFamily: 'Arial',
-        ),
+        theme: ShifaTheme.light(),
         initialRoute: const bool.fromEnvironment('SHIFA_CART_PREVIEW')
             ? AppRoutes.cartDesignPreview
             : AppRoutes.welcome,
