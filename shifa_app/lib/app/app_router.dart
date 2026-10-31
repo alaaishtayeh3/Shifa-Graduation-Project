@@ -17,6 +17,8 @@ import '../screens/patient/cart_comparison_screen.dart';
 import '../screens/patient/cart_preview_screen.dart';
 import '../screens/patient/login_screen.dart';
 import '../screens/patient/medicine_comparison_screen.dart';
+import '../screens/patient/medicine_detail_screen.dart';
+import '../screens/patient/notifications_screen.dart';
 import '../screens/patient/medicine_donation_screen.dart';
 import '../screens/patient/medicines_screen.dart';
 import '../screens/patient/pharmacy_directory_screen.dart';
@@ -46,6 +48,11 @@ class AppRouter {
             : const _RouteErrorScreen(
                 message: 'لم يتم تحديد الدواء المطلوب للمقارنة.',
               ),
+      AppRoutes.patientMedicineDetail =>
+        settings.arguments is Medicine
+            ? MedicineDetailScreen(medicine: settings.arguments! as Medicine)
+            : const _RouteErrorScreen(message: 'لم يتم تحديد الدواء المطلوب.'),
+      AppRoutes.patientNotifications => const NotificationsScreen(),
       AppRoutes.patientPharmacies => const PharmacyDirectoryScreen(),
       AppRoutes.patientMedicineDonation => const MedicineDonationScreen(),
       AppRoutes.patientFamilyOrganizer =>

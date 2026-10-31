@@ -62,7 +62,10 @@ class _HomeScreenState extends State<HomeScreen> {
         const _OffersPreview(),
         const SizedBox(height: 27),
         _SectionHeading(
-          title: context.tr('صيدليات ضمن الدليل', 'Pharmacies in the directory'),
+          title: context.tr(
+            'صيدليات ضمن الدليل',
+            'Pharmacies in the directory',
+          ),
           subtitle: _selectedArea == null
               ? context.tr(
                   'الصيدليات المسجلة في شفاء.',
@@ -113,9 +116,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 tint: const Color(0xFFFFF3E2),
                 iconColor: const Color(0xFFD99539),
-                onTap: () => Navigator.of(
-                  context,
-                ).pushNamed(AppRoutes.patientReminders),
+                onTap: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.patientReminders),
               ),
               _Service(
                 icon: Icons.support_agent_rounded,
@@ -126,9 +128,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 tint: const Color(0xFFEAF6F0),
                 iconColor: shifaGreen,
-                onTap: () => Navigator.of(
-                  context,
-                ).pushNamed(AppRoutes.patientAssistant),
+                onTap: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.patientAssistant),
               ),
               _Service(
                 icon: Icons.local_pharmacy_outlined,
@@ -139,9 +140,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 tint: const Color(0xFFE8F2FB),
                 iconColor: const Color(0xFF5D81B9),
-                onTap: () => Navigator.of(
-                  context,
-                ).pushNamed(AppRoutes.patientPharmacies),
+                onTap: () =>
+                    Navigator.of(context)
+                        .pushNamed(AppRoutes.patientPharmacies),
               ),
               _Service(
                 icon: Icons.volunteer_activism_outlined,
@@ -152,9 +153,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 tint: const Color(0xFFFFF3E2),
                 iconColor: const Color(0xFFD99539),
-                onTap: () => Navigator.of(
-                  context,
-                ).pushNamed(AppRoutes.patientMedicineDonation),
+                onTap: () =>
+                    Navigator.of(context)
+                        .pushNamed(AppRoutes.patientMedicineDonation),
               ),
               _Service(
                 icon: Icons.family_restroom_rounded,
@@ -165,9 +166,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 tint: const Color(0xFFEAF6F0),
                 iconColor: shifaGreen,
-                onTap: () => Navigator.of(
-                  context,
-                ).pushNamed(AppRoutes.patientFamilyOrganizer),
+                onTap: () =>
+                    Navigator.of(context)
+                        .pushNamed(AppRoutes.patientFamilyOrganizer),
               ),
               _Service(
                 icon: Icons.redeem_outlined,
@@ -180,6 +181,19 @@ class _HomeScreenState extends State<HomeScreen> {
                 iconColor: const Color(0xFF8060A8),
                 onTap: () =>
                     Navigator.of(context).pushNamed(AppRoutes.patientRewards),
+              ),
+              _Service(
+                icon: Icons.notifications_none_rounded,
+                title: context.tr('التنبيهات', 'Notifications'),
+                subtitle: context.tr(
+                  'تنبيهات الجرعات ونفاد الدواء.',
+                  'Dose and medicine supply alerts.',
+                ),
+                tint: const Color(0xFFFFF3E2),
+                iconColor: const Color(0xFFD99539),
+                onTap: () =>
+                    Navigator.of(context)
+                        .pushNamed(AppRoutes.patientNotifications),
               ),
               _Service(
                 icon: Icons.person_outline_rounded,
@@ -339,10 +353,12 @@ class _OffersPreviewState extends State<_OffersPreview> {
                         alignment: AlignmentDirectional.centerEnd,
                         child: TextButton(
                           onPressed: () => Navigator.of(context).pushNamed(
-                            AppRoutes.patientMedicineComparison,
+                            AppRoutes.patientMedicineDetail,
                             arguments: medicine,
                           ),
-                          child: Text(context.tr('قارن العروض', 'Compare offers')),
+                          child: Text(
+                            context.tr('تفاصيل الدواء', 'View details'),
+                          ),
                         ),
                       ),
                     ],
@@ -392,7 +408,10 @@ class _PharmacyPreviewState extends State<_PharmacyPreview> {
         return ErrorBlock(
           message: snapshot.error is ApiException
               ? (snapshot.error! as ApiException).message
-              : context.tr('تعذّر تحميل الصيدليات.', 'Could not load the pharmacies.'),
+              : context.tr(
+                  'تعذّر تحميل الصيدليات.',
+                  'Could not load the pharmacies.',
+                ),
           onRetry: _retry,
         );
       }
@@ -632,7 +651,10 @@ class _PlatformLabel extends StatelessWidget {
         const SizedBox(width: 7),
         Flexible(
           child: Text(
-            context.tr('منصة صحية متعددة الصيدليات', 'A health platform for many pharmacies'),
+            context.tr(
+              'منصة صحية متعددة الصيدليات',
+              'A health platform for many pharmacies',
+            ),
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: Colors.white,
@@ -783,7 +805,10 @@ class _CompareLink extends StatelessWidget {
       onPressed: onTap,
       icon: const Icon(Icons.compare_arrows_rounded, size: 18),
       label: Text(
-        context.tr('مقارنة الأسعار بين الصيدليات', 'Compare prices between pharmacies'),
+        context.tr(
+          'مقارنة الأسعار بين الصيدليات',
+          'Compare prices between pharmacies',
+        ),
       ),
       style: TextButton.styleFrom(foregroundColor: Colors.white),
     ),

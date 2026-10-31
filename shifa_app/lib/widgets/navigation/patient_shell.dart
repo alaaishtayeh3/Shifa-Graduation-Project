@@ -20,7 +20,12 @@ class PatientShell extends StatelessWidget {
   // The numbers are used by every screen as its selectedIndex, so new pages are added
   // at the end and existing ones keep their number.
   static const _destinations = <_PatientDestination>[
-    _PatientDestination('الرئيسية', 'Home', Icons.home_outlined, AppRoutes.patientHome),
+    _PatientDestination(
+      'الرئيسية',
+      'Home',
+      Icons.home_outlined,
+      AppRoutes.patientHome,
+    ),
     _PatientDestination(
       'الأدوية',
       'Medicines',
@@ -81,12 +86,18 @@ class PatientShell extends StatelessWidget {
       Icons.support_agent_rounded,
       AppRoutes.patientAssistant,
     ),
+    _PatientDestination(
+      'التنبيهات',
+      'Notifications',
+      Icons.notifications_none_rounded,
+      AppRoutes.patientNotifications,
+    ),
   ];
 
   static const _mobileDestinations = [0, 1, 2, 7];
 
   // What the "More" sheet on phones lists (everything not in the bottom bar).
-  static const _moreDestinations = [8, 9, 10, 3, 4, 5, 6];
+  static const _moreDestinations = [8, 9, 10, 11, 3, 4, 5, 6];
 
   void _navigate(BuildContext context, int destinationIndex) {
     final route = _destinations[destinationIndex].route;
@@ -195,7 +206,12 @@ class PatientShell extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 children: [
                   Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(18, 19, 18, 8),
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      18,
+                      19,
+                      18,
+                      8,
+                    ),
                     child: Text(
                       context.tr('مساحة المستخدم', 'Your space'),
                       style: TextStyle(

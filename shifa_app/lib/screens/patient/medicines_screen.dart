@@ -66,7 +66,10 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
             textInputAction: TextInputAction.search,
             onSubmitted: _search,
             decoration: InputDecoration(
-              hintText: context.tr('اسم الدواء أو المادة الفعالة', 'Medicine or active ingredient'),
+              hintText: context.tr(
+                'اسم الدواء أو المادة الفعالة',
+                'Medicine or active ingredient',
+              ),
               prefixIcon: const Icon(Icons.search, color: shifaGreen),
               suffixIcon: IconButton(
                 tooltip: context.tr('بحث', 'Search'),
@@ -182,12 +185,11 @@ class _MedicineCard extends StatelessWidget {
               ],
             );
             final action = FilledButton.tonalIcon(
-              onPressed: () => Navigator.of(context).pushNamed(
-                AppRoutes.patientMedicineComparison,
-                arguments: medicine,
-              ),
+              onPressed: () => Navigator.of(
+                context,
+              ).pushNamed(AppRoutes.patientMedicineDetail, arguments: medicine),
               icon: const Icon(Icons.compare_arrows_rounded),
-              label: Text(context.tr('قارن العروض', 'Compare offers')),
+              label: Text(context.tr('تفاصيل الدواء', 'View details')),
             );
             return compact
                 ? Column(

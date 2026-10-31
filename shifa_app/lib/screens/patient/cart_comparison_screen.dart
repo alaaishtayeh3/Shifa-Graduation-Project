@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/cart_item.dart';
 import '../../models/medicine.dart';
+import '../../l10n/app_locale.dart';
 import '../../services/api_client.dart';
 import '../../theme_tokens.dart';
 import '../../widgets/async_states.dart';
@@ -94,13 +95,13 @@ class _CartComparisonScreenState extends State<CartComparisonScreen> {
 
   @override
   Widget build(BuildContext context) => PatientShell(
-    title: 'مقارنة تكلفة القائمة',
+    title: context.tr('مقارنة تكلفة القائمة', 'Compare list prices'),
     selectedIndex: 7,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'مقارنة تكلفة القائمة',
+          context.tr('مقارنة تكلفة القائمة', 'Compare list prices'),
           style: Theme.of(context).textTheme.headlineMedium
               ?.copyWith(color: shifaInk, fontWeight: FontWeight.w800),
         ),
@@ -118,7 +119,10 @@ class _CartComparisonScreenState extends State<CartComparisonScreen> {
               }
               if (snapshot.hasError) {
                 return ErrorBlock(
-                  message: 'تعذر جلب عروض القائمة.',
+                  message: context.tr(
+                    'تعذر جلب عروض القائمة.',
+                    'Could not load list offers.',
+                  ),
                   onRetry: _retry,
                 );
               }
@@ -127,7 +131,10 @@ class _CartComparisonScreenState extends State<CartComparisonScreen> {
               if (results.isNotEmpty &&
                   results.every((result) => result.failed)) {
                 return ErrorBlock(
-                  message: 'تعذر جلب عروض الأدوية. لم تُفسر الأخطاء على أنها عدم توفر.',
+                  message: context.tr(
+                    'تعذر جلب عروض الأدوية. لم تُفسر الأخطاء على أنها عدم توفر.',
+                    'Could not load medicine offers. Request failures are not treated as unavailable stock.',
+                  ),
                   onRetry: _retry,
                 );
               }
@@ -144,7 +151,7 @@ class _CartComparisonScreenState extends State<CartComparisonScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (hasFailures) ...[
-                    const _PartialFailureNotice(),
+                    _PartialFailureNotice(onRetry: _retry),
                     const SizedBox(height: 12),
                   ],
                   for (final result in results)
@@ -167,9 +174,16 @@ class _ComparisonNotice extends StatelessWidget {
       borderRadius: BorderRadius.circular(15),
       border: Border.all(color: const Color(0xFFF2E6C8)),
     ),
-    child: const Text(
-      'هذه مقارنة استرشادية لعروض كل دواء على حدة. لا يتوفر حاليًا معرّف صيدلية ثابت أو بيانات مخزون ووحدة بيع كافية؛ لذلك لا ندمج الصيدليات ولا نحسب إجماليًا أو نرتب الأرخص للقائمة كاملة.',
-      style: TextStyle(color: Color(0xFF78643D), height: 1.5, fontSize: 12),
+    child: Text(
+      context.tr(
+        'هذه مقارنة استرشادية لعروض كل دواء على حدة. لا يتوفر حاليًا معرّف صيدلية ثابت أو بيانات مخزون ووحدة بيع كافية؛ لذلك لا ندمج الصيدليات ولا نحسب إجماليًا أو نرتب الأرخص للقائمة كاملة.',
+        'This is an indicative comparison of offers for each medicine separately. The available data is not sufficient to merge pharmacy offers, calculate a basket total, or rank pharmacies for the whole list.',
+      ),
+      style: const TextStyle(
+        color: Color(0xFF78643D),
+        height: 1.5,
+        fontSize: 12,
+      ),
     ),
   );
 }
@@ -178,10 +192,13 @@ class _EmptyComparison extends StatelessWidget {
   const _EmptyComparison();
 
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.all(24),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(24),
     child: Text(
-      'لا توجد أدوية في القائمة لمقارنتها.',
+      context.tr(
+        'لا توجد أدوية في القائمة لمقارنتها.',
+        'There are no medicines in the list to compare.',
+      ),
       textAlign: TextAlign.center,
       style: TextStyle(color: shifaMuted),
     ),
@@ -192,10 +209,13 @@ class _NoOffers extends StatelessWidget {
   const _NoOffers();
 
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.all(24),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(24),
     child: Text(
-      'لم تُرجع الخدمة عروضًا للأدوية المطلوبة.',
+      context.tr(
+        'لم تُرجع الخدمة عروضًا للأدوية المطلوبة.',
+        'The service returned no offers for the requested medicines.',
+      ),
       textAlign: TextAlign.center,
       style: TextStyle(color: shifaMuted),
     ),
@@ -203,7 +223,9 @@ class _NoOffers extends StatelessWidget {
 }
 
 class _PartialFailureNotice extends StatelessWidget {
-  const _PartialFailureNotice();
+  const _PartialFailureNotice({required this.onRetry});
+
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -212,9 +234,26 @@ class _PartialFailureNotice extends StatelessWidget {
       color: const Color(0xFFFFF1E8),
       borderRadius: BorderRadius.circular(14),
     ),
-    child: const Text(
-      'تعذر جلب عروض دواء واحد أو أكثر. لم تُعتبر هذه الأدوية غير متوفرة، والنتائج المعروضة غير مكتملة.',
-      style: TextStyle(color: Color(0xFF8A5428), height: 1.45, fontSize: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          context.tr(
+            'تعذر جلب عروض دواء واحد أو أكثر. لم تُعتبر هذه الأدوية غير متوفرة، والنتائج المعروضة غير مكتملة.',
+            'Could not load offers for one or more medicines. They are not marked unavailable, and the displayed results are incomplete.',
+          ),
+          style: const TextStyle(
+            color: Color(0xFF8A5428),
+            height: 1.45,
+            fontSize: 12,
+          ),
+        ),
+        TextButton.icon(
+          onPressed: onRetry,
+          icon: const Icon(Icons.refresh_rounded, size: 18),
+          label: Text(context.tr('إعادة المحاولة', 'Retry')),
+        ),
+      ],
     ),
   );
 }
@@ -248,18 +287,27 @@ class _MedicineSection extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${result.requested.medicine.strength} · الكمية المطلوبة: ${result.requested.quantity}',
+              context.tr(
+                '${result.requested.medicine.strength} · الكمية المطلوبة: ${result.requested.quantity}',
+                '${result.requested.medicine.strength} · Requested quantity: ${result.requested.quantity}',
+              ),
               style: const TextStyle(color: shifaMuted, fontSize: 12),
             ),
             const SizedBox(height: 12),
             if (result.failed)
-              const Text(
-                'تعذر تحميل عروض هذا الدواء. أعد المحاولة؛ لم يُعتبر غير متوفر.',
+              Text(
+                context.tr(
+                  'تعذر تحميل عروض هذا الدواء. أعد المحاولة؛ لم يُعتبر غير متوفر.',
+                  'Could not load this medicine’s offers. Retry; it is not marked unavailable.',
+                ),
                 style: TextStyle(color: Color(0xFF8A5428), height: 1.45),
               )
             else if (result.offers.isEmpty)
-              const Text(
-                'لا توجد عروض مرجعة لهذا الدواء.',
+              Text(
+                context.tr(
+                  'لا توجد عروض مرجعة لهذا الدواء.',
+                  'There are no reference offers for this medicine.',
+                ),
                 style: TextStyle(color: shifaMuted),
               )
             else
@@ -276,16 +324,34 @@ class _OfferRow extends StatelessWidget {
 
   final _OfferPreview offer;
 
-  String get _availabilityLabel {
-    if (offer.available == false) return 'غير متوفر حسب بيانات العرض';
-    if (offer.available != true) return 'حالة التوفر غير معروفة';
-    return 'معلن متوفر حسب بيانات العرض';
+  String _availabilityLabel(BuildContext context) {
+    if (offer.available == false) {
+      return context.tr(
+        'غير متوفر حسب بيانات العرض',
+        'Marked unavailable in this offer',
+      );
+    }
+    if (offer.available != true) {
+      return context.tr('حالة التوفر غير معروفة', 'Availability is unknown');
+    }
+    return context.tr(
+      'معلن متوفر حسب بيانات العرض',
+      'Marked available in this offer',
+    );
   }
 
-  String get _stockLabel {
+  String _stockLabel(BuildContext context) {
     final stock = offer.stockQuantity;
-    if (stock == null) return 'كمية المخزون غير متاحة للتأكيد.';
-    return 'المخزون المعلن: $stock. وحدة البيع غير محددة، لذلك لا يمكن تأكيد كفايته للكمية المطلوبة.';
+    if (stock == null) {
+      return context.tr(
+        'كمية المخزون غير متاحة للتأكيد.',
+        'Stock quantity is not available for confirmation.',
+      );
+    }
+    return context.tr(
+      'المخزون المعلن: $stock. وحدة البيع غير محددة، لذلك لا يمكن تأكيد كفايته للكمية المطلوبة.',
+      'Reported stock: $stock. The sale unit is unspecified, so sufficiency for the requested quantity cannot be confirmed.',
+    );
   }
 
   @override
@@ -310,7 +376,12 @@ class _OfferRow extends StatelessWidget {
             const SizedBox(width: 7),
             Expanded(
               child: Text(
-                offer.pharmacyName,
+                offer.pharmacyName.isEmpty
+                    ? context.tr(
+                        'اسم الصيدلية غير متاح',
+                        'Pharmacy name unavailable',
+                      )
+                    : offer.pharmacyName,
                 style: const TextStyle(
                   color: shifaInk,
                   fontWeight: FontWeight.w700,
@@ -329,8 +400,19 @@ class _OfferRow extends StatelessWidget {
         const SizedBox(height: 7),
         Text(
           offer.price == null
-              ? 'السعر غير متاح في بيانات العرض'
-              : 'السعر المعروض: ${offer.price!.toStringAsFixed(2)}${offer.currency == null ? ' · العملة غير محددة' : ' ${offer.currency}'}',
+              ? context.tr(
+                  'السعر غير متاح في بيانات العرض',
+                  'Price is not available in this offer',
+                )
+              : offer.currency == null
+              ? context.tr(
+                  'السعر المعروض: ${offer.price!.toStringAsFixed(2)} · العملة غير محددة',
+                  'Listed price: ${offer.price!.toStringAsFixed(2)} · Currency unspecified',
+                )
+              : context.tr(
+                  'السعر المعروض: ${offer.price!.toStringAsFixed(2)} ${offer.currency}',
+                  'Listed price: ${offer.price!.toStringAsFixed(2)} ${offer.currency}',
+                ),
           style: const TextStyle(
             color: shifaDeepGreen,
             fontWeight: FontWeight.w700,
@@ -338,7 +420,7 @@ class _OfferRow extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          _availabilityLabel,
+          _availabilityLabel(context),
           style: TextStyle(
             color: offer.available == false
                 ? const Color(0xFF9B672E)
@@ -349,14 +431,20 @@ class _OfferRow extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          _stockLabel,
+          _stockLabel(context),
           style: const TextStyle(color: shifaMuted, fontSize: 11, height: 1.4),
         ),
         const SizedBox(height: 4),
         Text(
           offer.pharmacyId == null
-              ? 'هوية الصيدلية غير مؤكدة؛ لم تُدمج هذه النتيجة مع عروض أخرى.'
-              : 'معرّف الصيدلية متاح في هذه الاستجابة، لكن لا يوجد عقد معتمد أو بيانات كافية لتأكيد القائمة كاملة.',
+              ? context.tr(
+                  'هوية الصيدلية غير مؤكدة؛ لم تُدمج هذه النتيجة مع عروض أخرى.',
+                  'Pharmacy identity is unconfirmed; this result is not merged with other offers.',
+                )
+              : context.tr(
+                  'معرّف الصيدلية متاح في هذه الاستجابة، لكن لا يوجد عقد معتمد أو بيانات كافية لتأكيد القائمة كاملة.',
+                  'A pharmacy ID is present, but the response does not provide enough confirmed data to total the whole list.',
+                ),
           style: const TextStyle(color: shifaMuted, fontSize: 11, height: 1.4),
         ),
       ],
@@ -416,7 +504,7 @@ class _OfferPreview {
     return _OfferPreview(
       pharmacyName: (json['pharmacyName'] ?? json['name']) is String
           ? (json['pharmacyName'] ?? json['name']) as String
-          : 'اسم الصيدلية غير متاح',
+          : '',
       pharmacyId: _stringValue(json['pharmacyId']),
       area: _stringValue(json['area']),
       price: price,

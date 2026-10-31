@@ -6,6 +6,8 @@ class AppRoutes {
   static const patientHome = '/patient';
   static const patientMedicines = '/patient/medicines';
   static const patientMedicineComparison = '/patient/medicine-comparison';
+  static const patientMedicineDetail = '/patient/medicine';
+  static const patientNotifications = '/patient/notifications';
   static const patientPharmacies = '/patient/pharmacies';
   static const patientMedicineDonation = '/patient/medicine-donation';
   static const patientFamilyOrganizer = '/patient/family-organizer';
