@@ -40,9 +40,75 @@ class SectionCard extends StatelessWidget {
   );
 }
 
+/// A consistent, localized empty state with an optional next step.
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    super.key,
+    required this.title,
+    this.message,
+    this.icon = Icons.inbox_outlined,
+    this.actionLabel,
+    this.onAction,
+    this.inCard = false,
+  });
+
+  final String title;
+  final String? message;
+  final IconData icon;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final bool inCard;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: shifaGreen, size: 40),
+          const SizedBox(height: 10),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: shifaInk,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (message != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              message!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: shifaMuted, height: 1.5),
+            ),
+          ],
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: onAction,
+              icon: const Icon(Icons.arrow_forward_rounded),
+              label: Text(actionLabel!),
+            ),
+          ],
+        ],
+      ),
+    );
+    return inCard
+        ? content
+        : SectionCard(padding: EdgeInsets.zero, child: content);
+  }
+}
+
 /// The big title and short explanation at the top of a page.
 class PageHeading extends StatelessWidget {
-  const PageHeading({super.key, required this.title, this.subtitle, this.trailing});
+  const PageHeading({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+  });
 
   final String title;
   final String? subtitle;
@@ -60,14 +126,15 @@ class PageHeading extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: shifaInk,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: Theme.of(context).textTheme.headlineMedium
+                    ?.copyWith(color: shifaInk, fontWeight: FontWeight.w800),
               ),
               if (subtitle != null) ...[
                 const SizedBox(height: 7),
-                Text(subtitle!, style: const TextStyle(color: shifaMuted, height: 1.5)),
+                Text(
+                  subtitle!,
+                  style: const TextStyle(color: shifaMuted, height: 1.5),
+                ),
               ],
             ],
           ),
@@ -101,7 +168,12 @@ class StatusChip extends StatelessWidget {
 
 /// Stars, either just shown ([onChanged] null) or tappable.
 class StarRating extends StatelessWidget {
-  const StarRating({super.key, required this.stars, this.onChanged, this.size = 20});
+  const StarRating({
+    super.key,
+    required this.stars,
+    this.onChanged,
+    this.size = 20,
+  });
 
   final double stars;
   final ValueChanged<int>? onChanged;
@@ -132,8 +204,9 @@ class StarRating extends StatelessWidget {
 }
 
 /// What to show for a failed request: the Arabic explanation, or a general message.
-String errorText(BuildContext context, Object error) =>
-    error is ApiException ? error.message : context.tr('حدث خطأ غير متوقع.', 'Something went wrong.');
+String errorText(BuildContext context, Object error) => error is ApiException
+    ? error.message
+    : context.tr('حدث خطأ غير متوقع.', 'Something went wrong.');
 
 void showMessage(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
@@ -141,7 +214,8 @@ void showMessage(BuildContext context, String message) {
     ..showSnackBar(SnackBar(content: Text(message)));
 }
 
-void showError(BuildContext context, Object error) => showMessage(context, errorText(context, error));
+void showError(BuildContext context, Object error) =>
+    showMessage(context, errorText(context, error));
 
 /// Loads something when the page opens and shows a spinner, an error with a retry button, or
 /// the content. Call [AsyncPageState.reload] (through a key) or just rebuild the parent to refresh.
@@ -149,7 +223,12 @@ class AsyncSection<T> extends StatefulWidget {
   const AsyncSection({super.key, required this.load, required this.builder});
 
   final Future<T> Function() load;
-  final Widget Function(BuildContext context, T data, Future<void> Function() reload) builder;
+  final Widget Function(
+    BuildContext context,
+    T data,
+    Future<void> Function() reload,
+  )
+  builder;
 
   @override
   State<AsyncSection<T>> createState() => AsyncPageState<T>();
@@ -180,9 +259,13 @@ class AsyncPageState<T> extends State<AsyncSection<T>> {
   Widget build(BuildContext context) => FutureBuilder<T>(
     future: _future,
     builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done) return const LoadingBlock();
+      if (snapshot.connectionState != ConnectionState.done)
+        return const LoadingBlock();
       if (snapshot.hasError) {
-        return ErrorBlock(message: errorText(context, snapshot.error!), onRetry: reload);
+        return ErrorBlock(
+          message: errorText(context, snapshot.error!),
+          onRetry: reload,
+        );
       }
       return widget.builder(context, snapshot.data as T, reload);
     },
@@ -207,13 +290,18 @@ class AuthGate extends StatelessWidget {
       animation: auth,
       builder: (context, _) {
         final user = auth.user;
-        if (user == null && auth.status == AuthSessionStatus.restoring) return const LoadingBlock();
+        if (user == null && auth.status == AuthSessionStatus.restoring)
+          return const LoadingBlock();
         if (user == null) return const _SignInCard();
         if (roles != null && !roles!.contains(user.role)) {
           return SectionCard(
             child: Column(
               children: [
-                const Icon(Icons.lock_outline_rounded, color: shifaMuted, size: 36),
+                const Icon(
+                  Icons.lock_outline_rounded,
+                  color: shifaMuted,
+                  size: 36,
+                ),
                 const SizedBox(height: 10),
                 Text(
                   context.tr(
@@ -245,7 +333,11 @@ class _SignInCard extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
           context.tr('سجّل الدخول للمتابعة', 'Sign in to continue'),
-          style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800, fontSize: 17),
+          style: const TextStyle(
+            color: shifaInk,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
+          ),
         ),
         const SizedBox(height: 6),
         Text(
@@ -268,7 +360,8 @@ class _SignInCard extends StatelessWidget {
               label: Text(context.tr('تسجيل الدخول', 'Sign in')),
             ),
             OutlinedButton.icon(
-              onPressed: () => Navigator.of(context).pushNamed(AppRoutes.register),
+              onPressed: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.register),
               icon: const Icon(Icons.person_add_alt_1_rounded),
               label: Text(context.tr('إنشاء حساب', 'Create account')),
             ),

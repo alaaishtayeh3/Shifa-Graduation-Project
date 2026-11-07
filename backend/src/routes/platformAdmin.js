@@ -42,19 +42,37 @@ router.get('/users', async (req, res, next) => {
 
 // PATCH /api/platform-admin/users/:id/role  { role }
 router.patch('/users/:id/role', async (req, res, next) => {
+  const { role } = req.body || {};
+  if (!ROLES.includes(role)) {
+    return res.status(400).json({ error: `role must be one of: ${ROLES.join(', ')}` });
+  }
+  if (role === 'pharmacy_admin') {
+    return res.status(400).json({ error: 'Assign a patient to a pharmacy to grant the pharmacy_admin role' });
+  }
+  const userId = Number(req.params.id);
+  if (!Number.isInteger(userId) || userId < 1) return res.status(400).json({ error: 'Invalid user id' });
+  if (userId === req.user.id && role !== 'platform_admin') {
+    return res.status(400).json({ error: 'You cannot remove your own admin role' });
+  }
+
+  const conn = await pool.getConnection();
   try {
-    const { role } = req.body || {};
-    if (!ROLES.includes(role)) {
-      return res.status(400).json({ error: `role must be one of: ${ROLES.join(', ')}` });
+    await conn.beginTransaction();
+    const [users] = await conn.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [userId]);
+    if (!users.length) {
+      await conn.rollback();
+      return res.status(404).json({ error: 'User not found' });
     }
-    if (Number(req.params.id) === req.user.id && role !== 'platform_admin') {
-      return res.status(400).json({ error: 'You cannot remove your own admin role' });
-    }
-    const [r] = await pool.query('UPDATE users SET role = ? WHERE id = ?', [role, req.params.id]);
-    if (!r.affectedRows) return res.status(404).json({ error: 'User not found' });
-    res.json({ id: Number(req.params.id), role });
+    // A manager changing to another role is unassigned in the same transaction.
+    await conn.query('UPDATE pharmacies SET admin_user_id = NULL WHERE admin_user_id = ?', [userId]);
+    await conn.query('UPDATE users SET role = ? WHERE id = ?', [role, userId]);
+    await conn.commit();
+    res.json({ id: userId, role });
   } catch (err) {
+    await conn.rollback();
     next(err);
+  } finally {
+    conn.release();
   }
 });
 
@@ -84,54 +102,150 @@ router.get('/pharmacies', async (req, res, next) => {
   }
 });
 
-// POST /api/platform-admin/pharmacies  { name, area, adminUserId? }
+// POST /api/platform-admin/pharmacies  { name, area, adminUserId }
 router.post('/pharmacies', async (req, res, next) => {
-  try {
-    const { name, area, adminUserId } = req.body || {};
-    if (!name || !area) return res.status(400).json({ error: 'name and area are required' });
+  const { name, area, adminUserId } = req.body || {};
+  if (typeof name !== 'string' || !name.trim() || typeof area !== 'string' || !area.trim()) {
+    return res.status(400).json({ error: 'name and area are required' });
+  }
+  if (!Number.isInteger(adminUserId) || adminUserId < 1) {
+    return res.status(400).json({ error: 'An eligible patient adminUserId is required' });
+  }
 
-    const [r] = await pool.query('INSERT INTO pharmacies (name, area) VALUES (?, ?)', [name, area]);
-    if (adminUserId) {
-      const assigned = await assignAdmin(r.insertId, adminUserId);
-      if (!assigned) {
-        return res
-          .status(201)
-          .json({ id: r.insertId, name, area, warning: 'adminUserId not found, no admin assigned' });
-      }
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [users] = await conn.query('SELECT id, role FROM users WHERE id = ? FOR UPDATE', [adminUserId]);
+    if (!users.length) {
+      await conn.rollback();
+      return res.status(404).json({ error: 'Manager account not found' });
     }
-    res.status(201).json({ id: r.insertId, name, area, adminUserId: adminUserId || null });
+    if (users[0].role !== 'patient') {
+      await conn.rollback();
+      return res.status(409).json({ error: 'Only an unassigned patient account can be a pharmacy manager' });
+    }
+    const [assignments] = await conn.query('SELECT id FROM pharmacies WHERE admin_user_id = ? FOR UPDATE', [adminUserId]);
+    if (assignments.length) {
+      await conn.rollback();
+      return res.status(409).json({ error: 'This account already manages a pharmacy' });
+    }
+
+    const [created] = await conn.query(
+      'INSERT INTO pharmacies (name, area, admin_user_id) VALUES (?, ?, ?)',
+      [name.trim().slice(0, 160), area.trim().slice(0, 120), adminUserId],
+    );
+    await conn.query("UPDATE users SET role = 'pharmacy_admin' WHERE id = ? AND role = 'patient'", [adminUserId]);
+    await conn.commit();
+    res.status(201).json({ id: created.insertId, name: name.trim(), area: area.trim(), adminUserId });
   } catch (err) {
+    await conn.rollback();
+    if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'This account already manages a pharmacy' });
     next(err);
+  } finally {
+    conn.release();
   }
 });
 
 // PUT /api/platform-admin/pharmacies/:id/admin  { userId }
 router.put('/pharmacies/:id/admin', async (req, res, next) => {
+  const pharmacyId = Number(req.params.id);
+  const { userId } = req.body || {};
+  if (!Number.isInteger(pharmacyId) || pharmacyId < 1) return res.status(400).json({ error: 'Invalid pharmacy id' });
+  if (!Number.isInteger(userId) || userId < 1) return res.status(400).json({ error: 'userId must be an eligible patient account' });
+
+  const conn = await pool.getConnection();
   try {
-    const { userId } = req.body || {};
-    if (!userId) return res.status(400).json({ error: 'userId is required' });
-
-    const [ph] = await pool.query('SELECT id FROM pharmacies WHERE id = ?', [req.params.id]);
-    if (!ph.length) return res.status(404).json({ error: 'Pharmacy not found' });
-
-    if (!(await assignAdmin(req.params.id, userId))) {
+    await conn.beginTransaction();
+    const [initialPharmacy] = await conn.query('SELECT admin_user_id AS adminUserId FROM pharmacies WHERE id = ?', [pharmacyId]);
+    if (!initialPharmacy.length) {
+      await conn.rollback();
+      return res.status(404).json({ error: 'Pharmacy not found' });
+    }
+    const managerIds = [...new Set([userId, initialPharmacy[0].adminUserId].filter((id) => id !== null))].sort((a, b) => a - b);
+    const [lockedUsers] = await conn.query('SELECT id, role FROM users WHERE id IN (?) ORDER BY id FOR UPDATE', [managerIds]);
+    const candidate = lockedUsers.find((user) => user.id === userId);
+    if (!candidate) {
+      await conn.rollback();
       return res.status(404).json({ error: 'User not found' });
     }
-    res.json({ pharmacyId: Number(req.params.id), adminUserId: Number(userId) });
+    const [pharmacies] = await conn.query('SELECT id, admin_user_id AS adminUserId FROM pharmacies WHERE id = ? FOR UPDATE', [pharmacyId]);
+    if (!pharmacies.length) {
+      await conn.rollback();
+      return res.status(404).json({ error: 'Pharmacy not found' });
+    }
+    if (pharmacies[0].adminUserId !== initialPharmacy[0].adminUserId) {
+      await conn.rollback();
+      return res.status(409).json({ error: 'The pharmacy manager changed during this request; please retry' });
+    }
+    const existingManagerId = pharmacies[0].adminUserId;
+    if (existingManagerId === userId && candidate.role === 'pharmacy_admin') {
+      await conn.commit();
+      return res.json({ pharmacyId, adminUserId: userId });
+    }
+    if (candidate.role !== 'patient') {
+      await conn.rollback();
+      return res.status(409).json({ error: 'Only an unassigned patient account can be assigned as manager' });
+    }
+    const [assignments] = await conn.query('SELECT id FROM pharmacies WHERE admin_user_id = ? FOR UPDATE', [userId]);
+    if (assignments.length) {
+      await conn.rollback();
+      return res.status(409).json({ error: 'This account already manages a pharmacy' });
+    }
+    await conn.query('UPDATE pharmacies SET admin_user_id = ? WHERE id = ?', [userId, pharmacyId]);
+    if (existingManagerId !== null) {
+      await conn.query("UPDATE users SET role = 'patient' WHERE id = ? AND role = 'pharmacy_admin'", [existingManagerId]);
+    }
+    await conn.query("UPDATE users SET role = 'pharmacy_admin' WHERE id = ? AND role = 'patient'", [userId]);
+    await conn.commit();
+    res.json({ pharmacyId, adminUserId: userId });
   } catch (err) {
+    await conn.rollback();
+    if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'This account already manages a pharmacy' });
     next(err);
+  } finally {
+    conn.release();
   }
 });
 
-// Makes the user a pharmacy_admin and links them to the pharmacy.
-async function assignAdmin(pharmacyId, userId) {
-  const [u] = await pool.query('SELECT id, role FROM users WHERE id = ?', [userId]);
-  if (!u.length) return false;
-  if (u[0].role === 'patient') {
-    await pool.query("UPDATE users SET role = 'pharmacy_admin' WHERE id = ?", [userId]);
+// DELETE /api/platform-admin/pharmacies/:id/admin
+// Removes the manager assignment and demotes the account in the same transaction.
+router.delete('/pharmacies/:id/admin', async (req, res, next) => {
+  const pharmacyId = Number(req.params.id);
+  if (!Number.isInteger(pharmacyId) || pharmacyId < 1) return res.status(400).json({ error: 'Invalid pharmacy id' });
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [initialRows] = await conn.query('SELECT admin_user_id AS adminUserId FROM pharmacies WHERE id = ?', [pharmacyId]);
+    if (!initialRows.length) {
+      await conn.rollback();
+      return res.status(404).json({ error: 'Pharmacy not found' });
+    }
+    const initialManagerId = initialRows[0].adminUserId;
+    if (initialManagerId !== null) {
+      await conn.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [initialManagerId]);
+    }
+    const [rows] = await conn.query('SELECT admin_user_id AS adminUserId FROM pharmacies WHERE id = ? FOR UPDATE', [pharmacyId]);
+    if (!rows.length) {
+      await conn.rollback();
+      return res.status(404).json({ error: 'Pharmacy not found' });
+    }
+    const managerId = rows[0].adminUserId;
+    if (managerId !== initialManagerId) {
+      await conn.rollback();
+      return res.status(409).json({ error: 'The pharmacy manager changed during this request; please retry' });
+    }
+    await conn.query('UPDATE pharmacies SET admin_user_id = NULL WHERE id = ?', [pharmacyId]);
+    if (managerId !== null) {
+      await conn.query("UPDATE users SET role = 'patient' WHERE id = ? AND role = 'pharmacy_admin'", [managerId]);
+    }
+    await conn.commit();
+    res.status(204).end();
+  } catch (err) {
+    await conn.rollback();
+    next(err);
+  } finally {
+    conn.release();
   }
-  await pool.query('UPDATE pharmacies SET admin_user_id = ? WHERE id = ?', [userId, pharmacyId]);
-  return true;
-}
+});
 
 module.exports = router;

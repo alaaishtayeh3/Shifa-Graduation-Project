@@ -6,6 +6,7 @@ import '../../models/user_profile.dart';
 import '../../services/auth_session.dart';
 import '../../theme_tokens.dart';
 import '../../widgets/navigation/patient_shell.dart';
+import 'personal_information_screen.dart';
 
 class PatientAccountScreen extends StatelessWidget {
   const PatientAccountScreen({super.key, this.session});
@@ -25,10 +26,8 @@ class PatientAccountScreen extends StatelessWidget {
           children: [
             Text(
               context.tr('حسابي', 'My account'),
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: shifaInk,
-                fontWeight: FontWeight.w800,
-              ),
+              style: Theme.of(context).textTheme.headlineMedium
+                  ?.copyWith(color: shifaInk, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
             Text(
@@ -44,17 +43,22 @@ class PatientAccountScreen extends StatelessWidget {
               status: activeSession.status,
               errorMessage: activeSession.errorMessage,
               onLogin: () => Navigator.of(context).pushNamed(AppRoutes.login),
-              onRegister: () => Navigator.of(context).pushNamed(AppRoutes.register),
+              onRegister: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.register),
               onRetry: activeSession.restoreSession,
             ),
             const SizedBox(height: 20),
-            if (activeSession.user != null && activeSession.user!.role != 'patient') ...[
+            if (activeSession.user != null &&
+                activeSession.user!.role != 'patient') ...[
               _AdminLink(role: activeSession.user!.role),
               const SizedBox(height: 12),
             ],
             LayoutBuilder(
               builder: (context, constraints) {
                 final primarySections = <Widget>[
+                  _GroupHeading(
+                    context.tr('الطلبات والوصفات', 'Orders and prescriptions'),
+                  ),
                   _LinkSection(
                     title: context.tr('طلباتي', 'My orders'),
                     subtitle: context.tr(
@@ -75,6 +79,31 @@ class PatientAccountScreen extends StatelessWidget {
                   ),
                 ];
                 final secondarySections = <Widget>[
+                  _GroupHeading(context.tr('ملفي الشخصي', 'Personal account')),
+                  if (activeSession.user != null)
+                    _LinkSection(
+                      title: context.tr(
+                        'المعلومات الشخصية',
+                        'Personal information',
+                      ),
+                      subtitle: context.tr(
+                        'استعرض وحدّث البيانات الشخصية المتاحة.',
+                        'View and update the personal information supported by your account.',
+                      ),
+                      icon: Icons.badge_outlined,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              PersonalInformationScreen(session: activeSession),
+                        ),
+                      ),
+                    ),
+                  _GroupHeading(
+                    context.tr(
+                      'التوصيل والتنبيهات',
+                      'Delivery and notifications',
+                    ),
+                  ),
                   _UnavailableSection(
                     title: context.tr('عناوين التوصيل', 'Delivery addresses'),
                     subtitle: context.tr(
@@ -83,11 +112,109 @@ class PatientAccountScreen extends StatelessWidget {
                     ),
                     icon: Icons.location_on_outlined,
                   ),
+                  _UnavailableSection(
+                    title: context.tr('الأدوية المفضلة', 'Favorite medicines'),
+                    subtitle: context.tr(
+                      'لا يوجد حاليًا حفظ متزامن للأدوية المفضلة.',
+                      'A saved favorites service is not available yet.',
+                    ),
+                    icon: Icons.favorite_border_rounded,
+                  ),
+                  _UnavailableSection(
+                    title: context.tr(
+                      'تفضيلات التوصيل',
+                      'Delivery preferences',
+                    ),
+                    subtitle: context.tr(
+                      'اختر التوصيل أو الاستلام مباشرة عند إنشاء كل طلب.',
+                      'Choose delivery or pickup when placing each order.',
+                    ),
+                    icon: Icons.delivery_dining_outlined,
+                  ),
+                  _UnavailableSection(
+                    title: context.tr(
+                      'إعدادات التنبيهات',
+                      'Notification preferences',
+                    ),
+                    subtitle: context.tr(
+                      'تعيين التنبيهات المخصصة غير مدعوم. التذكيرات والتنبيهات الحالية متاحة أدناه.',
+                      'Per-category notification controls are not available yet. Your current reminders and alerts are available below.',
+                    ),
+                    icon: Icons.notifications_outlined,
+                  ),
                   const _LanguageSection(),
+                  _GroupHeading(
+                    context.tr('الرعاية الصحية', 'Health services'),
+                  ),
+                  _LinkSection(
+                    title: context.tr(
+                      'تذكيرات الأدوية',
+                      'Medication reminders',
+                    ),
+                    subtitle: context.tr(
+                      'أدر التذكيرات وسجل الجرعات.',
+                      'Manage reminders and dose records.',
+                    ),
+                    icon: Icons.alarm_outlined,
+                    route: AppRoutes.patientReminders,
+                  ),
+                  _LinkSection(
+                    title: context.tr('التنبيهات الصحية', 'Health alerts'),
+                    subtitle: context.tr(
+                      'عرض تنبيهات الجرعات والمخزون.',
+                      'View dose and medicine supply alerts.',
+                    ),
+                    icon: Icons.notifications_none_rounded,
+                    route: AppRoutes.patientNotifications,
+                  ),
+                  _LinkSection(
+                    title: context.tr(
+                      'منظّم أدوية العائلة',
+                      'Family medication organizer',
+                    ),
+                    subtitle: context.tr(
+                      'معاينة تجريبية ببيانات مثالية وغير محفوظة على الخادم.',
+                      'A sample organizer. Its data is not saved to the server.',
+                    ),
+                    icon: Icons.family_restroom_rounded,
+                    route: AppRoutes.patientFamilyOrganizer,
+                  ),
+                  _LinkSection(
+                    title: context.tr('مساعد الأدوية', 'Medicine assistant'),
+                    subtitle: context.tr(
+                      'ابحث في معلومات نشرات الأدوية.',
+                      'Search medicine information and official labels.',
+                    ),
+                    icon: Icons.support_agent_rounded,
+                    route: AppRoutes.patientAssistant,
+                  ),
+                  _GroupHeading(
+                    context.tr('المجتمع والمكافآت', 'Community and rewards'),
+                  ),
+                  _LinkSection(
+                    title: context.tr('تبرعاتي', 'My donations'),
+                    subtitle: context.tr(
+                      'أدر عروض الأدوية المتبرع بها.',
+                      'View and manage your medicine donations.',
+                    ),
+                    icon: Icons.volunteer_activism_outlined,
+                    route: AppRoutes.patientMedicineDonation,
+                  ),
+                  _LinkSection(
+                    title: context.tr('مكافآتي', 'My rewards'),
+                    subtitle: context.tr(
+                      'عرض رصيد النقاط والسجل.',
+                      'View your points balance and history.',
+                    ),
+                    icon: Icons.redeem_outlined,
+                    route: AppRoutes.patientRewards,
+                  ),
                 ];
 
                 if (constraints.maxWidth < 700) {
-                  return Column(children: [...primarySections, ...secondarySections]);
+                  return Column(
+                    children: [...primarySections, ...secondarySections],
+                  );
                 }
 
                 return Row(
@@ -102,8 +229,52 @@ class PatientAccountScreen extends StatelessWidget {
             ),
             _UnavailableSection(
               title: context.tr('الإعدادات', 'Settings'),
-              subtitle: context.tr('إعدادات الحساب غير متاحة حاليًا.', 'Account settings are not available yet.'),
+              subtitle: context.tr(
+                'إعدادات الحساب غير متاحة حاليًا.',
+                'Account settings are not available yet.',
+              ),
               icon: Icons.settings_outlined,
+            ),
+            _GroupHeading(context.tr('الأمان والدعم', 'Security and support')),
+            _UnavailableSection(
+              title: context.tr('تغيير كلمة المرور', 'Change password'),
+              subtitle: context.tr(
+                'تغيير كلمة المرور من داخل الحساب غير متاح حاليًا.',
+                'Changing your password from the account is not available yet.',
+              ),
+              icon: Icons.lock_outline_rounded,
+            ),
+            _UnavailableSection(
+              title: context.tr('الجلسات والأجهزة', 'Sessions and devices'),
+              subtitle: context.tr(
+                'يتم إنهاء الجلسة المحلية من زر تسجيل الخروج أسفل هذه الصفحة.',
+                'Only this device can be signed out from the control below.',
+              ),
+              icon: Icons.devices_outlined,
+            ),
+            _UnavailableSection(
+              title: context.tr('حذف الحساب', 'Delete account'),
+              subtitle: context.tr(
+                'طلب حذف الحساب الآمن غير مدعوم.',
+                'A secure account deletion request is not available yet.',
+              ),
+              icon: Icons.person_off_outlined,
+            ),
+            _UnavailableSection(
+              title: context.tr('سياسة الخصوصية', 'Privacy policy'),
+              subtitle: context.tr(
+                'لم يتم توصيل سياسة خصوصية معتمدة بالتطبيق حاليًا.',
+                'An approved privacy policy is not connected to the app yet.',
+              ),
+              icon: Icons.privacy_tip_outlined,
+            ),
+            _UnavailableSection(
+              title: context.tr('المساعدة والدعم', 'Help and support'),
+              subtitle: context.tr(
+                'لا تتوفر قناة دعم مربوطة بالتطبيق حاليًا.',
+                'A support contact is not connected to the app yet.',
+              ),
+              icon: Icons.help_outline_rounded,
             ),
             const SizedBox(height: 4),
             OutlinedButton.icon(
@@ -112,19 +283,28 @@ class PatientAccountScreen extends StatelessWidget {
                   : () => _signOut(context, activeSession),
               icon: const Icon(Icons.logout_rounded),
               label: Text(context.tr('تسجيل الخروج', 'Sign out')),
-              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 activeSession.user == null
-                    ? context.tr('لا توجد جلسة دخول نشطة على هذا الجهاز.', 'There is no active session on this device.')
+                    ? context.tr(
+                        'لا توجد جلسة دخول نشطة على هذا الجهاز.',
+                        'There is no active session on this device.',
+                      )
                     : context.tr(
                         'سيتم حذف رمز الجلسة من التخزين الآمن على هذا الجهاز.',
                         'The session token will be removed from secure storage on this device.',
                       ),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: shifaMuted, fontSize: 12, height: 1.5),
+                style: const TextStyle(
+                  color: shifaMuted,
+                  fontSize: 12,
+                  height: 1.5,
+                ),
               ),
             ),
           ],
@@ -138,14 +318,24 @@ class PatientAccountScreen extends StatelessWidget {
       await session.signOut();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.tr('تم تسجيل الخروج.', 'You have signed out.'))),
+          SnackBar(
+            content: Text(
+              context.tr('تم تسجيل الخروج.', 'You have signed out.'),
+            ),
+          ),
         );
       }
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(session.errorMessage ?? context.tr('تعذّر إنهاء الجلسة.', 'Could not end the session.')),
+            content: Text(
+              session.errorMessage ??
+                  context.tr(
+                    'تعذّر إنهاء الجلسة.',
+                    'Could not end the session.',
+                  ),
+            ),
           ),
         );
       }
@@ -192,37 +382,67 @@ class _ProfileCard extends StatelessWidget {
                   color: const Color(0xFFEAF6F0),
                   borderRadius: BorderRadius.circular(17),
                 ),
-                child: const Icon(Icons.person_outline_rounded, color: shifaGreen, size: 29),
+                child: const Icon(
+                  Icons.person_outline_rounded,
+                  color: shifaGreen,
+                  size: 29,
+                ),
               ),
               const SizedBox(width: 13),
               Expanded(
                 child: Text(
                   context.tr('الملف الشخصي', 'Profile'),
-                  style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800, fontSize: 17),
+                  style: const TextStyle(
+                    color: shifaInk,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 16),
           if (user != null) ...[
-            _ProfileValue(label: context.tr('الاسم', 'Name'), value: user!.name),
-            _ProfileValue(label: context.tr('البريد الإلكتروني', 'Email'), value: user!.email),
-            _ProfileValue(label: context.tr('نوع الحساب', 'Account type'), value: _roleLabel(context, user!.role)),
+            _ProfileValue(
+              label: context.tr('الاسم', 'Name'),
+              value: user!.name,
+            ),
+            _ProfileValue(
+              label: context.tr('البريد الإلكتروني', 'Email'),
+              value: user!.email,
+            ),
+            _ProfileValue(
+              label: context.tr('نوع الحساب', 'Account type'),
+              value: _roleLabel(context, user!.role),
+            ),
             const SizedBox(height: 4),
             Text(
               context.tr(
                 'رقم الهاتف والمدينة غير موجودين في بيانات المستخدم الحالية.',
                 'Phone number and city are not part of the current user data.',
               ),
-              style: const TextStyle(color: shifaMuted, fontSize: 12, height: 1.5),
+              style: const TextStyle(
+                color: shifaMuted,
+                fontSize: 12,
+                height: 1.5,
+              ),
             ),
           ] else if (status == AuthSessionStatus.restoring) ...[
             const LinearProgressIndicator(),
             const SizedBox(height: 8),
-            Text(context.tr('جارٍ التحقق من جلسة الدخول...', 'Checking your session...')),
+            Text(
+              context.tr(
+                'جارٍ التحقق من جلسة الدخول...',
+                'Checking your session...',
+              ),
+            ),
           ] else if (status == AuthSessionStatus.error) ...[
             Text(
-              errorMessage ?? context.tr('تعذّر التحقق من الجلسة.', 'Could not verify the session.'),
+              errorMessage ??
+                  context.tr(
+                    'تعذّر التحقق من الجلسة.',
+                    'Could not verify the session.',
+                  ),
               style: const TextStyle(color: shifaMuted, height: 1.5),
             ),
             TextButton.icon(
@@ -233,11 +453,19 @@ class _ProfileCard extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: onLogin,
               icon: const Icon(Icons.login_rounded),
-              label: Text(context.tr('تسجيل الدخول بحساب آخر', 'Sign in with another account')),
+              label: Text(
+                context.tr(
+                  'تسجيل الدخول بحساب آخر',
+                  'Sign in with another account',
+                ),
+              ),
             ),
           ] else ...[
             Text(
-              context.tr('لا يوجد مستخدم مسجّل الدخول.', 'Nobody is signed in.'),
+              context.tr(
+                'لا يوجد مستخدم مسجّل الدخول.',
+                'Nobody is signed in.',
+              ),
               style: const TextStyle(color: shifaMuted, height: 1.5),
             ),
             const SizedBox(height: 8),
@@ -260,8 +488,15 @@ class _ProfileCard extends StatelessWidget {
           ],
           const SizedBox(height: 10),
           Text(
-            context.tr('تعديل الملف الشخصي غير متاح في هذه المرحلة.', 'Editing the profile is not available yet.'),
-            style: const TextStyle(color: shifaMuted, fontSize: 12, height: 1.5),
+            context.tr(
+              'تعديل الملف الشخصي غير متاح في هذه المرحلة.',
+              'Editing the profile is not available yet.',
+            ),
+            style: const TextStyle(
+              color: shifaMuted,
+              fontSize: 12,
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: 4),
           OutlinedButton.icon(
@@ -294,9 +529,18 @@ class _ProfileValue extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(width: 150, child: Text(label, style: const TextStyle(color: shifaMuted))),
+        SizedBox(
+          width: 150,
+          child: Text(label, style: const TextStyle(color: shifaMuted)),
+        ),
         Expanded(
-          child: Text(value, style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700)),
+          child: Text(
+            value,
+            style: const TextStyle(
+              color: shifaInk,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
       ],
     ),
@@ -309,13 +553,15 @@ class _LinkSection extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.icon,
-    required this.route,
+    this.route,
+    this.onTap,
   });
 
   final String title;
   final String subtitle;
   final IconData icon;
-  final String route;
+  final String? route;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -329,10 +575,35 @@ class _LinkSection extends StatelessWidget {
     child: ListTile(
       contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
       leading: Icon(icon, color: shifaGreen),
-      title: Text(title, style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700)),
+      title: Text(
+        title,
+        style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
+      ),
       subtitle: Text(subtitle, style: const TextStyle(color: shifaMuted)),
       trailing: const Icon(Icons.chevron_right_rounded, color: shifaMuted),
-      onTap: () => Navigator.of(context).pushNamed(route),
+      onTap: onTap ?? () => Navigator.of(context).pushNamed(route!),
+    ),
+  );
+}
+
+class _GroupHeading extends StatelessWidget {
+  const _GroupHeading(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(4, 10, 4, 8),
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Text(
+        title,
+        style: const TextStyle(
+          color: shifaDeepGreen,
+          fontWeight: FontWeight.w800,
+          fontSize: 16,
+        ),
+      ),
     ),
   );
 }
@@ -356,18 +627,28 @@ class _AdminLink extends StatelessWidget {
       ),
       child: ListTile(
         leading: Icon(
-          pharmacy ? Icons.local_pharmacy_outlined : Icons.admin_panel_settings_outlined,
+          pharmacy
+              ? Icons.local_pharmacy_outlined
+              : Icons.admin_panel_settings_outlined,
           color: shifaDeepGreen,
         ),
         title: Text(
           pharmacy
               ? context.tr('لوحة مدير الصيدلية', 'Pharmacy dashboard')
               : context.tr('لوحة مدير النظام', 'Administration dashboard'),
-          style: const TextStyle(color: shifaDeepGreen, fontWeight: FontWeight.w800),
+          style: const TextStyle(
+            color: shifaDeepGreen,
+            fontWeight: FontWeight.w800,
+          ),
         ),
-        trailing: const Icon(Icons.chevron_right_rounded, color: shifaDeepGreen),
+        trailing: const Icon(
+          Icons.chevron_right_rounded,
+          color: shifaDeepGreen,
+        ),
         onTap: () => Navigator.of(context).pushNamed(
-          pharmacy ? AppRoutes.pharmacyAdminDashboard : AppRoutes.platformAdminOverview,
+          pharmacy
+              ? AppRoutes.pharmacyAdminDashboard
+              : AppRoutes.platformAdminOverview,
         ),
       ),
     );
@@ -375,7 +656,11 @@ class _AdminLink extends StatelessWidget {
 }
 
 class _UnavailableSection extends StatelessWidget {
-  const _UnavailableSection({required this.title, required this.subtitle, required this.icon});
+  const _UnavailableSection({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+  });
 
   final String title;
   final String subtitle;
@@ -393,7 +678,10 @@ class _UnavailableSection extends StatelessWidget {
     child: ListTile(
       contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
       leading: Icon(icon, color: shifaGreen),
-      title: Text(title, style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700)),
+      title: Text(
+        title,
+        style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
+      ),
       subtitle: Text(subtitle, style: const TextStyle(color: shifaMuted)),
       trailing: Text(
         context.tr('غير متاح', 'Not available'),
@@ -428,7 +716,10 @@ class _LanguageSection extends StatelessWidget {
                 const SizedBox(width: 10),
                 Text(
                   context.tr('لغة التطبيق', 'App language'),
-                  style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    color: shifaInk,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
@@ -437,8 +728,16 @@ class _LanguageSection extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                _LanguageChip(label: 'العربية', selected: arabic, onTap: () => AppLocale.instance.setLanguage('ar')),
-                _LanguageChip(label: 'English', selected: !arabic, onTap: () => AppLocale.instance.setLanguage('en')),
+                _LanguageChip(
+                  label: 'العربية',
+                  selected: arabic,
+                  onTap: () => AppLocale.instance.setLanguage('ar'),
+                ),
+                _LanguageChip(
+                  label: 'English',
+                  selected: !arabic,
+                  onTap: () => AppLocale.instance.setLanguage('en'),
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -447,7 +746,11 @@ class _LanguageSection extends StatelessWidget {
                 'يغيّر اللغة في الصفحة الرئيسية والقوائم والصفحات الجديدة (الطلبات والتذكيرات والمساعد ولوحات الإدارة...). بقية الصفحات ما زالت بالعربية فقط.',
                 'Changes the language of the home page, the menus and the newer pages (orders, reminders, assistant, dashboards...). The other pages are still Arabic only.',
               ),
-              style: const TextStyle(color: shifaMuted, fontSize: 12, height: 1.5),
+              style: const TextStyle(
+                color: shifaMuted,
+                fontSize: 12,
+                height: 1.5,
+              ),
             ),
           ],
         ),
@@ -457,7 +760,11 @@ class _LanguageSection extends StatelessWidget {
 }
 
 class _LanguageChip extends StatelessWidget {
-  const _LanguageChip({required this.label, required this.selected, required this.onTap});
+  const _LanguageChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String label;
   final bool selected;
@@ -467,9 +774,14 @@ class _LanguageChip extends StatelessWidget {
   Widget build(BuildContext context) => ActionChip(
     onPressed: onTap,
     label: Text(label),
-    avatar: Icon(selected ? Icons.check_circle_rounded : Icons.language_rounded, size: 17),
+    avatar: Icon(
+      selected ? Icons.check_circle_rounded : Icons.language_rounded,
+      size: 17,
+    ),
     backgroundColor: selected ? const Color(0xFFEAF6F0) : Colors.white,
-    side: BorderSide(color: selected ? const Color(0xFFC8E7D6) : const Color(0xFFE6EFEA)),
+    side: BorderSide(
+      color: selected ? const Color(0xFFC8E7D6) : const Color(0xFFE6EFEA),
+    ),
     labelStyle: TextStyle(
       color: selected ? shifaDeepGreen : shifaMuted,
       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

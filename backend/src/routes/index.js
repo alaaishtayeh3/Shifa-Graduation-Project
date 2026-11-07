@@ -14,6 +14,7 @@ const pharmacies = require('./pharmacies');
 const prescriptions = require('./prescriptions');
 const pharmacyAdmin = require('./pharmacyAdmin');
 const platformAdmin = require('./platformAdmin');
+const profile = require('./profile');
 
 const router = Router();
 
@@ -27,6 +28,7 @@ router.get('/health', async (req, res) => {
 });
 
 router.use('/auth', auth);
+router.use('/profile', profile);
 router.use('/medicines', medicines);
 router.use('/pharmacies', pharmacies);
 router.use('/orders', orders);

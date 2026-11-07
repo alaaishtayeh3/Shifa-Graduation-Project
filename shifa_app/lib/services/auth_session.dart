@@ -100,6 +100,13 @@ class AuthSession extends ChangeNotifier {
   AuthSessionStatus get status => _status;
   UserProfile? get user => _user;
 
+  /// Keeps the account summary current after a successful profile edit.
+  void applyProfile(UserProfile profile) {
+    if (_user?.id != profile.id) return;
+    _user = profile;
+    notifyListeners();
+  }
+
   /// The login token, for calls that need a logged-in user. Null when signed out.
   String? get token => _activeToken;
   String? get errorMessage => _errorMessage;

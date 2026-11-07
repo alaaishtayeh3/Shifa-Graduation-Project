@@ -12,7 +12,8 @@ class PharmacyDirectoryScreen extends StatefulWidget {
   const PharmacyDirectoryScreen({super.key});
 
   @override
-  State<PharmacyDirectoryScreen> createState() => _PharmacyDirectoryScreenState();
+  State<PharmacyDirectoryScreen> createState() =>
+      _PharmacyDirectoryScreenState();
 }
 
 class _PharmacyDirectoryScreenState extends State<PharmacyDirectoryScreen> {
@@ -40,7 +41,11 @@ class _PharmacyDirectoryScreenState extends State<PharmacyDirectoryScreen> {
           builder: (context, all, reload) {
             final areas = {for (final p in all) p.area}.toList()..sort();
             final shown = all
-                .where((p) => (_area == null || p.area == _area) && (!_deliveryOnly || p.deliveryAvailable))
+                .where(
+                  (p) =>
+                      (_area == null || p.area == _area) &&
+                      (!_deliveryOnly || p.deliveryAvailable),
+                )
                 .toList();
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -61,24 +66,45 @@ class _PharmacyDirectoryScreenState extends State<PharmacyDirectoryScreen> {
                         onSelected: (_) => setState(() => _area = area),
                       ),
                     FilterChip(
-                      avatar: const Icon(Icons.delivery_dining_outlined, size: 18),
+                      avatar: const Icon(
+                        Icons.delivery_dining_outlined,
+                        size: 18,
+                      ),
                       label: Text(context.tr('يوصّل فقط', 'Delivers')),
                       selected: _deliveryOnly,
-                      onSelected: (value) => setState(() => _deliveryOnly = value),
+                      onSelected: (value) =>
+                          setState(() => _deliveryOnly = value),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
                 if (shown.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      all.isEmpty
-                          ? context.tr('لا توجد صيدليات مسجلة بعد.', 'No pharmacies are registered yet.')
-                          : context.tr('لا توجد صيدليات مطابقة.', 'No pharmacies match.'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: shifaMuted),
-                    ),
+                  EmptyState(
+                    icon: Icons.local_pharmacy_outlined,
+                    title: all.isEmpty
+                        ? context.tr(
+                            'لا توجد صيدليات مسجلة بعد.',
+                            'No pharmacies are registered yet.',
+                          )
+                        : context.tr(
+                            'لا توجد صيدليات مطابقة.',
+                            'No pharmacies match.',
+                          ),
+                    message: all.isEmpty
+                        ? null
+                        : context.tr(
+                            'غيّر المنطقة أو أوقف تصفية التوصيل.',
+                            'Change the area or turn off the delivery filter.',
+                          ),
+                    actionLabel: all.isEmpty
+                        ? context.tr('إعادة المحاولة', 'Retry')
+                        : context.tr('مسح التصفية', 'Clear filters'),
+                    onAction: all.isEmpty
+                        ? () => _loader.currentState?.reload()
+                        : () => setState(() {
+                            _area = null;
+                            _deliveryOnly = false;
+                          }),
                   ),
                 for (final pharmacy in shown) _PharmacyTile(pharmacy: pharmacy),
               ],
@@ -106,7 +132,8 @@ class _PharmacyTile extends StatelessWidget {
     ),
     child: ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-      onTap: () => Navigator.of(context).pushNamed(AppRoutes.patientPharmacyDetail, arguments: pharmacy.id),
+      onTap: () => Navigator.of(context)
+          .pushNamed(AppRoutes.patientPharmacyDetail, arguments: pharmacy.id),
       leading: Container(
         width: 48,
         height: 48,
@@ -116,7 +143,10 @@ class _PharmacyTile extends StatelessWidget {
         ),
         child: const Icon(Icons.local_pharmacy_outlined, color: shifaGreen),
       ),
-      title: Text(pharmacy.name, style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700)),
+      title: Text(
+        pharmacy.name,
+        style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
+      ),
       subtitle: Padding(
         padding: const EdgeInsets.only(top: 5),
         child: Wrap(
@@ -130,16 +160,27 @@ class _PharmacyTile extends StatelessWidget {
             ),
             if (pharmacy.openNow != null)
               StatusChip(
-                label: pharmacy.openNow! ? context.tr('مفتوحة الآن', 'Open now') : context.tr('مغلقة الآن', 'Closed now'),
-                color: pharmacy.openNow! ? const Color(0xFF116B4A) : const Color(0xFFB3463A),
+                label: pharmacy.openNow!
+                    ? context.tr('مفتوحة الآن', 'Open now')
+                    : context.tr('مغلقة الآن', 'Closed now'),
+                color: pharmacy.openNow!
+                    ? const Color(0xFF116B4A)
+                    : const Color(0xFFB3463A),
               ),
             if (pharmacy.deliveryAvailable)
-              StatusChip(label: context.tr('توصيل', 'Delivery'), color: const Color(0xFF2F6F9B)),
+              StatusChip(
+                label: context.tr('توصيل', 'Delivery'),
+                color: const Color(0xFF2F6F9B),
+              ),
             if (pharmacy.ratingCount > 0)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.star_rounded, size: 16, color: Color(0xFFE0A526)),
+                  const Icon(
+                    Icons.star_rounded,
+                    size: 16,
+                    color: Color(0xFFE0A526),
+                  ),
                   Text(
                     ' ${pharmacy.averageRating?.toStringAsFixed(1)} (${pharmacy.ratingCount})',
                     style: const TextStyle(color: shifaMuted, fontSize: 12.5),

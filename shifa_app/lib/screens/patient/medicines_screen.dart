@@ -6,6 +6,7 @@ import '../../theme_tokens.dart';
 import '../../models/medicine.dart';
 import '../../services/api_client.dart';
 import '../../widgets/async_states.dart';
+import '../../widgets/common_widgets.dart';
 import '../../widgets/navigation/patient_shell.dart';
 
 class MedicinesScreen extends StatefulWidget {
@@ -103,13 +104,32 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
               }
               final matches = snapshot.data!;
               if (matches.isEmpty) {
-                return Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(
-                    context.tr('لا توجد نتائج مطابقة.', 'No matching results.'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: shifaMuted),
+                final hasQuery = _controller.text.trim().isNotEmpty;
+                return EmptyState(
+                  icon: Icons.medication_outlined,
+                  title: context.tr(
+                    hasQuery
+                        ? 'لا توجد أدوية مطابقة لبحثك.'
+                        : 'لا توجد أدوية للعرض حاليًا.',
+                    hasQuery
+                        ? 'No medicines match your search.'
+                        : 'There are no medicines to show right now.',
                   ),
+                  message: hasQuery
+                      ? context.tr(
+                          'جرّب اسمًا آخر أو امسح البحث لعرض جميع الأدوية.',
+                          'Try another name or clear the search to browse all medicines.',
+                        )
+                      : null,
+                  actionLabel: hasQuery
+                      ? context.tr('مسح البحث', 'Clear search')
+                      : null,
+                  onAction: hasQuery
+                      ? () {
+                          _controller.clear();
+                          _search('');
+                        }
+                      : null,
                 );
               }
               return Column(

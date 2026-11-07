@@ -9,6 +9,7 @@
     "seed": "node sql/seed.js",
     "create-admin": "node sql/create-admin.js",
     "test": "node tests/run-all.js",
+    "test:profile": "node tests/isolated-profile.js",
     "migrate": "node sql/migrate.js"
   },
   "engines": {

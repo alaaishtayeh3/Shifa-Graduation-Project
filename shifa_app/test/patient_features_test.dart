@@ -8,6 +8,7 @@ import 'package:shifa_app/models/medicine.dart';
 import 'package:shifa_app/screens/patient/account_screen.dart';
 import 'package:shifa_app/screens/patient/assistant_screen.dart';
 import 'package:shifa_app/screens/patient/medicine_donation_screen.dart';
+import 'package:shifa_app/screens/patient/medicines_screen.dart';
 import 'package:shifa_app/screens/patient/pharmacy_detail_screen.dart';
 import 'package:shifa_app/screens/patient/pharmacy_directory_screen.dart';
 import 'package:shifa_app/screens/patient/register_screen.dart';
@@ -422,6 +423,21 @@ void _donationsAndRewardsTests() {
 
 void _pharmacyTests() {
   group('pharmacies', () {
+    testWidgets('medicine search empty state clears the query', (tester) async {
+      final server = FakeServer()..on('GET', '/medicines', json: []);
+      await pumpScreen(
+        tester,
+        const MedicinesScreen(query: 'unknown medicine'),
+        language: 'en',
+      );
+
+      expect(find.text('No medicines match your search.'), findsOneWidget);
+      await tester.tap(find.text('Clear search'));
+      await tester.pumpAndSettle();
+      expect(find.text('There are no medicines to show right now.'), findsOneWidget);
+      expect(server.calls('GET', '/medicines').length, 2);
+    });
+
     testWidgets('the directory lists pharmacies with status, delivery and rating, and filters by area', (tester) async {
       FakeServer().on('GET', '/pharmacies', json: [
         pharmacyJson(),
@@ -445,6 +461,19 @@ void _pharmacyTests() {
       await tester.pumpAndSettle();
       expect(find.text('صيدلية الندى'), findsNothing);
       expect(find.text('صيدلية الأمل'), findsOneWidget);
+    });
+
+    testWidgets('directory empty filter state can clear the filters', (tester) async {
+      FakeServer().on('GET', '/pharmacies', json: [pharmacyJson(delivery: false)]);
+      await pumpScreen(tester, const PharmacyDirectoryScreen(), language: 'en');
+      await tester.tap(find.widgetWithText(FilterChip, 'Delivers'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('No pharmacies match.'), findsOneWidget);
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      expect(find.text('No pharmacies match.'), findsNothing);
+      expect(find.text('Clear filters'), findsNothing);
     });
 
     testWidgets('the details page shows contact, hours, delivery zones and reviews', (tester) async {

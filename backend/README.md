@@ -99,6 +99,8 @@ In the tables below, **public** means no login, **any user** means any logged-in
 | GET | `/auth/providers` | public | `{google: {enabled, clientId}, facebook: {enabled, appId}}`: which social buttons work, plus the public ids the app needs to start each sign-in. |
 | GET | `/auth/me` | any user | `{id, name, email, role}` |
 
+`POST /profile/change-password` (any user) accepts `{currentPassword, newPassword}`. The new password must have at least 8 characters and at most 72 UTF-8 bytes, matching registration's minimum and bcrypt's input limit. The endpoint verifies the current password and stores a bcrypt hash using the project's existing cost factor (10). Social-only accounts, which have no user-known local password, cannot use this endpoint; accounts linked to a social provider can change their local password by supplying it. Social sign-in remains available.
+
 `user` is `{id, name, email, role}`.
 
 **Social sign-in.** The app signs the user in with Google or Facebook, then sends the token it received to the matching endpoint. The server checks the token itself (Google: signature, audience and issuer; Facebook: the token must belong to this app) and never trusts an email sent by the app.
@@ -179,6 +181,10 @@ Any logged-in user. Everyone only sees their own.
 | POST | `/reminders/:id/doses` | `{time, status: "taken"\|"skipped", date?}`. Marking a dose taken uses up one of `dosesRemaining`. |
 
 A reminder is `{id, medicineId, medicineName, dosage, startDate, endDate, dosesRemaining, notes, active, times}`.
+
+### Notification preferences
+
+`GET /profile/notification-preferences` and `PATCH /profile/notification-preferences` require a login and always operate on the authenticated account. The PATCH body may contain any subset of `order_updates`, `medication_reminders`, `medicine_availability`, and `promotions`; every value must be a boolean. Defaults are `true` for order updates and medication reminders, and `false` for medicine availability alerts and promotions.
 
 ### Alerts for patients
 

@@ -127,6 +127,16 @@ class ApiClient {
     return UserProfile.fromJson(data);
   }
 
+  static Future<UserProfile> fetchProfile(String token) async =>
+      UserProfile.fromJson(await _getObject('/profile', token: token));
+
+  static Future<UserProfile> updateProfile(
+    String token,
+    Map<String, dynamic> changes,
+  ) async => UserProfile.fromJson(
+    await _patchObject('/profile', changes, token: token),
+  );
+
   static Future<Map<String, dynamic>> _postObject(
     String path,
     Map<String, dynamic> body,
@@ -174,6 +184,36 @@ class ApiClient {
     } catch (_) {
       throw const ApiException(
         'تعذّر الاتصال بالخادم. تأكد من تشغيله ثم حاول مرة أخرى.',
+      );
+    }
+  }
+
+  static Future<Map<String, dynamic>> _patchObject(
+    String path,
+    Map<String, dynamic> body, {
+    required String token,
+  }) async {
+    try {
+      final response = await httpClient
+          .patch(
+            Uri.parse('$baseUrl$path'),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(_timeout);
+      return _decodeObject(response);
+    } on ApiException {
+      rethrow;
+    } on TimeoutException {
+      throw const ApiException(
+        'تعذر الاتصال بالخادم قبل انتهاء المهلة.',
+      );
+    } catch (_) {
+      throw const ApiException(
+        'تعذر الاتصال بالخادم. تأكد من تشغيله ثم حاول مرة أخرى.',
       );
     }
   }

@@ -6,9 +6,17 @@ const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
 
+const DATABASE_NAME = process.env.DB_NAME || 'shifa';
+if (!/^[A-Za-z0-9_]+$/.test(DATABASE_NAME)) {
+  throw new Error('DB_NAME must contain only letters, numbers and underscores');
+}
+
 // [table, column, definition]. MySQL has no ADD COLUMN IF NOT EXISTS, so each one
 // is checked against information_schema first.
 const COLUMNS = [
+  ['users', 'phone', 'VARCHAR(30) NULL'],
+  ['users', 'date_of_birth', 'DATE NULL'],
+  ['users', 'avatar_url', 'VARCHAR(2048) NULL'],
   ['pharmacies', 'address', 'VARCHAR(255) NULL'],
   ['pharmacies', 'phone', 'VARCHAR(30) NULL'],
   ['pharmacies', 'latitude', 'DECIMAL(9, 6) NULL'],
@@ -34,6 +42,54 @@ async function ensureColumn(conn, table, column, definition) {
   }
 }
 
+async function ensureUniquePharmacyManager(conn) {
+  const [index] = await conn.query(
+    `SELECT 1 FROM information_schema.STATISTICS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'pharmacies'
+        AND INDEX_NAME = 'uq_pharmacies_admin_user'`,
+  );
+  if (index.length) return;
+
+  const [duplicates] = await conn.query(
+    `SELECT admin_user_id FROM pharmacies WHERE admin_user_id IS NOT NULL
+      GROUP BY admin_user_id HAVING COUNT(*) > 1 LIMIT 1`,
+  );
+  if (duplicates.length) {
+    throw new Error(
+      'Cannot enforce one pharmacy per manager: duplicate admin_user_id assignments exist. Resolve them before migrating.',
+    );
+  }
+  await conn.query('ALTER TABLE pharmacies ADD UNIQUE KEY uq_pharmacies_admin_user (admin_user_id)');
+  console.log('added unique pharmacy manager index');
+}
+
+async function applyMigrations(conn) {
+  const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+  const schemaHeader =
+    /^CREATE DATABASE IF NOT EXISTS shifa CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\r?\nUSE shifa;/;
+  if (!schemaHeader.test(schema)) {
+    throw new Error('Unexpected schema.sql header; refusing to apply migrations');
+  }
+  await conn.query(
+    schema.replace(
+      schemaHeader,
+      `CREATE DATABASE IF NOT EXISTS \`${DATABASE_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;\nUSE \`${DATABASE_NAME}\`;`,
+    ),
+  );
+
+  for (const [table, column, definition] of COLUMNS) {
+    await ensureColumn(conn, table, column, definition);
+  }
+  await ensureUniquePharmacyManager(conn);
+  await conn.query(
+    `INSERT IGNORE INTO user_notification_preferences (user_id)
+     SELECT id FROM users`,
+  );
+
+  const [rows] = await conn.query(`SHOW TABLES FROM \`${DATABASE_NAME}\``);
+  console.log('tables:', rows.map((r) => Object.values(r)[0]).join(', '));
+}
+
 async function main() {
   const conn = await mysql.createConnection({
     host: process.env.DB_HOST,
@@ -42,15 +98,11 @@ async function main() {
     password: process.env.DB_PASSWORD,
     multipleStatements: true,
   });
-  await conn.query(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
-
-  for (const [table, column, definition] of COLUMNS) {
-    await ensureColumn(conn, table, column, definition);
+  try {
+    await applyMigrations(conn);
+  } finally {
+    await conn.end();
   }
-
-  const [rows] = await conn.query('SHOW TABLES FROM shifa');
-  console.log('tables:', rows.map((r) => Object.values(r)[0]).join(', '));
-  await conn.end();
 }
 
 main().catch((err) => {

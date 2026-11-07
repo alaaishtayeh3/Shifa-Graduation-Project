@@ -18,6 +18,9 @@ router.use(async (req, res, next) => {
     if (!rows.length) {
       return res.status(403).json({ error: 'No pharmacy is assigned to this account' });
     }
+    if (rows.length > 1) {
+      return res.status(409).json({ error: 'This account has multiple pharmacy assignments; contact a platform administrator' });
+    }
     req.pharmacy = rows[0];
     next();
   } catch (err) {

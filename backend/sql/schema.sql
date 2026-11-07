@@ -7,7 +7,60 @@ CREATE TABLE IF NOT EXISTS users (
   email VARCHAR(190) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   role ENUM('patient', 'pharmacy_admin', 'platform_admin') NOT NULL DEFAULT 'patient',
+  phone VARCHAR(30) NULL,
+  date_of_birth DATE NULL,
+  avatar_url VARCHAR(2048) NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Patient address book. A generated nullable key makes a single default address
+-- enforceable by a UNIQUE index while allowing any number of non-default addresses.
+CREATE TABLE IF NOT EXISTS user_addresses (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  label ENUM('home', 'work', 'other') NOT NULL,
+  city VARCHAR(120) NOT NULL,
+  area VARCHAR(120) NOT NULL,
+  neighborhood VARCHAR(120) NOT NULL,
+  street VARCHAR(180) NOT NULL,
+  building_details VARCHAR(500) NULL,
+  delivery_instructions VARCHAR(500) NULL,
+  latitude DECIMAL(10, 7) NULL,
+  longitude DECIMAL(10, 7) NULL,
+  is_default BOOLEAN NOT NULL DEFAULT FALSE,
+  default_user_id INT GENERATED ALWAYS AS (
+    CASE WHEN is_default THEN user_id ELSE NULL END
+  ) STORED,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_user_addresses_default (default_user_id),
+  KEY ix_user_addresses_owner_created (user_id, created_at, id),
+  CONSTRAINT chk_user_addresses_coordinates_pair CHECK (
+    (latitude IS NULL AND longitude IS NULL) OR
+    (latitude IS NOT NULL AND longitude IS NOT NULL)
+  ),
+  CONSTRAINT chk_user_addresses_latitude CHECK (
+    latitude IS NULL OR latitude BETWEEN -90 AND 90
+  ),
+  CONSTRAINT chk_user_addresses_longitude CHECK (
+    longitude IS NULL OR longitude BETWEEN -180 AND 180
+  ),
+  CONSTRAINT fk_user_addresses_user FOREIGN KEY (user_id)
+    REFERENCES users(id) ON DELETE RESTRICT
+);
+
+-- One durable notification preference row per account. Critical service updates and
+-- medication reminders default on; promotional and availability messages default off.
+CREATE TABLE IF NOT EXISTS user_notification_preferences (
+  user_id INT NOT NULL PRIMARY KEY,
+  order_updates BOOLEAN NOT NULL DEFAULT TRUE,
+  medication_reminders BOOLEAN NOT NULL DEFAULT TRUE,
+  medicine_availability BOOLEAN NOT NULL DEFAULT FALSE,
+  promotions BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_notification_preferences_user FOREIGN KEY (user_id)
+    REFERENCES users(id) ON DELETE CASCADE
 );
 
 -- Links a user to a Google or Facebook account. Social users get an unusable random password.
@@ -26,6 +79,7 @@ CREATE TABLE IF NOT EXISTS pharmacies (
   name VARCHAR(160) NOT NULL,
   area VARCHAR(120) NOT NULL,
   admin_user_id INT NULL,
+  UNIQUE KEY uq_pharmacies_admin_user (admin_user_id),
   FOREIGN KEY (admin_user_id) REFERENCES users(id) ON DELETE SET NULL
 );
 

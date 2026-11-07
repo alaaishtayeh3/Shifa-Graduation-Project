@@ -176,11 +176,14 @@ class PlatformAdminApi {
   static Future<List<AdminPharmacy>> pharmacies() async =>
       _list(await ApiHttp.send('GET', '$_base/pharmacies')).map(AdminPharmacy.fromJson).toList();
 
-  static Future<void> createPharmacy({required String name, required String area, int? adminUserId}) =>
-      ApiHttp.send('POST', '$_base/pharmacies', body: {'name': name, 'area': area, 'adminUserId': ?adminUserId});
+  static Future<void> createPharmacy({required String name, required String area, required int adminUserId}) =>
+      ApiHttp.send('POST', '$_base/pharmacies', body: {'name': name, 'area': area, 'adminUserId': adminUserId});
 
   static Future<void> assignAdmin(int pharmacyId, int userId) =>
       ApiHttp.send('PUT', '$_base/pharmacies/$pharmacyId/admin', body: {'userId': userId});
+
+  static Future<void> removeAdmin(int pharmacyId) =>
+      ApiHttp.send('DELETE', '$_base/pharmacies/$pharmacyId/admin');
 
   static Future<void> deleteRating(int ratingId) => ApiHttp.send('DELETE', '$_base/ratings/$ratingId');
 

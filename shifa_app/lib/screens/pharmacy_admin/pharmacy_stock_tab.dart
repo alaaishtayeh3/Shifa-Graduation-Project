@@ -34,7 +34,10 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
       context: context,
       builder: (_) => Dialog(
         insetPadding: const EdgeInsets.all(16),
-        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: _StockDialog(existing: item)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: _StockDialog(existing: item),
+        ),
       ),
     );
     if (saved == true && mounted) _reload();
@@ -42,7 +45,11 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
 
   Future<void> _toggle(InventoryItem item, bool available) async {
     try {
-      await PharmacyAdminApi.saveStock(item.medicineId, price: item.price, available: available);
+      await PharmacyAdminApi.saveStock(
+        item.medicineId,
+        price: item.price,
+        available: available,
+      );
       if (mounted) _reload();
     } catch (error) {
       if (mounted) showError(context, error);
@@ -53,7 +60,10 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
     final ok = await confirmAction(
       context,
       title: context.tr('إزالة من المخزون', 'Remove from stock'),
-      message: context.tr('إزالة ${item.name} من مخزون الصيدلية؟', 'Remove ${item.name} from the pharmacy stock?'),
+      message: context.tr(
+        'إزالة ${item.name} من مخزون الصيدلية؟',
+        'Remove ${item.name} from the pharmacy stock?',
+      ),
       confirmLabel: context.tr('إزالة', 'Remove'),
     );
     if (!ok || !mounted) return;
@@ -108,14 +118,26 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
         builder: (context, items, _) {
           final query = _search.text.trim().toLowerCase();
           final shown = items
-              .where((i) => query.isEmpty || i.name.toLowerCase().contains(query) || i.genericName.toLowerCase().contains(query))
+              .where(
+                (i) =>
+                    query.isEmpty ||
+                    i.name.toLowerCase().contains(query) ||
+                    i.genericName.toLowerCase().contains(query),
+              )
               .toList();
           if (items.isEmpty) {
-            return SectionCard(
-              child: Text(
-                context.tr('لا توجد أدوية في مخزونك بعد. أضف دواءً ليظهر للمرضى.', 'Your stock is empty. Add a medicine so patients can see it.'),
-                style: const TextStyle(color: shifaMuted),
+            return EmptyState(
+              icon: Icons.inventory_2_outlined,
+              title: context.tr(
+                'مخزون الصيدلية فارغ.',
+                'Your pharmacy stock is empty.',
               ),
+              message: context.tr(
+                'أضف دواءً ليظهر للمرضى.',
+                'Add a medicine to make it available to patients.',
+              ),
+              actionLabel: context.tr('إضافة دواء', 'Add medicine'),
+              onAction: () => _edit(),
             );
           }
           return Column(
@@ -132,10 +154,20 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
                           Expanded(
                             child: Text(
                               '${item.name} · ${item.strength}',
-                              style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800),
+                              style: const TextStyle(
+                                color: shifaInk,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
-                          Text(shekel(item.price), style: const TextStyle(color: shifaDeepGreen, fontWeight: FontWeight.w800, fontSize: 16)),
+                          Text(
+                            shekel(item.price),
+                            style: const TextStyle(
+                              color: shifaDeepGreen,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 4),
@@ -145,25 +177,51 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
                         children: [
                           Text(
                             item.quantity == null
-                                ? context.tr('الكمية: غير محسوبة', 'Quantity: not counted')
-                                : context.tr('الكمية: ${item.quantity}', 'Quantity: ${item.quantity}'),
+                                ? context.tr(
+                                    'الكمية: غير محسوبة',
+                                    'Quantity: not counted',
+                                  )
+                                : context.tr(
+                                    'الكمية: ${item.quantity}',
+                                    'Quantity: ${item.quantity}',
+                                  ),
                             style: TextStyle(
-                              color: item.quantity != null && item.quantity! <= item.lowStockThreshold ? const Color(0xFF9B5727) : shifaMuted,
+                              color:
+                                  item.quantity != null &&
+                                      item.quantity! <= item.lowStockThreshold
+                                  ? const Color(0xFF9B5727)
+                                  : shifaMuted,
                               fontSize: 12.5,
                             ),
                           ),
                           Text(
                             item.expiryDate == null
-                                ? context.tr('الانتهاء: غير مسجّل', 'Expiry: not set')
-                                : context.tr('الانتهاء: ${item.expiryDate}', 'Expires: ${item.expiryDate}'),
-                            style: TextStyle(color: _expiryColor(item.expiryDate), fontSize: 12.5),
+                                ? context.tr(
+                                    'الانتهاء: غير مسجّل',
+                                    'Expiry: not set',
+                                  )
+                                : context.tr(
+                                    'الانتهاء: ${item.expiryDate}',
+                                    'Expires: ${item.expiryDate}',
+                                  ),
+                            style: TextStyle(
+                              color: _expiryColor(item.expiryDate),
+                              fontSize: 12.5,
+                            ),
                           ),
                         ],
                       ),
                       Row(
                         children: [
-                          Switch(value: item.available, onChanged: (value) => _toggle(item, value)),
-                          Text(item.available ? context.tr('متوفر', 'Available') : context.tr('غير متوفر', 'Unavailable')),
+                          Switch(
+                            value: item.available,
+                            onChanged: (value) => _toggle(item, value),
+                          ),
+                          Text(
+                            item.available
+                                ? context.tr('متوفر', 'Available')
+                                : context.tr('غير متوفر', 'Unavailable'),
+                          ),
                           const Spacer(),
                           IconButton(
                             tooltip: context.tr('تعديل', 'Edit'),
@@ -181,9 +239,21 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
                   ),
                 ),
               if (shown.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Text(context.tr('لا نتائج.', 'No results.'), textAlign: TextAlign.center, style: const TextStyle(color: shifaMuted)),
+                EmptyState(
+                  icon: Icons.search_off_rounded,
+                  title: context.tr(
+                    'لا توجد أدوية مطابقة.',
+                    'No matching medicines.',
+                  ),
+                  message: context.tr(
+                    'جرّب اسمًا آخر أو امسح البحث.',
+                    'Try another name or clear the search.',
+                  ),
+                  actionLabel: context.tr('مسح البحث', 'Clear search'),
+                  onAction: () {
+                    _search.clear();
+                    setState(() {});
+                  },
                 ),
             ],
           );
@@ -227,7 +297,9 @@ class _StockDialogState extends State<_StockDialog> {
   void initState() {
     super.initState();
     final e = widget.existing;
-    _price = TextEditingController(text: e == null ? '' : e.price.toStringAsFixed(2));
+    _price = TextEditingController(
+      text: e == null ? '' : e.price.toStringAsFixed(2),
+    );
     _quantity = TextEditingController(text: e?.quantity?.toString() ?? '');
     _threshold = TextEditingController(text: '${e?.lowStockThreshold ?? 5}');
     _available = e?.available ?? true;
@@ -236,7 +308,15 @@ class _StockDialogState extends State<_StockDialog> {
 
   @override
   void dispose() {
-    for (final c in [_price, _quantity, _threshold, _newName, _newGeneric, _newStrength, _newCategory]) {
+    for (final c in [
+      _price,
+      _quantity,
+      _threshold,
+      _newName,
+      _newGeneric,
+      _newStrength,
+      _newCategory,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -256,12 +336,19 @@ class _StockDialogState extends State<_StockDialog> {
   Future<void> _save() async {
     if (_formKey.currentState?.validate() != true || _saving) return;
     if (!_editing && !_createNew && _picked == null) {
-      showMessage(context, context.tr('اختر دواءً من الكتالوج أو أضف دواءً جديدًا.', 'Pick a medicine from the catalog or add a new one.'));
+      showMessage(
+        context,
+        context.tr(
+          'اختر دواءً من الكتالوج أو أضف دواءً جديدًا.',
+          'Pick a medicine from the catalog or add a new one.',
+        ),
+      );
       return;
     }
     setState(() => _saving = true);
     try {
-      var medicineId = widget.existing?.medicineId ?? int.tryParse(_picked?.id ?? '');
+      var medicineId =
+          widget.existing?.medicineId ?? int.tryParse(_picked?.id ?? '');
       if (!_editing && _createNew) {
         final created = await PharmacyAdminApi.addToCatalog(
           name: _newName.text.trim(),
@@ -292,14 +379,20 @@ class _StockDialogState extends State<_StockDialog> {
     }
   }
 
-  String? _required(String? value) =>
-      value == null || value.trim().isEmpty ? context.tr('هذا الحقل مطلوب', 'This field is required') : null;
+  String? _required(String? value) => value == null || value.trim().isEmpty
+      ? context.tr('هذا الحقل مطلوب', 'This field is required')
+      : null;
 
   String? _wholeNumber(String? value, {bool optional = false}) {
     final text = value?.trim() ?? '';
-    if (text.isEmpty) return optional ? null : context.tr('هذا الحقل مطلوب', 'This field is required');
+    if (text.isEmpty)
+      return optional
+          ? null
+          : context.tr('هذا الحقل مطلوب', 'This field is required');
     final n = int.tryParse(text);
-    return n == null || n < 0 ? context.tr('أدخل رقمًا صحيحًا.', 'Enter a whole number.') : null;
+    return n == null || n < 0
+        ? context.tr('أدخل رقمًا صحيحًا.', 'Enter a whole number.')
+        : null;
   }
 
   @override
@@ -313,9 +406,19 @@ class _StockDialogState extends State<_StockDialog> {
         children: [
           Text(
             _editing
-                ? context.tr('تعديل ${widget.existing!.name}', 'Edit ${widget.existing!.name}')
-                : context.tr('إضافة دواء إلى المخزون', 'Add a medicine to the stock'),
-            style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800, fontSize: 18),
+                ? context.tr(
+                    'تعديل ${widget.existing!.name}',
+                    'Edit ${widget.existing!.name}',
+                  )
+                : context.tr(
+                    'إضافة دواء إلى المخزون',
+                    'Add a medicine to the stock',
+                  ),
+            style: const TextStyle(
+              color: shifaInk,
+              fontWeight: FontWeight.w800,
+              fontSize: 18,
+            ),
           ),
           const SizedBox(height: 14),
           if (!_editing) ...[
@@ -332,46 +435,68 @@ class _StockDialogState extends State<_StockDialog> {
                   }
                 },
                 onSelected: (m) => _picked = m,
-                fieldViewBuilder: (context, controller, focusNode, onSubmitted) => TextFormField(
-                  controller: controller,
-                  focusNode: focusNode,
-                  decoration: InputDecoration(
-                    labelText: context.tr('ابحث عن دواء في الكتالوج', 'Search the catalog'),
-                    prefixIcon: const Icon(Icons.search),
-                    border: const OutlineInputBorder(),
-                  ),
-                  onChanged: (_) => _picked = null,
-                ),
+                fieldViewBuilder:
+                    (context, controller, focusNode, onSubmitted) =>
+                        TextFormField(
+                          controller: controller,
+                          focusNode: focusNode,
+                          decoration: InputDecoration(
+                            labelText: context.tr(
+                              'ابحث عن دواء في الكتالوج',
+                              'Search the catalog',
+                            ),
+                            prefixIcon: const Icon(Icons.search),
+                            border: const OutlineInputBorder(),
+                          ),
+                          onChanged: (_) => _picked = null,
+                        ),
               )
             else ...[
               TextFormField(
                 controller: _newName,
-                decoration: InputDecoration(labelText: context.tr('الاسم التجاري', 'Name'), border: const OutlineInputBorder()),
+                decoration: InputDecoration(
+                  labelText: context.tr('الاسم التجاري', 'Name'),
+                  border: const OutlineInputBorder(),
+                ),
                 validator: _required,
               ),
               const SizedBox(height: 10),
               TextFormField(
                 controller: _newGeneric,
-                decoration: InputDecoration(labelText: context.tr('الاسم العلمي (بالإنجليزية)', 'Generic name (English)'), border: const OutlineInputBorder()),
+                decoration: InputDecoration(
+                  labelText: context.tr(
+                    'الاسم العلمي (بالإنجليزية)',
+                    'Generic name (English)',
+                  ),
+                  border: const OutlineInputBorder(),
+                ),
                 validator: _required,
               ),
               const SizedBox(height: 10),
               TextFormField(
                 controller: _newStrength,
-                decoration: InputDecoration(labelText: context.tr('التركيز والعبوة', 'Strength and pack'), border: const OutlineInputBorder()),
+                decoration: InputDecoration(
+                  labelText: context.tr('التركيز والعبوة', 'Strength and pack'),
+                  border: const OutlineInputBorder(),
+                ),
                 validator: _required,
               ),
               const SizedBox(height: 10),
               TextFormField(
                 controller: _newCategory,
-                decoration: InputDecoration(labelText: context.tr('الفئة', 'Category'), border: const OutlineInputBorder()),
+                decoration: InputDecoration(
+                  labelText: context.tr('الفئة', 'Category'),
+                  border: const OutlineInputBorder(),
+                ),
                 validator: _required,
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _newRx,
                 onChanged: (v) => setState(() => _newRx = v),
-                title: Text(context.tr('يتطلب وصفة طبية', 'Needs a prescription')),
+                title: Text(
+                  context.tr('يتطلب وصفة طبية', 'Needs a prescription'),
+                ),
               ),
             ],
             Align(
@@ -380,8 +505,14 @@ class _StockDialogState extends State<_StockDialog> {
                 onPressed: () => setState(() => _createNew = !_createNew),
                 child: Text(
                   _createNew
-                      ? context.tr('اختيار من الكتالوج', 'Pick from the catalog')
-                      : context.tr('الدواء غير موجود؟ أضفه إلى الكتالوج', 'Not there? Add it to the catalog'),
+                      ? context.tr(
+                          'اختيار من الكتالوج',
+                          'Pick from the catalog',
+                        )
+                      : context.tr(
+                          'الدواء غير موجود؟ أضفه إلى الكتالوج',
+                          'Not there? Add it to the catalog',
+                        ),
                 ),
               ),
             ),
@@ -390,10 +521,15 @@ class _StockDialogState extends State<_StockDialog> {
           TextFormField(
             controller: _price,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(labelText: context.tr('السعر (₪)', 'Price (₪)'), border: const OutlineInputBorder()),
+            decoration: InputDecoration(
+              labelText: context.tr('السعر (₪)', 'Price (₪)'),
+              border: const OutlineInputBorder(),
+            ),
             validator: (value) {
               final n = double.tryParse(value?.trim() ?? '');
-              return n == null || n < 0 ? context.tr('أدخل سعرًا صحيحًا.', 'Enter a valid price.') : null;
+              return n == null || n < 0
+                  ? context.tr('أدخل سعرًا صحيحًا.', 'Enter a valid price.')
+                  : null;
             },
           ),
           const SizedBox(height: 12),
@@ -404,8 +540,14 @@ class _StockDialogState extends State<_StockDialog> {
                   controller: _quantity,
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(
-                    labelText: context.tr('الكمية (اختياري)', 'Quantity (optional)'),
-                    helperText: context.tr('اتركها فارغة إن كنت لا تحصي الوحدات', 'Leave empty if you do not count units'),
+                    labelText: context.tr(
+                      'الكمية (اختياري)',
+                      'Quantity (optional)',
+                    ),
+                    helperText: context.tr(
+                      'اتركها فارغة إن كنت لا تحصي الوحدات',
+                      'Leave empty if you do not count units',
+                    ),
                     border: const OutlineInputBorder(),
                   ),
                   validator: (v) => _wholeNumber(v, optional: true),
@@ -434,13 +576,22 @@ class _StockDialogState extends State<_StockDialog> {
                   icon: const Icon(Icons.event_outlined),
                   label: Text(
                     _expiry == null
-                        ? context.tr('تاريخ الانتهاء (اختياري)', 'Expiry date (optional)')
-                        : context.tr('ينتهي ${formatDate(_expiry)}', 'Expires ${formatDate(_expiry)}'),
+                        ? context.tr(
+                            'تاريخ الانتهاء (اختياري)',
+                            'Expiry date (optional)',
+                          )
+                        : context.tr(
+                            'ينتهي ${formatDate(_expiry)}',
+                            'Expires ${formatDate(_expiry)}',
+                          ),
                   ),
                 ),
               ),
               if (_expiry != null)
-                IconButton(onPressed: () => setState(() => _expiry = null), icon: const Icon(Icons.close_rounded)),
+                IconButton(
+                  onPressed: () => setState(() => _expiry = null),
+                  icon: const Icon(Icons.close_rounded),
+                ),
             ],
           ),
           SwitchListTile(
@@ -448,18 +599,28 @@ class _StockDialogState extends State<_StockDialog> {
             value: _available,
             onChanged: (value) => setState(() => _available = value),
             title: Text(context.tr('متوفر للبيع', 'Available for sale')),
-            subtitle: Text(context.tr('الكمية صفر تجعل الدواء غير متوفر تلقائيًا.', 'A quantity of 0 makes it unavailable automatically.')),
+            subtitle: Text(
+              context.tr(
+                'الكمية صفر تجعل الدواء غير متوفر تلقائيًا.',
+                'A quantity of 0 makes it unavailable automatically.',
+              ),
+            ),
           ),
           const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               TextButton(
-                onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+                onPressed: _saving
+                    ? null
+                    : () => Navigator.of(context).pop(false),
                 child: Text(context.tr('تراجع', 'Cancel')),
               ),
               const SizedBox(width: 8),
-              FilledButton(onPressed: _saving ? null : _save, child: Text(context.tr('حفظ', 'Save'))),
+              FilledButton(
+                onPressed: _saving ? null : _save,
+                child: Text(context.tr('حفظ', 'Save')),
+              ),
             ],
           ),
         ],
