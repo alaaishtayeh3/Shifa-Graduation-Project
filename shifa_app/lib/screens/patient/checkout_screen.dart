@@ -39,8 +39,14 @@ class CheckoutScreen extends StatelessWidget {
                   ),
           ),
           if (items.isEmpty)
-            _Message(context.tr('لا توجد أدوية في هذا الطلب.', 'There are no medicines in this order.'))
-          else if (pharmacyId == null || items.any((i) => i.pharmacyId != pharmacyId))
+            _Message(
+              context.tr(
+                'لا توجد أدوية في هذا الطلب.',
+                'There are no medicines in this order.',
+              ),
+            )
+          else if (pharmacyId == null ||
+              items.any((i) => i.pharmacyId != pharmacyId))
             _Message(
               context.tr(
                 'تعذّر تحديد الصيدلية لهذه الأدوية. احذفها من السلة وأضفها من جديد من صفحة المقارنة.',
@@ -72,12 +78,20 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SectionCard(
-    child: Text(text, style: const TextStyle(color: shifaMuted, height: 1.6)),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.bodyMedium
+          ?.copyWith(color: ShifaColors.textSecondary, height: 1.6),
+    ),
   );
 }
 
 class _CheckoutForm extends StatefulWidget {
-  const _CheckoutForm({required this.items, required this.pharmacy, required this.cart});
+  const _CheckoutForm({
+    required this.items,
+    required this.pharmacy,
+    required this.cart,
+  });
 
   final List<CartItem> items;
   final PharmacyProfile pharmacy;
@@ -95,9 +109,12 @@ class _CheckoutFormState extends State<_CheckoutForm> {
   String? _area;
   bool _submitting = false;
 
-  bool get _canDeliver => widget.pharmacy.deliveryAvailable && widget.pharmacy.deliveryZones.isNotEmpty;
+  bool get _canDeliver =>
+      widget.pharmacy.deliveryAvailable &&
+      widget.pharmacy.deliveryZones.isNotEmpty;
 
-  double get _itemsTotal => widget.items.fold(0, (sum, item) => sum + item.lineTotal);
+  double get _itemsTotal =>
+      widget.items.fold(0, (sum, item) => sum + item.lineTotal);
 
   double get _fee {
     if (_fulfillment != 'delivery') return 0;
@@ -119,7 +136,9 @@ class _CheckoutFormState extends State<_CheckoutForm> {
       final order = await OrdersApi.create(
         pharmacyId: widget.pharmacy.id,
         fulfillment: _fulfillment,
-        deliveryAddress: _fulfillment == 'delivery' ? _address.text.trim() : null,
+        deliveryAddress: _fulfillment == 'delivery'
+            ? _address.text.trim()
+            : null,
         deliveryArea: _fulfillment == 'delivery' ? _area : null,
         notes: _notes.text.trim(),
         items: [
@@ -139,9 +158,14 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                 'تم إنشاء الطلب. ارفع الوصفة الطبية لتبدأ الصيدلية بتجهيزه.',
                 'Order created. Upload your prescription so the pharmacy can start.',
               )
-            : context.tr('تم إرسال الطلب إلى الصيدلية.', 'Your order was sent to the pharmacy.'),
+            : context.tr(
+                'تم إرسال الطلب إلى الصيدلية.',
+                'Your order was sent to the pharmacy.',
+              ),
       );
-      Navigator.of(context).pushReplacementNamed(AppRoutes.patientOrderDetail, arguments: order.id);
+      Navigator.of(
+        context,
+      ).pushReplacementNamed(AppRoutes.patientOrderDetail, arguments: order.id);
     } catch (error) {
       if (mounted) showError(context, error);
     } finally {
@@ -151,21 +175,64 @@ class _CheckoutFormState extends State<_CheckoutForm> {
 
   @override
   Widget build(BuildContext context) {
-    final needsPrescription = widget.items.any((i) => i.medicine.requiresPrescription);
+    final needsPrescription = widget.items.any(
+      (i) => i.medicine.requiresPrescription,
+    );
     return Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SectionCard(
+            color: ShifaColors.primaryContainer,
+            borderColor: ShifaColors.border,
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.local_pharmacy_outlined,
+                  color: ShifaColors.primaryDark,
+                  size: 24,
+                ),
+                const SizedBox(width: ShifaSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        widget.pharmacy.name,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              color: ShifaColors.textPrimary,
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                      const SizedBox(height: ShifaSpacing.xxs),
+                      Text(
+                        '${widget.pharmacy.area} · ${context.tr('طلب منفصل لهذه الصيدلية', 'Separate order with this pharmacy')}',
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: ShifaColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  context.tr('طريقة الاستلام', 'How do you want to receive it?'),
-                  style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800),
+                  context.tr(
+                    'طريقة الاستلام',
+                    'How do you want to receive it?',
+                  ),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: ShifaColors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: ShifaSpacing.sm),
                 SegmentedButton<String>(
                   segments: [
                     ButtonSegment(
@@ -181,21 +248,31 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                     ),
                   ],
                   selected: {_fulfillment},
-                  onSelectionChanged: (value) => setState(() => _fulfillment = value.first),
+                  showSelectedIcon: false,
+                  style: ButtonStyle(
+                    minimumSize: WidgetStatePropertyAll(
+                      const Size.fromHeight(ShifaSizes.touchTarget),
+                    ),
+                  ),
+                  onSelectionChanged: (value) =>
+                      setState(() => _fulfillment = value.first),
                 ),
                 if (!_canDeliver)
                   Padding(
-                    padding: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsetsDirectional.only(
+                      top: ShifaSpacing.xs,
+                    ),
                     child: Text(
                       context.tr(
                         'هذه الصيدلية لا تقدّم خدمة التوصيل حاليًا.',
                         'This pharmacy does not offer delivery right now.',
                       ),
-                      style: const TextStyle(color: shifaMuted, fontSize: 12.5),
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: ShifaColors.textSecondary),
                     ),
                   ),
                 if (_fulfillment == 'delivery') ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: ShifaSpacing.md),
                   DropdownButtonFormField<String>(
                     initialValue: _area,
                     decoration: InputDecoration(
@@ -203,15 +280,20 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                       border: const OutlineInputBorder(),
                     ),
                     items: [
-                      for (final DeliveryZone zone in widget.pharmacy.deliveryZones)
+                      for (final DeliveryZone zone
+                          in widget.pharmacy.deliveryZones)
                         DropdownMenuItem(
                           value: zone.area,
                           child: Text('${zone.area} · ${shekel(zone.fee)}'),
                         ),
                     ],
                     onChanged: (value) => setState(() => _area = value),
-                    validator: (value) =>
-                        value == null ? context.tr('اختر منطقة التوصيل.', 'Choose a delivery area.') : null,
+                    validator: (value) => value == null
+                        ? context.tr(
+                            'اختر منطقة التوصيل.',
+                            'Choose a delivery area.',
+                          )
+                        : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
@@ -222,7 +304,10 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                       border: const OutlineInputBorder(),
                     ),
                     validator: (value) => value == null || value.trim().isEmpty
-                        ? context.tr('أدخل عنوان التوصيل.', 'Enter the delivery address.')
+                        ? context.tr(
+                            'أدخل عنوان التوصيل.',
+                            'Enter the delivery address.',
+                          )
                         : null,
                   ),
                 ],
@@ -231,7 +316,10 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                   controller: _notes,
                   maxLength: 500,
                   decoration: InputDecoration(
-                    labelText: context.tr('ملاحظات للصيدلية (اختياري)', 'Notes for the pharmacy (optional)'),
+                    labelText: context.tr(
+                      'ملاحظات للصيدلية (اختياري)',
+                      'Notes for the pharmacy (optional)',
+                    ),
                     border: const OutlineInputBorder(),
                   ),
                 ),
@@ -240,19 +328,25 @@ class _CheckoutFormState extends State<_CheckoutForm> {
           ),
           if (needsPrescription)
             SectionCard(
-              color: const Color(0xFFFFF5E8),
-              borderColor: const Color(0xFFF1E2C6),
+              color: ShifaColors.warningContainer,
+              borderColor: ShifaColors.warningContainer,
               child: Row(
                 children: [
-                  const Icon(Icons.description_outlined, color: Color(0xFF9B6A22)),
-                  const SizedBox(width: 10),
+                  const Icon(
+                    Icons.description_outlined,
+                    color: ShifaColors.warning,
+                  ),
+                  const SizedBox(width: ShifaSpacing.sm),
                   Expanded(
                     child: Text(
                       context.tr(
                         'يحتوي الطلب على دواء يتطلب وصفة. بعد إرسال الطلب سيُطلب منك رفع الوصفة لتراجعها الصيدلية.',
                         'This order has a medicine that needs a prescription. After sending it you will be asked to upload the prescription for the pharmacy to review.',
                       ),
-                      style: const TextStyle(color: Color(0xFF74551F), height: 1.5),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: ShifaColors.textPrimary,
+                        height: 1.5,
+                      ),
                     ),
                   ),
                 ],
@@ -264,15 +358,24 @@ class _CheckoutFormState extends State<_CheckoutForm> {
               children: [
                 Text(
                   context.tr('ملخص الطلب', 'Summary'),
-                  style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800),
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: ShifaColors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 for (final item in widget.items)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsetsDirectional.only(
+                      bottom: ShifaSpacing.xs,
+                    ),
                     child: Row(
                       children: [
-                        Expanded(child: Text('${item.medicine.name} × ${item.quantity}')),
+                        Expanded(
+                          child: Text(
+                            '${item.medicine.name} × ${item.quantity}',
+                          ),
+                        ),
                         Text(shekel(item.lineTotal)),
                       ],
                     ),
@@ -282,7 +385,11 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(context.tr('رسوم التوصيل', 'Delivery fee'), style: const TextStyle(color: shifaMuted)),
+                        child: Text(
+                          context.tr('رسوم التوصيل', 'Delivery fee'),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: ShifaColors.textSecondary),
+                        ),
                       ),
                       Text(_area == null ? '—' : shekel(_fee)),
                     ],
@@ -293,12 +400,19 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                     Expanded(
                       child: Text(
                         context.tr('الإجمالي', 'Total'),
-                        style: const TextStyle(color: shifaDeepGreen, fontWeight: FontWeight.w800, fontSize: 16),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              color: ShifaColors.primaryDark,
+                              fontWeight: FontWeight.w800,
+                            ),
                       ),
                     ),
                     Text(
                       shekel(_itemsTotal + _fee),
-                      style: const TextStyle(color: shifaDeepGreen, fontWeight: FontWeight.w800, fontSize: 18),
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: ShifaColors.primaryDark,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ],
                 ),
@@ -308,7 +422,8 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                     'تتأكد الصيدلية من السعر والتوفر عند استلام الطلب. السعر النهائي هو الذي يظهر في صفحة الطلب.',
                     'The pharmacy checks the price and availability when it receives the order. The final price is the one shown on the order page.',
                   ),
-                  style: const TextStyle(color: shifaMuted, fontSize: 12, height: 1.5),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: ShifaColors.textSecondary, height: 1.5),
                 ),
               ],
             ),
@@ -316,14 +431,19 @@ class _CheckoutFormState extends State<_CheckoutForm> {
           FilledButton.icon(
             onPressed: _submitting ? null : _submit,
             icon: _submitting
-                ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : const Icon(Icons.check_circle_outline_rounded),
             label: Text(
               _submitting
                   ? context.tr('جارٍ إرسال الطلب...', 'Sending the order...')
                   : context.tr('إرسال الطلب', 'Send the order'),
             ),
-            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 15)),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(ShifaSizes.touchTarget),
+            ),
           ),
         ],
       ),

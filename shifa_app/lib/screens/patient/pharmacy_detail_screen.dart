@@ -44,24 +44,30 @@ class _PharmacyDetailScreenState extends State<PharmacyDetailScreen> {
         children: [
           _Banner(pharmacy: pharmacy),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: ShifaSpacing.xs,
+            runSpacing: ShifaSpacing.xs,
             children: [
               for (final tab in _Tab.values)
                 ChoiceChip(
                   label: Text(_label(context, tab)),
                   selected: _tab == tab,
+                  selectedColor: ShifaColors.selectedSurface,
+                  showCheckmark: false,
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
                   onSelected: (_) => setState(() => _tab = tab),
                 ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: ShifaSpacing.md),
           switch (_tab) {
             _Tab.medicines => _Shelf(pharmacy: pharmacy),
             _Tab.about => _Contact(pharmacy: pharmacy),
             _Tab.hours => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [_Hours(pharmacy: pharmacy), _Zones(pharmacy: pharmacy)],
+              children: [
+                _Hours(pharmacy: pharmacy),
+                _Zones(pharmacy: pharmacy),
+              ],
             ),
             _Tab.reviews => _Reviews(pharmacyId: pharmacy.id),
           },
@@ -78,83 +84,136 @@ class _Banner extends StatelessWidget {
   final PharmacyProfile pharmacy;
 
   Widget _pill(String text, {IconData? icon}) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    padding: const EdgeInsetsDirectional.fromSTEB(
+      ShifaSpacing.sm,
+      ShifaSpacing.xs,
+      ShifaSpacing.sm,
+      ShifaSpacing.xs,
+    ),
     decoration: BoxDecoration(
       color: Colors.white.withValues(alpha: 0.18),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(ShifaRadii.pill),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (icon != null) ...[Icon(icon, size: 15, color: Colors.white), const SizedBox(width: 6)],
-        Text(text, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w700)),
+        if (icon != null) ...[
+          Icon(icon, size: 15, color: Colors.white),
+          const SizedBox(width: 6),
+        ],
+        Text(
+          text,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ],
     ),
   );
 
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 16),
-    padding: const EdgeInsets.all(22),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xFF116B4A), Color(0xFF16845B), Color(0xFF218E67)],
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-      ),
-      borderRadius: BorderRadius.circular(22),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final compact = constraints.maxWidth < ShifaBreakpoints.compact;
+      return Container(
+        margin: const EdgeInsets.only(bottom: ShifaSpacing.md),
+        padding: EdgeInsets.all(compact ? ShifaSpacing.md : ShifaSpacing.xl),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [
+              ShifaColors.primaryDark,
+              ShifaColors.primary,
+              ShifaColors.brandAccent,
+            ],
+            begin: AlignmentDirectional.topStart,
+            end: AlignmentDirectional.bottomEnd,
+          ),
+          borderRadius: BorderRadius.circular(ShifaRadii.panel),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
-              child: const Icon(Icons.local_pharmacy_rounded, color: shifaGreen, size: 28),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: ShifaSizes.touchTarget,
+                  height: ShifaSizes.touchTarget,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(ShifaRadii.control),
+                  ),
+                  child: const Icon(
+                    Icons.local_pharmacy_rounded,
+                    color: ShifaColors.primaryDark,
+                    size: 27,
+                  ),
+                ),
+                const SizedBox(width: ShifaSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        pharmacy.name,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                      ),
+                      const SizedBox(height: ShifaSpacing.xxs),
+                      Text(
+                        pharmacy.address == null
+                            ? pharmacy.area
+                            : '${pharmacy.area} · ${pharmacy.address}',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.9),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    pharmacy.name,
-                    style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
+            const SizedBox(height: ShifaSpacing.md),
+            Wrap(
+              spacing: ShifaSpacing.xs,
+              runSpacing: ShifaSpacing.xs,
+              children: [
+                if (pharmacy.openNow != null)
+                  _pill(
+                    pharmacy.openNow!
+                        ? context.tr('مفتوحة الآن', 'Open now')
+                        : context.tr('مغلقة الآن', 'Closed now'),
+                    icon: pharmacy.openNow!
+                        ? Icons.check_circle_outline_rounded
+                        : Icons.schedule_rounded,
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    pharmacy.address == null ? pharmacy.area : '${pharmacy.area} · ${pharmacy.address}',
-                    style: const TextStyle(color: Color(0xFFD7EFE4)),
+                if (pharmacy.ratingCount > 0)
+                  _pill(
+                    '${pharmacy.averageRating?.toStringAsFixed(1)} (${pharmacy.ratingCount})',
+                    icon: Icons.star_rounded,
                   ),
-                ],
-              ),
+                _pill(
+                  pharmacy.deliveryAvailable
+                      ? context.tr('توصيل متاح', 'Delivery available')
+                      : context.tr('استلام من الصيدلية', 'Pickup only'),
+                  icon: pharmacy.deliveryAvailable
+                      ? Icons.delivery_dining_outlined
+                      : Icons.storefront_outlined,
+                ),
+                if (pharmacy.phone != null)
+                  _pill(pharmacy.phone!, icon: Icons.phone_outlined),
+              ],
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            if (pharmacy.openNow != null)
-              _pill(
-                pharmacy.openNow! ? context.tr('مفتوحة الآن', 'Open now') : context.tr('مغلقة الآن', 'Closed now'),
-                icon: pharmacy.openNow! ? Icons.check_circle_outline_rounded : Icons.schedule_rounded,
-              ),
-            if (pharmacy.ratingCount > 0)
-              _pill('${pharmacy.averageRating?.toStringAsFixed(1)} (${pharmacy.ratingCount})', icon: Icons.star_rounded),
-            _pill(
-              pharmacy.deliveryAvailable ? context.tr('توصيل متاح', 'Delivery available') : context.tr('استلام من الصيدلية', 'Pickup only'),
-              icon: pharmacy.deliveryAvailable ? Icons.delivery_dining_outlined : Icons.storefront_outlined,
-            ),
-            if (pharmacy.phone != null) _pill(pharmacy.phone!, icon: Icons.phone_outlined),
-          ],
-        ),
-      ],
-    ),
+      );
+    },
   );
 }
 
@@ -174,7 +233,8 @@ class _ShelfState extends State<_Shelf> {
   bool _matches(PharmacyMedicine item) {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return true;
-    return item.medicine.name.toLowerCase().contains(q) || item.medicine.genericName.toLowerCase().contains(q);
+    return item.medicine.name.toLowerCase().contains(q) ||
+        item.medicine.genericName.toLowerCase().contains(q);
   }
 
   void _add(PharmacyMedicine item) {
@@ -185,8 +245,14 @@ class _ShelfState extends State<_Shelf> {
     showMessage(
       context,
       added
-          ? context.tr('تمت إضافة ${item.medicine.name} إلى السلة.', '${item.medicine.name} was added to the cart.')
-          : context.tr('زادت كمية ${item.medicine.name} في السلة.', 'The quantity of ${item.medicine.name} in the cart went up.'),
+          ? context.tr(
+              'تمت إضافة ${item.medicine.name} إلى السلة.',
+              '${item.medicine.name} was added to the cart.',
+            )
+          : context.tr(
+              'زادت كمية ${item.medicine.name} في السلة.',
+              'The quantity of ${item.medicine.name} in the cart went up.',
+            ),
     );
   }
 
@@ -198,31 +264,66 @@ class _ShelfState extends State<_Shelf> {
       TextField(
         onChanged: (value) => setState(() => _query = value),
         decoration: InputDecoration(
-          hintText: context.tr('ابحث في أدوية هذه الصيدلية', "Search this pharmacy's medicines"),
-          prefixIcon: const Icon(Icons.search_rounded),
+          hintText: context.tr(
+            'ابحث في أدوية هذه الصيدلية',
+            "Search this pharmacy's medicines",
+          ),
+          prefixIcon: const Icon(
+            Icons.search_rounded,
+            color: ShifaColors.primary,
+          ),
           filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          fillColor: ShifaColors.surface,
+          contentPadding: const EdgeInsetsDirectional.fromSTEB(
+            ShifaSpacing.md,
+            ShifaSpacing.md,
+            ShifaSpacing.md,
+            ShifaSpacing.md,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(ShifaRadii.control),
+            borderSide: const BorderSide(color: ShifaColors.border),
+          ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFFDCE7E1)),
+            borderRadius: BorderRadius.circular(ShifaRadii.control),
+            borderSide: const BorderSide(color: ShifaColors.border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(ShifaRadii.control),
+            borderSide: const BorderSide(
+              color: ShifaColors.primary,
+              width: 1.5,
+            ),
           ),
         ),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: ShifaSpacing.md),
       AsyncSection<List<PharmacyMedicine>>(
         load: () => PharmaciesApi.medicines(widget.pharmacy.id),
         builder: (context, items, _) {
           if (items.isEmpty) {
-            return _Empty(context.tr('لم تضف هذه الصيدلية أي أدوية بعد.', 'This pharmacy has not listed any medicines yet.'));
+            return _Empty(
+              context.tr(
+                'لم تضف هذه الصيدلية أي أدوية بعد.',
+                'This pharmacy has not listed any medicines yet.',
+              ),
+            );
           }
           final shown = items.where(_matches).toList();
           if (shown.isEmpty) {
-            return _Empty(context.tr('لا توجد أدوية مطابقة لبحثك.', 'No medicines match your search.'));
+            return _Empty(
+              context.tr(
+                'لا توجد أدوية مطابقة لبحثك.',
+                'No medicines match your search.',
+              ),
+            );
           }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [for (final item in shown) _MedicineRow(item: item, onAdd: () => _add(item))],
+            children: [
+              for (final item in shown)
+                _MedicineRow(item: item, onAdd: () => _add(item)),
+            ],
           );
         },
       ),
@@ -236,9 +337,8 @@ class _Empty extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => SectionCard(
-    child: Center(child: Text(text, textAlign: TextAlign.center, style: const TextStyle(color: shifaMuted))),
-  );
+  Widget build(BuildContext context) =>
+      EmptyState(icon: Icons.medication_outlined, title: text);
 }
 
 /// Shows what is in the basket from this pharmacy, with a way to open the cart.
@@ -252,7 +352,9 @@ class _BasketBar extends StatelessWidget {
     listenable: CartStore.instance,
     builder: (context, _) {
       final lines = CartStore.instance.items.where(
-        (item) => item.pharmacyName == pharmacy.name && item.pharmacyArea == pharmacy.area,
+        (item) =>
+            item.pharmacyName == pharmacy.name &&
+            item.pharmacyArea == pharmacy.area,
       );
       final units = lines.fold<int>(0, (sum, item) => sum + item.quantity);
       if (units == 0) return const SizedBox.shrink();
@@ -261,26 +363,57 @@ class _BasketBar extends StatelessWidget {
         pharmacyArea: pharmacy.area,
       );
       return SectionCard(
-        color: const Color(0xFFEAF6F0),
-        borderColor: const Color(0xFFCFE8DB),
-        child: Row(
-          children: [
-            const Icon(Icons.shopping_basket_outlined, color: shifaGreen),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                context.tr(
-                  '$units من هذه الصيدلية · ${shekel(total)}',
-                  '$units from this pharmacy · ${shekel(total)}',
+        color: ShifaColors.selectedSurface,
+        borderColor: ShifaColors.border,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < ShifaBreakpoints.compact;
+            final summary = Row(
+              children: [
+                const Icon(
+                  Icons.shopping_basket_outlined,
+                  color: ShifaColors.primaryDark,
                 ),
-                style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
+                const SizedBox(width: ShifaSpacing.xs),
+                Expanded(
+                  child: Text(
+                    context.tr(
+                      '$units من هذه الصيدلية · ${shekel(total)}',
+                      '$units from this pharmacy · ${shekel(total)}',
+                    ),
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: ShifaColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            );
+            final viewCart = FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(ShifaSizes.touchTarget),
               ),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pushNamed(AppRoutes.patientCart),
+              onPressed: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.patientCart),
               child: Text(context.tr('عرض السلة', 'View cart')),
-            ),
-          ],
+            );
+            return compact
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      summary,
+                      const SizedBox(height: ShifaSpacing.sm),
+                      viewCart,
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(child: summary),
+                      const SizedBox(width: ShifaSpacing.md),
+                      viewCart,
+                    ],
+                  );
+          },
         ),
       );
     },
@@ -297,57 +430,130 @@ class _MedicineRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final medicine = item.medicine;
     return SectionCard(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(color: const Color(0xFFEAF6F0), borderRadius: BorderRadius.circular(13)),
-            child: const Icon(Icons.medication_outlined, color: shifaGreen),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(medicine.name, style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 2),
-                Text('${medicine.genericName} · ${medicine.strength}', style: const TextStyle(color: shifaMuted, fontSize: 13)),
-                if (medicine.requiresPrescription) ...[
-                  const SizedBox(height: 6),
-                  StatusChip(label: context.tr('يحتاج وصفة طبية', 'Prescription required'), color: const Color(0xFFB3463A)),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+      margin: const EdgeInsets.only(bottom: ShifaSpacing.sm),
+      padding: const EdgeInsets.all(ShifaSpacing.md),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < ShifaBreakpoints.compact;
+          final medicineInfo = Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                shekel(item.price),
-                style: TextStyle(
-                  color: item.available ? shifaDeepGreen : shifaMuted,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
+              Container(
+                width: ShifaSizes.touchTarget,
+                height: ShifaSizes.touchTarget,
+                decoration: BoxDecoration(
+                  color: ShifaColors.primaryContainer,
+                  borderRadius: BorderRadius.circular(ShifaRadii.control),
+                ),
+                child: const Icon(
+                  Icons.medication_outlined,
+                  color: ShifaColors.primaryDark,
                 ),
               ),
-              const SizedBox(height: 6),
-              item.available
-                  ? FilledButton.tonal(onPressed: onAdd, child: Text(context.tr('أضف للسلة', 'Add to cart')))
-                  : Text(context.tr('غير متوفر', 'Unavailable'), style: const TextStyle(color: shifaMuted, fontSize: 13)),
+              const SizedBox(width: ShifaSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      medicine.name,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: ShifaColors.textPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: ShifaSpacing.xxs),
+                    Text(
+                      '${medicine.genericName} · ${medicine.strength}',
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: ShifaColors.textSecondary),
+                    ),
+                    if (medicine.requiresPrescription) ...[
+                      const SizedBox(height: ShifaSpacing.xs),
+                      StatusChip(
+                        label: context.tr(
+                          'يحتاج وصفة طبية',
+                          'Prescription required',
+                        ),
+                        color: ShifaColors.warning,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ],
-          ),
-        ],
+          );
+          final priceAndAction = Row(
+            children: [
+              Expanded(
+                child: Text(
+                  shekel(item.price),
+                  textAlign: TextAlign.end,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: item.available
+                        ? ShifaColors.primaryDark
+                        : ShifaColors.textSecondary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: ShifaSpacing.sm),
+              if (item.available)
+                FilledButton.tonal(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(ShifaSizes.touchTarget),
+                  ),
+                  onPressed: onAdd,
+                  child: Text(context.tr('أضف للسلة', 'Add to cart')),
+                )
+              else
+                StatusChip(
+                  label: context.tr('غير متوفر', 'Unavailable'),
+                  color: ShifaColors.error,
+                ),
+            ],
+          );
+          return compact
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    medicineInfo,
+                    const SizedBox(height: ShifaSpacing.md),
+                    priceAndAction,
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: medicineInfo),
+                    const SizedBox(width: ShifaSpacing.md),
+                    SizedBox(width: 220, child: priceAndAction),
+                  ],
+                );
+        },
       ),
     );
   }
 }
 
 String dayName(BuildContext context, int day) {
-  const ar = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-  const en = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const ar = [
+    'الأحد',
+    'الاثنين',
+    'الثلاثاء',
+    'الأربعاء',
+    'الخميس',
+    'الجمعة',
+    'السبت',
+  ];
+  const en = [
+    'Sunday',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+  ];
   return context.tr(ar[day % 7], en[day % 7]);
 }
 
@@ -359,12 +565,28 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsetsDirectional.only(bottom: ShifaSpacing.sm),
     child: Row(
       children: [
-        Icon(icon, color: shifaGreen, size: 21),
-        const SizedBox(width: 8),
-        Text(text, style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800)),
+        Container(
+          width: 36,
+          height: 36,
+          decoration: const BoxDecoration(
+            color: ShifaColors.primaryContainer,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, color: ShifaColors.primaryDark, size: 19),
+        ),
+        const SizedBox(width: ShifaSpacing.sm),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: ShifaColors.textPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
       ],
     ),
   );
@@ -375,13 +597,19 @@ class _Contact extends StatelessWidget {
 
   final PharmacyProfile pharmacy;
 
-  Widget _line(IconData icon, String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
+  Widget _line(BuildContext context, IconData icon, String text) => Padding(
+    padding: const EdgeInsetsDirectional.only(bottom: ShifaSpacing.xs),
     child: Row(
       children: [
-        Icon(icon, size: 18, color: shifaMuted),
-        const SizedBox(width: 8),
-        Expanded(child: Text(text, style: const TextStyle(color: shifaInk))),
+        Icon(icon, size: 18, color: ShifaColors.textSecondary),
+        const SizedBox(width: ShifaSpacing.xs),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: ShifaColors.textPrimary),
+          ),
+        ),
       ],
     ),
   );
@@ -391,10 +619,24 @@ class _Contact extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _Heading(Icons.info_outline_rounded, context.tr('معلومات الصيدلية', 'About the pharmacy')),
-        _line(Icons.location_on_outlined, pharmacy.address ?? context.tr('العنوان غير متوفر', 'Address not available')),
-        _line(Icons.phone_outlined, pharmacy.phone ?? context.tr('رقم الهاتف غير متوفر', 'Phone not available')),
+        _Heading(
+          Icons.info_outline_rounded,
+          context.tr('معلومات الصيدلية', 'About the pharmacy'),
+        ),
         _line(
+          context,
+          Icons.location_on_outlined,
+          pharmacy.address ??
+              context.tr('العنوان غير متوفر', 'Address not available'),
+        ),
+        _line(
+          context,
+          Icons.phone_outlined,
+          pharmacy.phone ??
+              context.tr('رقم الهاتف غير متوفر', 'Phone not available'),
+        ),
+        _line(
+          context,
           Icons.delivery_dining_outlined,
           pharmacy.deliveryAvailable
               ? context.tr('تقدّم خدمة التوصيل', 'Offers delivery')
@@ -404,7 +646,7 @@ class _Contact extends StatelessWidget {
           Row(
             children: [
               StarRating(stars: pharmacy.averageRating ?? 0),
-              const SizedBox(width: 8),
+              const SizedBox(width: ShifaSpacing.xs),
               Text(
                 '${pharmacy.averageRating?.toStringAsFixed(1)} (${pharmacy.ratingCount})',
                 style: const TextStyle(color: shifaMuted),
@@ -426,19 +668,34 @@ class _Hours extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Heading(Icons.schedule_rounded, context.tr('ساعات العمل', 'Opening hours')),
+        _Heading(
+          Icons.schedule_rounded,
+          context.tr('ساعات العمل', 'Opening hours'),
+        ),
         if (pharmacy.hours.isEmpty)
           Text(
-            context.tr('لم تنشر الصيدلية ساعات عملها بعد.', 'The pharmacy has not published its opening hours yet.'),
+            context.tr(
+              'لم تنشر الصيدلية ساعات عملها بعد.',
+              'The pharmacy has not published its opening hours yet.',
+            ),
             style: const TextStyle(color: shifaMuted),
           )
         else
           for (final hours in pharmacy.hours)
             Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsetsDirectional.only(
+                bottom: ShifaSpacing.xxs,
+              ),
               child: Row(
                 children: [
-                  SizedBox(width: 110, child: Text(dayName(context, hours.day))),
+                  SizedBox(
+                    width: 110,
+                    child: Text(
+                      dayName(context, hours.day),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: ShifaColors.textSecondary),
+                    ),
+                  ),
                   Text(
                     hours.closed
                         ? context.tr('مغلقة', 'Closed')
@@ -467,10 +724,16 @@ class _Zones extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Heading(Icons.map_outlined, context.tr('مناطق التوصيل', 'Delivery areas')),
+        _Heading(
+          Icons.map_outlined,
+          context.tr('مناطق التوصيل', 'Delivery areas'),
+        ),
         if (!pharmacy.deliveryAvailable || pharmacy.deliveryZones.isEmpty)
           Text(
-            context.tr('لا يوجد توصيل من هذه الصيدلية حاليًا.', 'This pharmacy does not deliver at the moment.'),
+            context.tr(
+              'لا يوجد توصيل من هذه الصيدلية حاليًا.',
+              'This pharmacy does not deliver at the moment.',
+            ),
             style: const TextStyle(color: shifaMuted),
           )
         else
@@ -481,8 +744,14 @@ class _Zones extends StatelessWidget {
                 children: [
                   Expanded(child: Text(zone.area)),
                   Text(
-                    context.tr('رسوم التوصيل ${shekel(zone.fee)}', 'Fee ${shekel(zone.fee)}'),
-                    style: const TextStyle(color: shifaDeepGreen, fontWeight: FontWeight.w700),
+                    context.tr(
+                      'رسوم التوصيل ${shekel(zone.fee)}',
+                      'Fee ${shekel(zone.fee)}',
+                    ),
+                    style: const TextStyle(
+                      color: shifaDeepGreen,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ],
               ),
@@ -508,7 +777,10 @@ class _Reviews extends StatelessWidget {
           builder: (context, data, _) {
             if (data.count == 0) {
               return Text(
-                context.tr('لا توجد تقييمات بعد. تظهر التقييمات بعد اكتمال الطلبات.', 'No reviews yet. Reviews appear after orders are completed.'),
+                context.tr(
+                  'لا توجد تقييمات بعد. تظهر التقييمات بعد اكتمال الطلبات.',
+                  'No reviews yet. Reviews appear after orders are completed.',
+                ),
                 style: const TextStyle(color: shifaMuted, height: 1.5),
               );
             }
@@ -519,7 +791,11 @@ class _Reviews extends StatelessWidget {
                   children: [
                     Text(
                       data.average?.toStringAsFixed(1) ?? '',
-                      style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800, fontSize: 30),
+                      style: const TextStyle(
+                        color: shifaInk,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 30,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     Column(
@@ -527,8 +803,14 @@ class _Reviews extends StatelessWidget {
                       children: [
                         StarRating(stars: data.average ?? 0),
                         Text(
-                          context.tr('${data.count} تقييم', '${data.count} review(s)'),
-                          style: const TextStyle(color: shifaMuted, fontSize: 12.5),
+                          context.tr(
+                            '${data.count} تقييم',
+                            '${data.count} review(s)',
+                          ),
+                          style: const TextStyle(
+                            color: shifaMuted,
+                            fontSize: 12.5,
+                          ),
                         ),
                       ],
                     ),
@@ -541,20 +823,32 @@ class _Reviews extends StatelessWidget {
                     child: Row(
                       children: [
                         SizedBox(width: 22, child: Text('$stars')),
-                        const Icon(Icons.star_rounded, size: 14, color: Color(0xFFE0A526)),
+                        const Icon(
+                          Icons.star_rounded,
+                          size: 14,
+                          color: Color(0xFFE0A526),
+                        ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(4),
                             child: LinearProgressIndicator(
-                              value: data.count == 0 ? 0 : (data.breakdown[stars] ?? 0) / data.count,
+                              value: data.count == 0
+                                  ? 0
+                                  : (data.breakdown[stars] ?? 0) / data.count,
                               minHeight: 7,
                               color: const Color(0xFFE0A526),
                               backgroundColor: const Color(0xFFF1F4F2),
                             ),
                           ),
                         ),
-                        SizedBox(width: 32, child: Text('${data.breakdown[stars] ?? 0}', textAlign: TextAlign.end)),
+                        SizedBox(
+                          width: 32,
+                          child: Text(
+                            '${data.breakdown[stars] ?? 0}',
+                            textAlign: TextAlign.end,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -567,17 +861,34 @@ class _Reviews extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            StarRating(stars: review.stars.toDouble(), size: 16),
+                            StarRating(
+                              stars: review.stars.toDouble(),
+                              size: 16,
+                            ),
                             const SizedBox(width: 8),
-                            Text(review.reviewer, style: const TextStyle(fontWeight: FontWeight.w700)),
+                            Text(
+                              review.reviewer,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                             const SizedBox(width: 8),
-                            Text(formatDate(review.createdAt), style: const TextStyle(color: shifaMuted, fontSize: 12)),
+                            Text(
+                              formatDate(review.createdAt),
+                              style: const TextStyle(
+                                color: shifaMuted,
+                                fontSize: 12,
+                              ),
+                            ),
                           ],
                         ),
                         if (review.comment != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
-                            child: Text(review.comment!, style: const TextStyle(height: 1.5)),
+                            child: Text(
+                              review.comment!,
+                              style: const TextStyle(height: 1.5),
+                            ),
                           ),
                       ],
                     ),

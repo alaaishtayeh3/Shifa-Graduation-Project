@@ -1,7 +1,19 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shifa_app/l10n/app_locale.dart';
 import 'package:shifa_app/screens/pharmacy_admin/dashboard_screen.dart';
 import 'package:shifa_app/screens/platform_admin/overview_screen.dart';
+import 'package:shifa_app/services/admin_api.dart';
+import 'package:shifa_app/services/api_client.dart';
+import 'package:shifa_app/widgets/admin_widgets.dart';
 
 import 'support/test_support.dart';
 
@@ -122,9 +134,44 @@ FakeServer _pharmacyServer() => FakeServer()
   );
 
 Future<void> _openTab(WidgetTester tester, String label) async {
-  await tester.tap(find.widgetWithText(Tab, label));
+  await tester.tap(find.widgetWithText(ListTile, label));
   await tester.pumpAndSettle();
 }
+
+Future<void> _pumpWithoutSettling(
+  WidgetTester tester,
+  Widget screen, {
+  String language = 'en',
+  Size size = const Size(1100, 1200),
+}) async {
+  SharedPreferences.setMockInitialValues({});
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await AppLocale.instance.setLanguage(language);
+  addTearDown(() => AppLocale.instance.setLanguage('ar'));
+  await tester.pumpWidget(
+    ListenableBuilder(
+      listenable: AppLocale.instance,
+      builder: (context, _) => LocaleScope(
+        notifier: AppLocale.instance,
+        child: MaterialApp(
+          locale: AppLocale.instance.locale,
+          supportedLocales: const [Locale('ar'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: screen,
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+http.Response _jsonResponse(Object? value, {int status = 200}) => http.Response(
+  jsonEncode(value),
+  status,
+  headers: const {'content-type': 'application/json; charset=utf-8'},
+);
 
 void main() {
   group('pharmacy dashboard', () {
@@ -164,6 +211,85 @@ void main() {
         );
       },
     );
+
+    testWidgets('the pharmacy shell adapts across viewport sizes and locales', (
+      tester,
+    ) async {
+      await signInAs('pharmacy_admin');
+      for (final language in ['ar', 'en']) {
+        for (final size in [
+          const Size(390, 900),
+          const Size(768, 1024),
+          const Size(1440, 1000),
+        ]) {
+          _pharmacyServer();
+          await pumpScreen(
+            tester,
+            const PharmacistDashboardScreen(),
+            size: size,
+            language: language,
+          );
+
+          expect(
+            Directionality.of(
+              tester.element(find.byType(PharmacistDashboardScreen)),
+            ),
+            language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+          );
+          if (size.width < 760) {
+            expect(find.byType(NavigationBar), findsOneWidget);
+          } else if (size.width < 900) {
+            expect(find.byType(NavigationRail), findsOneWidget);
+          } else {
+            expect(find.byType(NavigationBar), findsNothing);
+            expect(find.byType(NavigationRail), findsNothing);
+          }
+          expect(tester.takeException(), isNull);
+        }
+      }
+    });
+
+    testWidgets('alerts remain available when the report summary fails', (
+      tester,
+    ) async {
+      await signInAs('pharmacy_admin');
+      _pharmacyServer()..on(
+        'GET',
+        '/pharmacy-admin/reports/summary',
+        status: 503,
+        json: {'error': 'reports temporarily unavailable'},
+      );
+      await pumpScreen(
+        tester,
+        const PharmacistDashboardScreen(),
+        language: 'en',
+      );
+
+      expect(find.text('Stock alerts'), findsOneWidget);
+      expect(find.text('Orders waiting for you'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+    });
+
+    testWidgets('report summary remains available when alerts fail', (
+      tester,
+    ) async {
+      await signInAs('pharmacy_admin');
+      _pharmacyServer()..on(
+        'GET',
+        '/pharmacy-admin/alerts',
+        status: 503,
+        json: {'error': 'alerts temporarily unavailable'},
+      );
+      await pumpScreen(
+        tester,
+        const PharmacistDashboardScreen(),
+        language: 'en',
+      );
+
+      expect(find.text('Revenue, last 30 days'), findsOneWidget);
+      expect(find.text('65.00 ₪'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+    });
 
     testWidgets('orders: lists pending orders, then confirms one', (
       tester,
@@ -526,10 +652,7 @@ void main() {
         ..on('GET', '/pharmacy-admin/inventory', json: []);
       await pumpScreen(tester, const PharmacistDashboardScreen());
       await _openTab(tester, 'المخزون');
-      expect(
-        find.text('مخزون الصيدلية فارغ.'),
-        findsOneWidget,
-      );
+      expect(find.text('مخزون الصيدلية فارغ.'), findsOneWidget);
 
       await tester.tap(find.text('إضافة دواء').last);
       await tester.pumpAndSettle();
@@ -625,6 +748,121 @@ void main() {
       },
     );
 
+    testWidgets('reports keep loading sections visible independently', (
+      tester,
+    ) async {
+      await signInAs('pharmacy_admin');
+      final summaryResponse = Completer<http.Response>();
+      ApiClient.httpClient = MockClient((request) async {
+        if (request.url.path.endsWith('/reports/summary')) {
+          return summaryResponse.future;
+        }
+        if (request.url.path.endsWith('/reports/sales-by-day') ||
+            request.url.path.endsWith('/reports/top-medicines')) {
+          return _jsonResponse([]);
+        }
+        return _jsonResponse({'error': 'Unexpected report route'}, status: 404);
+      });
+
+      await _pumpWithoutSettling(tester, const ReportsView(platform: false));
+      expect(find.text('Pharmacy reports'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsWidgets);
+
+      summaryResponse.complete(_jsonResponse(_summary()));
+      await tester.pumpAndSettle();
+      expect(find.text('Revenue breakdown'), findsOneWidget);
+      expect(find.text('Daily revenue'), findsOneWidget);
+    });
+
+    testWidgets('reports show an error and retry failed summary requests', (
+      tester,
+    ) async {
+      await signInAs('pharmacy_admin');
+      final server = FakeServer()
+        ..on(
+          'GET',
+          '/pharmacy-admin/reports/summary',
+          status: 503,
+          json: {'error': 'report summary unavailable'},
+        )
+        ..on('GET', '/pharmacy-admin/reports/sales-by-day', json: [])
+        ..on('GET', '/pharmacy-admin/reports/top-medicines', json: []);
+      await pumpScreen(
+        tester,
+        const ReportsView(platform: false),
+        language: 'en',
+      );
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Best-selling medicines'), findsOneWidget);
+
+      server.on('GET', '/pharmacy-admin/reports/summary', json: _summary());
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.text('Revenue breakdown'), findsOneWidget);
+    });
+
+    testWidgets(
+      'reports show empty states when the selected period has no sales',
+      (tester) async {
+        await signInAs('pharmacy_admin');
+        final emptySummary = _summary()
+          ..['orders'] = {'total': 0, 'byStatus': <String, int>{}}
+          ..['revenue'] = 0
+          ..['itemsRevenue'] = 0
+          ..['deliveryFees'] = 0
+          ..['averageOrderValue'] = 0
+          ..['cancellationRate'] = 0;
+        FakeServer()
+          ..on('GET', '/pharmacy-admin/reports/summary', json: emptySummary)
+          ..on('GET', '/pharmacy-admin/reports/sales-by-day', json: [])
+          ..on('GET', '/pharmacy-admin/reports/top-medicines', json: []);
+        await pumpScreen(
+          tester,
+          const ReportsView(platform: false),
+          language: 'en',
+        );
+
+        expect(
+          find.text('No completed medicine sales in this period.'),
+          findsOneWidget,
+        );
+        expect(find.text('No revenue in this period.'), findsOneWidget);
+        expect(find.text('No orders in this period.'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'pharmacy CSV export requests the existing scoped report route',
+      (tester) async {
+        await signInAs('pharmacy_admin');
+        final server = FakeServer()
+          ..on(
+            'GET',
+            '/pharmacy-admin/reports/top-medicines',
+            bytes: Uint8List.fromList(utf8.encode('medicineId,name\\n')),
+          );
+        final bytes = await PharmacyAdminApi.topMedicinesCsv((
+          from: '2026-11-01',
+          to: '2026-11-07',
+        ));
+
+        expect(utf8.decode(bytes), 'medicineId,name\\n');
+        expect(
+          server
+              .calls('GET', '/pharmacy-admin/reports/top-medicines')
+              .single
+              .url
+              .queryParameters,
+          {
+            'from': '2026-11-01',
+            'to': '2026-11-07',
+            'limit': '10',
+            'format': 'csv',
+          },
+        );
+      },
+    );
+
     testWidgets('donations: starts a review and rejecting needs a reason', (
       tester,
     ) async {
@@ -658,6 +896,134 @@ void main() {
       expect(find.text('هذا الحقل مطلوب.'), findsOneWidget);
       expect(server.calls('PATCH', '/donation-review/4').length, 1);
     });
+
+    testWidgets('donations show loading while the queue request is pending', (
+      tester,
+    ) async {
+      await signInAs('pharmacy_admin');
+      final response = Completer<http.Response>();
+      ApiClient.httpClient = MockClient((request) {
+        if (request.url.path.endsWith('/donation-review')) {
+          return response.future;
+        }
+        return Future.value(
+          _jsonResponse({'error': 'Unexpected donation route'}, status: 404),
+        );
+      });
+
+      await _pumpWithoutSettling(tester, const DonationReviewView());
+      expect(find.text('Donation review'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      response.complete(_jsonResponse([]));
+      await tester.pumpAndSettle();
+      expect(find.text('No donations in this list.'), findsOneWidget);
+    });
+
+    testWidgets('donation queue errors can be retried into the empty state', (
+      tester,
+    ) async {
+      await signInAs('pharmacy_admin');
+      final server = FakeServer()
+        ..on(
+          'GET',
+          '/donation-review',
+          status: 503,
+          json: {'error': 'donations temporarily unavailable'},
+        );
+      await pumpScreen(tester, const DonationReviewView(), language: 'en');
+      expect(find.text('Retry'), findsOneWidget);
+
+      server.on('GET', '/donation-review', json: []);
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(find.text('No donations in this list.'), findsOneWidget);
+    });
+
+    testWidgets('donation actions disable while a review request is pending', (
+      tester,
+    ) async {
+      await signInAs('pharmacy_admin');
+      final patchResponse = Completer<http.Response>();
+      var status = 'pending_review';
+      var patchCount = 0;
+      ApiClient.httpClient = MockClient((request) async {
+        if (request.url.path.endsWith('/donation-review') &&
+            request.method == 'GET') {
+          return _jsonResponse([_donation(status: status)]);
+        }
+        if (request.url.path.endsWith('/donation-review/4') &&
+            request.method == 'PATCH') {
+          patchCount++;
+          return patchResponse.future;
+        }
+        return _jsonResponse({
+          'error': 'Unexpected donation route',
+        }, status: 404);
+      });
+      await pumpScreen(tester, const DonationReviewView(), language: 'en');
+
+      await tester.tap(find.text('Start review'));
+      await tester.pump();
+      expect(patchCount, 1);
+      expect(find.text('Saving review…'), findsOneWidget);
+      final action = find.ancestor(
+        of: find.text('Start review'),
+        matching: find.byType(FilledButton),
+      );
+      expect(tester.widget<FilledButton>(action).onPressed, isNull);
+      await tester.tap(find.text('Start review'), warnIfMissed: false);
+      await tester.pump();
+      expect(patchCount, 1);
+
+      status = 'under_review';
+      patchResponse.complete(_jsonResponse(_donation(status: status)));
+      await tester.pumpAndSettle();
+      expect(find.text('Donation review started.'), findsOneWidget);
+      expect(find.text('Accept preliminarily'), findsOneWidget);
+    });
+
+    testWidgets(
+      'reports and donations support both directions and all widths',
+      (tester) async {
+        await signInAs('pharmacy_admin');
+        for (final language in ['ar', 'en']) {
+          for (final size in [
+            const Size(390, 900),
+            const Size(768, 1024),
+            const Size(1440, 1000),
+          ]) {
+            _pharmacyServer();
+            await pumpScreen(
+              tester,
+              const ReportsView(platform: false),
+              size: size,
+              language: language,
+            );
+            expect(
+              Directionality.of(tester.element(find.byType(ReportsView))),
+              language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+            );
+            expect(tester.takeException(), isNull);
+
+            FakeServer()..on('GET', '/donation-review', json: []);
+            await pumpScreen(
+              tester,
+              const DonationReviewView(),
+              size: size,
+              language: language,
+            );
+            expect(
+              Directionality.of(
+                tester.element(find.byType(DonationReviewView)),
+              ),
+              language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+            );
+            expect(tester.takeException(), isNull);
+          }
+        }
+      },
+    );
   });
 
   group('platform dashboard', () {
@@ -1033,7 +1399,7 @@ void main() {
         language: 'en',
       );
       expect(find.text('Platform overview'), findsOneWidget);
-      expect(find.widgetWithText(Tab, 'Users'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Users'), findsOneWidget);
     });
   });
 }

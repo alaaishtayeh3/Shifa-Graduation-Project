@@ -111,7 +111,7 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
           fillColor: Colors.white,
         ),
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: ShifaSpacing.md),
       AsyncSection<List<InventoryItem>>(
         key: ValueKey('stock$_version'),
         load: PharmacyAdminApi.inventory,
@@ -145,34 +145,42 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
             children: [
               for (final item in shown)
                 SectionCard(
-                  margin: const EdgeInsets.only(bottom: 10),
+                  margin: const EdgeInsetsDirectional.only(
+                    bottom: ShifaSpacing.sm,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: ShifaSpacing.sm,
+                        runSpacing: ShifaSpacing.xs,
                         children: [
-                          Expanded(
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 360),
                             child: Text(
                               '${item.name} · ${item.strength}',
-                              style: const TextStyle(
-                                color: shifaInk,
-                                fontWeight: FontWeight.w800,
-                              ),
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(
+                                    color: ShifaColors.textPrimary,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                             ),
                           ),
                           Text(
                             shekel(item.price),
-                            style: const TextStyle(
-                              color: shifaDeepGreen,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16,
-                            ),
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  color: ShifaColors.primaryDark,
+                                  fontWeight: FontWeight.w800,
+                                ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 4),
                       Wrap(
-                        spacing: 14,
+                        spacing: ShifaSpacing.md,
                         runSpacing: 2,
                         children: [
                           Text(
@@ -189,9 +197,8 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
                               color:
                                   item.quantity != null &&
                                       item.quantity! <= item.lowStockThreshold
-                                  ? const Color(0xFF9B5727)
-                                  : shifaMuted,
-                              fontSize: 12.5,
+                                  ? ShifaColors.warning
+                                  : ShifaColors.textSecondary,
                             ),
                           ),
                           Text(
@@ -206,12 +213,15 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
                                   ),
                             style: TextStyle(
                               color: _expiryColor(item.expiryDate),
-                              fontSize: 12.5,
                             ),
                           ),
                         ],
                       ),
-                      Row(
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: ShifaSpacing.sm,
+                        runSpacing: ShifaSpacing.xs,
                         children: [
                           Switch(
                             value: item.available,
@@ -222,7 +232,6 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
                                 ? context.tr('متوفر', 'Available')
                                 : context.tr('غير متوفر', 'Unavailable'),
                           ),
-                          const Spacer(),
                           IconButton(
                             tooltip: context.tr('تعديل', 'Edit'),
                             onPressed: () => _edit(item: item),

@@ -50,34 +50,55 @@ class _PharmacyDirectoryScreenState extends State<PharmacyDirectoryScreen> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: Text(context.tr('كل المناطق', 'All areas')),
-                      selected: _area == null,
-                      onSelected: (_) => setState(() => _area = null),
-                    ),
-                    for (final area in areas)
-                      ChoiceChip(
-                        label: Text(area),
-                        selected: _area == area,
-                        onSelected: (_) => setState(() => _area = area),
+                SectionCard(
+                  padding: const EdgeInsets.all(ShifaSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        context.tr('تصفية الصيدليات', 'Filter pharmacies'),
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              color: ShifaColors.textPrimary,
+                              fontWeight: FontWeight.w700,
+                            ),
                       ),
-                    FilterChip(
-                      avatar: const Icon(
-                        Icons.delivery_dining_outlined,
-                        size: 18,
+                      const SizedBox(height: ShifaSpacing.sm),
+                      Wrap(
+                        spacing: ShifaSpacing.xs,
+                        runSpacing: ShifaSpacing.xs,
+                        children: [
+                          ChoiceChip(
+                            label: Text(context.tr('كل المناطق', 'All areas')),
+                            selected: _area == null,
+                            selectedColor: ShifaColors.selectedSurface,
+                            showCheckmark: false,
+                            onSelected: (_) => setState(() => _area = null),
+                          ),
+                          for (final area in areas)
+                            ChoiceChip(
+                              label: Text(area),
+                              selected: _area == area,
+                              selectedColor: ShifaColors.selectedSurface,
+                              showCheckmark: false,
+                              onSelected: (_) => setState(() => _area = area),
+                            ),
+                          FilterChip(
+                            avatar: const Icon(
+                              Icons.delivery_dining_outlined,
+                              size: 18,
+                            ),
+                            label: Text(context.tr('يوصّل فقط', 'Delivers')),
+                            selected: _deliveryOnly,
+                            selectedColor: ShifaColors.selectedSurface,
+                            onSelected: (value) =>
+                                setState(() => _deliveryOnly = value),
+                          ),
+                        ],
                       ),
-                      label: Text(context.tr('يوصّل فقط', 'Delivers')),
-                      selected: _deliveryOnly,
-                      onSelected: (value) =>
-                          setState(() => _deliveryOnly = value),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 16),
                 if (shown.isEmpty)
                   EmptyState(
                     icon: Icons.local_pharmacy_outlined,
@@ -122,75 +143,102 @@ class _PharmacyTile extends StatelessWidget {
   final PharmacyProfile pharmacy;
 
   @override
-  Widget build(BuildContext context) => Card(
-    color: Colors.white,
-    elevation: 0,
-    margin: const EdgeInsets.only(bottom: 12),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(18),
-      side: const BorderSide(color: Color(0xFFE9F0EC)),
-    ),
-    child: ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+  Widget build(BuildContext context) => SectionCard(
+    padding: EdgeInsets.zero,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(ShifaRadii.card),
       onTap: () => Navigator.of(context)
           .pushNamed(AppRoutes.patientPharmacyDetail, arguments: pharmacy.id),
-      leading: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          color: const Color(0xFFEAF6F0),
-          borderRadius: BorderRadius.circular(15),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          ShifaSpacing.md,
+          ShifaSpacing.md,
+          ShifaSpacing.md,
+          ShifaSpacing.md,
         ),
-        child: const Icon(Icons.local_pharmacy_outlined, color: shifaGreen),
-      ),
-      title: Text(
-        pharmacy.name,
-        style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
-      ),
-      subtitle: Padding(
-        padding: const EdgeInsets.only(top: 5),
-        child: Wrap(
-          spacing: 10,
-          runSpacing: 4,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              context.tr('المنطقة: ${pharmacy.area}', 'Area: ${pharmacy.area}'),
-              style: const TextStyle(color: shifaMuted),
+            Container(
+              width: ShifaSizes.touchTarget,
+              height: ShifaSizes.touchTarget,
+              decoration: BoxDecoration(
+                color: ShifaColors.primaryContainer,
+                borderRadius: BorderRadius.circular(ShifaRadii.control),
+              ),
+              child: const Icon(
+                Icons.local_pharmacy_outlined,
+                color: ShifaColors.primaryDark,
+              ),
             ),
-            if (pharmacy.openNow != null)
-              StatusChip(
-                label: pharmacy.openNow!
-                    ? context.tr('مفتوحة الآن', 'Open now')
-                    : context.tr('مغلقة الآن', 'Closed now'),
-                color: pharmacy.openNow!
-                    ? const Color(0xFF116B4A)
-                    : const Color(0xFFB3463A),
-              ),
-            if (pharmacy.deliveryAvailable)
-              StatusChip(
-                label: context.tr('توصيل', 'Delivery'),
-                color: const Color(0xFF2F6F9B),
-              ),
-            if (pharmacy.ratingCount > 0)
-              Row(
-                mainAxisSize: MainAxisSize.min,
+            const SizedBox(width: ShifaSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
-                    Icons.star_rounded,
-                    size: 16,
-                    color: Color(0xFFE0A526),
-                  ),
                   Text(
-                    ' ${pharmacy.averageRating?.toStringAsFixed(1)} (${pharmacy.ratingCount})',
-                    style: const TextStyle(color: shifaMuted, fontSize: 12.5),
+                    pharmacy.name,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: ShifaColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: ShifaSpacing.xxs),
+                  Text(
+                    context.tr(
+                      'المنطقة: ${pharmacy.area}',
+                      'Area: ${pharmacy.area}',
+                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: ShifaColors.textSecondary),
+                  ),
+                  const SizedBox(height: ShifaSpacing.sm),
+                  Wrap(
+                    spacing: ShifaSpacing.xs,
+                    runSpacing: ShifaSpacing.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (pharmacy.openNow != null)
+                        StatusChip(
+                          label: pharmacy.openNow!
+                              ? context.tr('مفتوحة الآن', 'Open now')
+                              : context.tr('مغلقة الآن', 'Closed now'),
+                          color: pharmacy.openNow!
+                              ? ShifaColors.success
+                              : ShifaColors.error,
+                        ),
+                      if (pharmacy.deliveryAvailable)
+                        StatusChip(
+                          label: context.tr('توصيل متاح', 'Delivery available'),
+                          color: ShifaColors.info,
+                        ),
+                      if (pharmacy.ratingCount > 0)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.star_rounded,
+                              size: 18,
+                              color: ShifaColors.rating,
+                            ),
+                            const SizedBox(width: ShifaSpacing.xxs),
+                            Text(
+                              '${pharmacy.averageRating?.toStringAsFixed(1)} (${pharmacy.ratingCount})',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: ShifaColors.textSecondary),
+                            ),
+                          ],
+                        ),
+                    ],
                   ),
                 ],
               ),
+            ),
+            const SizedBox(width: ShifaSpacing.xs),
+            Icon(Icons.chevron_right_rounded, color: ShifaColors.primary),
           ],
         ),
       ),
-      trailing: const Icon(Icons.chevron_right_rounded, color: shifaGreen),
     ),
   );
 }

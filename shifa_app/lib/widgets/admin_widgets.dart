@@ -1,10 +1,13 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 
 import '../app/app_routes.dart';
 import '../l10n/app_locale.dart';
 import '../models/admin_models.dart';
 import '../models/donation_record.dart';
 import '../models/json_helpers.dart';
+import '../models/order.dart';
 import '../services/admin_api.dart';
 import '../services/patient_api.dart';
 import '../theme_tokens.dart';
@@ -19,8 +22,8 @@ class AdminTab {
   final Widget body;
 }
 
-/// The frame of a dashboard: title, language switch, a way back to the account page and tabs.
-/// Only users with one of [roles] see the tabs; everybody else is asked to sign in.
+/// Responsive frame for pharmacy and platform administration dashboards.
+/// Only users with one of [roles] see the tab content.
 class AdminScaffold extends StatelessWidget {
   const AdminScaffold({
     super.key,
@@ -33,50 +36,296 @@ class AdminScaffold extends StatelessWidget {
   final Set<String> roles;
   final List<AdminTab> tabs;
 
-  @override
-  Widget build(BuildContext context) => DefaultTabController(
-    length: tabs.length,
-    child: Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
-        actions: [
-          const LanguageToggle(compact: true),
-          IconButton(
-            tooltip: context.tr('حسابي', 'My account'),
-            onPressed: () =>
-                Navigator.of(context).pushNamed(AppRoutes.patientAccount),
-            icon: const Icon(Icons.person_outline_rounded),
+  Widget _dashboardContent(BuildContext context) => AuthGate(
+    roles: roles,
+    builder: (context) => TabBarView(
+      children: [
+        for (final tab in tabs)
+          Align(
+            alignment: Alignment.topCenter,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(ShifaSpacing.xl),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1050),
+                child: tab.body,
+              ),
+            ),
           ),
-        ],
-        bottom: TabBar(
-          isScrollable: true,
-          tabAlignment: TabAlignment.start,
-          tabs: [
-            for (final tab in tabs)
-              Tab(icon: Icon(tab.icon, size: 20), text: tab.label),
-          ],
-        ),
-      ),
-      body: AuthGate(
-        roles: roles,
-        builder: (context) => TabBarView(
+      ],
+    ),
+  );
+
+  void _selectTab(TabController controller, int index) {
+    if (index >= 0 && index < tabs.length && index != controller.index) {
+      controller.animateTo(index);
+    }
+  }
+
+  void _showMoreTabs(
+    BuildContext context,
+    TabController controller,
+    int primaryCount,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            for (final tab in tabs)
-              Align(
-                alignment: Alignment.topCenter,
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(20),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1050),
-                    child: tab.body,
-                  ),
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                ShifaSpacing.xl,
+                ShifaSpacing.xs,
+                ShifaSpacing.xl,
+                ShifaSpacing.xs,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  context.tr('المزيد', 'More'),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(color: ShifaColors.textPrimary),
                 ),
+              ),
+            ),
+            for (var index = primaryCount; index < tabs.length; index++)
+              ListTile(
+                leading: Icon(tabs[index].icon),
+                title: Text(tabs[index].label),
+                selected: controller.index == index,
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _selectTab(controller, index);
+                },
               ),
           ],
         ),
       ),
+    );
+  }
+
+  List<Widget> _appBarActions(BuildContext context) => [
+    const LanguageToggle(compact: true),
+    IconButton(
+      tooltip: context.tr('حسابي', 'My account'),
+      onPressed: () =>
+          Navigator.of(context).pushNamed(AppRoutes.patientAccount),
+      icon: const Icon(Icons.person_outline_rounded),
+    ),
+  ];
+
+  Widget _desktopSidebar(BuildContext context, TabController controller) =>
+      SizedBox(
+        width: 248,
+        child: ColoredBox(
+          color: ShifaColors.surface,
+          child: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    ShifaSpacing.xl,
+                    ShifaSpacing.xl,
+                    ShifaSpacing.md,
+                    ShifaSpacing.xl,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: ShifaColors.primary,
+                          borderRadius: BorderRadius.circular(
+                            ShifaRadii.control,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.health_and_safety_rounded,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: ShifaSpacing.xs),
+                      Expanded(
+                        child: Text(
+                          'SHIFA',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                color: ShifaColors.primaryDark,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 1.2,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, color: ShifaColors.border),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: ShifaSpacing.xs,
+                      vertical: ShifaSpacing.md,
+                    ),
+                    children: [
+                      for (var index = 0; index < tabs.length; index++)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: ShifaSpacing.xxs,
+                          ),
+                          child: ListTile(
+                            leading: Icon(tabs[index].icon),
+                            title: Text(tabs[index].label),
+                            selected: controller.index == index,
+                            selectedColor: ShifaColors.primaryDark,
+                            selectedTileColor: ShifaColors.primaryContainer,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(
+                                ShifaRadii.control,
+                              ),
+                            ),
+                            onTap: () => _selectTab(controller, index),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  Widget _tabletRail(BuildContext context, TabController controller) =>
+      ColoredBox(
+        color: ShifaColors.surface,
+        child: SafeArea(
+          child: NavigationRail(
+            extended: true,
+            minExtendedWidth: 216,
+            scrollable: true,
+            selectedIndex: controller.index,
+            selectedIconTheme: const IconThemeData(
+              color: ShifaColors.primaryDark,
+            ),
+            unselectedIconTheme: const IconThemeData(
+              color: ShifaColors.textSecondary,
+            ),
+            onDestinationSelected: (index) => _selectTab(controller, index),
+            leading: Padding(
+              padding: const EdgeInsetsDirectional.only(
+                top: ShifaSpacing.md,
+                bottom: ShifaSpacing.md,
+              ),
+              child: Text(
+                'SHIFA',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: ShifaColors.primaryDark,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            destinations: [
+              for (final tab in tabs)
+                NavigationRailDestination(
+                  icon: Icon(tab.icon),
+                  label: Text(tab.label),
+                ),
+            ],
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+    length: tabs.length,
+    child: Builder(
+      builder: (context) {
+        final controller = DefaultTabController.of(context);
+        return AnimatedBuilder(
+          animation: controller,
+          builder: (context, _) => LayoutBuilder(
+            builder: (context, constraints) {
+              final mobile = constraints.maxWidth < ShifaBreakpoints.navigation;
+              final tablet = constraints.maxWidth < ShifaBreakpoints.wide;
+              if (mobile) {
+                final primaryCount = tabs.length < 3 ? tabs.length : 3;
+                final hasMore = tabs.length > primaryCount;
+                final selectedIndex = controller.index < primaryCount
+                    ? controller.index
+                    : primaryCount;
+                return Scaffold(
+                  appBar: AppBar(
+                    title: Text(title),
+                    backgroundColor: ShifaColors.surface,
+                    surfaceTintColor: ShifaColors.surface,
+                    actions: _appBarActions(context),
+                  ),
+                  body: _dashboardContent(context),
+                  bottomNavigationBar: NavigationBar(
+                    selectedIndex: selectedIndex,
+                    onDestinationSelected: (index) {
+                      if (hasMore && index == primaryCount) {
+                        _showMoreTabs(context, controller, primaryCount);
+                      } else {
+                        _selectTab(controller, index);
+                      }
+                    },
+                    destinations: [
+                      for (var index = 0; index < primaryCount; index++)
+                        NavigationDestination(
+                          icon: Icon(tabs[index].icon),
+                          label: tabs[index].label,
+                        ),
+                      if (hasMore)
+                        NavigationDestination(
+                          icon: const Icon(Icons.more_horiz_rounded),
+                          label: context.tr('المزيد', 'More'),
+                        ),
+                    ],
+                  ),
+                );
+              }
+
+              return Scaffold(
+                backgroundColor: ShifaColors.background,
+                body: Row(
+                  children: [
+                    if (tablet) ...[
+                      _tabletRail(context, controller),
+                      const VerticalDivider(
+                        width: 1,
+                        color: ShifaColors.border,
+                      ),
+                    ] else ...[
+                      _desktopSidebar(context, controller),
+                      const VerticalDivider(
+                        width: 1,
+                        color: ShifaColors.border,
+                      ),
+                    ],
+                    Expanded(
+                      child: Column(
+                        children: [
+                          AppBar(
+                            title: Text(title),
+                            backgroundColor: ShifaColors.surface,
+                            surfaceTintColor: ShifaColors.surface,
+                            actions: _appBarActions(context),
+                          ),
+                          Expanded(child: _dashboardContent(context)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        );
+      },
     ),
   );
 }
@@ -246,15 +495,6 @@ class _TextPromptDialogState extends State<_TextPromptDialog> {
 // Reports (pharmacy and platform)
 // ---------------------------------------------------------------------------------------------
 
-class _ReportData {
-  const _ReportData(this.summary, this.sales, this.medicines, this.pharmacies);
-
-  final ReportSummary summary;
-  final List<SalesDay> sales;
-  final List<TopMedicine> medicines;
-  final List<TopPharmacy> pharmacies;
-}
-
 /// Sales numbers for a date range: key figures, a daily chart and the best sellers.
 /// The platform version adds users, pharmacies and donations.
 class ReportsView extends StatefulWidget {
@@ -268,42 +508,74 @@ class ReportsView extends StatefulWidget {
 
 class _ReportsViewState extends State<ReportsView> {
   int _days = 30;
+  bool _exporting = false;
 
-  Future<_ReportData> _load() async {
-    final range = lastDays(_days);
-    if (widget.platform) {
-      final results = await Future.wait<Object>([
-        PlatformAdminApi.summary(range),
-        PlatformAdminApi.salesByDay(range),
-        PlatformAdminApi.topMedicines(range),
-        PlatformAdminApi.topPharmacies(range),
-      ]);
-      return _ReportData(
-        results[0] as ReportSummary,
-        results[1] as List<SalesDay>,
-        results[2] as List<TopMedicine>,
-        results[3] as List<TopPharmacy>,
+  ReportRange get _range => lastDays(_days);
+
+  Future<void> _exportCsv() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    final range = _range;
+    try {
+      final bytes = await PharmacyAdminApi.topMedicinesCsv(range);
+      final output = await FilePicker.saveFile(
+        dialogTitle: context.tr(
+          'تصدير أفضل الأدوية مبيعًا',
+          'Export best-selling medicines',
+        ),
+        fileName:
+            'shifa-best-selling-medicines-${range.from}-to-${range.to}.csv',
+        type: FileType.custom,
+        allowedExtensions: const ['csv'],
+        bytes: bytes,
       );
+      if (!mounted) return;
+      if (kIsWeb || output != null) {
+        showMessage(
+          context,
+          context.tr('تم تجهيز ملف CSV.', 'The CSV file is ready.'),
+        );
+      }
+    } catch (error) {
+      if (mounted) showError(context, error);
+    } finally {
+      if (mounted) setState(() => _exporting = false);
     }
-    final results = await Future.wait<Object>([
-      PharmacyAdminApi.summary(range),
-      PharmacyAdminApi.salesByDay(range),
-      PharmacyAdminApi.topMedicines(range),
-    ]);
-    return _ReportData(
-      results[0] as ReportSummary,
-      results[1] as List<SalesDay>,
-      results[2] as List<TopMedicine>,
-      const [],
-    );
   }
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      PageHeading(
+        title: widget.platform
+            ? context.tr('تقارير المنصة', 'Platform reports')
+            : context.tr('تقارير الصيدلية', 'Pharmacy reports'),
+        subtitle: widget.platform
+            ? context.tr(
+                'ملخص النشاط والإيرادات خلال الفترة المحددة.',
+                'Platform activity and revenue for the selected period.',
+              )
+            : context.tr(
+                'تابع أداء صيدليتك ومبيعات الأدوية خلال الفترة المحددة.',
+                'Review your pharmacy performance and medicine sales for the selected period.',
+              ),
+        trailing: widget.platform
+            ? null
+            : OutlinedButton.icon(
+                onPressed: _exporting ? null : _exportCsv,
+                icon: _exporting
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.download_outlined),
+                label: Text(context.tr('تصدير CSV', 'Export CSV')),
+              ),
+      ),
       Wrap(
-        spacing: 8,
+        spacing: ShifaSpacing.xs,
+        runSpacing: ShifaSpacing.xs,
         children: [
           for (final days in const [7, 30, 90])
             ChoiceChip(
@@ -313,37 +585,77 @@ class _ReportsViewState extends State<ReportsView> {
             ),
         ],
       ),
-      const SizedBox(height: 14),
-      AsyncSection<_ReportData>(
-        key: ValueKey('report$_days${widget.platform}'),
-        load: _load,
-        builder: (context, data, _) =>
-            _ReportBody(data: data, platform: widget.platform),
+      const SizedBox(height: ShifaSpacing.md),
+      AsyncSection<ReportSummary>(
+        key: ValueKey('report-summary-$_days-${widget.platform}'),
+        load: () => widget.platform
+            ? PlatformAdminApi.summary(_range)
+            : PharmacyAdminApi.summary(_range),
+        builder: (context, summary, _) =>
+            _ReportSummaryBody(summary: summary, platform: widget.platform),
       ),
+      AsyncSection<List<SalesDay>>(
+        key: ValueKey('report-sales-$_days-${widget.platform}'),
+        load: () => widget.platform
+            ? PlatformAdminApi.salesByDay(_range)
+            : PharmacyAdminApi.salesByDay(_range),
+        builder: (context, days, _) => SectionCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                context.tr('الإيراد اليومي', 'Daily revenue'),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: ShifaColors.textPrimary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: ShifaSpacing.sm),
+              SalesChart(days: days),
+            ],
+          ),
+        ),
+      ),
+      AsyncSection<List<TopMedicine>>(
+        key: ValueKey('report-medicines-$_days-${widget.platform}'),
+        load: () => widget.platform
+            ? PlatformAdminApi.topMedicines(_range)
+            : PharmacyAdminApi.topMedicines(_range),
+        builder: (context, medicines, _) =>
+            _TopMedicinesReport(medicines: medicines),
+      ),
+      if (widget.platform)
+        AsyncSection<List<TopPharmacy>>(
+          key: ValueKey('report-pharmacies-$_days'),
+          load: () => PlatformAdminApi.topPharmacies(_range),
+          builder: (context, pharmacies, _) =>
+              _TopPharmaciesReport(pharmacies: pharmacies),
+        ),
     ],
   );
 }
 
-class _ReportBody extends StatelessWidget {
-  const _ReportBody({required this.data, required this.platform});
+class _ReportSummaryBody extends StatelessWidget {
+  const _ReportSummaryBody({required this.summary, required this.platform});
 
-  final _ReportData data;
+  final ReportSummary summary;
   final bool platform;
 
   @override
   Widget build(BuildContext context) {
-    final s = data.summary;
+    final s = summary;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
           context.tr('من ${s.from} إلى ${s.to}', 'From ${s.from} to ${s.to}'),
-          style: const TextStyle(color: shifaMuted, fontSize: 12.5),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: ShifaColors.textSecondary),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: ShifaSpacing.sm),
         Wrap(
-          spacing: 12,
-          runSpacing: 12,
+          spacing: ShifaSpacing.sm,
+          runSpacing: ShifaSpacing.sm,
           children: [
             KpiCard(
               label: context.tr(
@@ -372,7 +684,7 @@ class _ReportBody extends StatelessWidget {
               label: context.tr('نسبة الإلغاء والرفض', 'Cancelled or rejected'),
               value: '${(s.cancellationRate * 100).toStringAsFixed(1)}%',
               icon: Icons.cancel_outlined,
-              color: const Color(0xFFB3463A),
+              color: ShifaColors.error,
             ),
             KpiCard(
               label: context.tr('التقييم', 'Rating'),
@@ -383,19 +695,19 @@ class _ReportBody extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: ShifaSpacing.md),
         SectionCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 context.tr('تفصيل الإيراد', 'Revenue breakdown'),
-                style: const TextStyle(
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: shifaInk,
+                  color: ShifaColors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: ShifaSpacing.sm),
               _Line(context.tr('الأدوية', 'Medicines'), shekel(s.itemsRevenue)),
               _Line(
                 context.tr('رسوم التوصيل', 'Delivery fees'),
@@ -425,23 +737,22 @@ class _ReportBody extends StatelessWidget {
             children: [
               Text(
                 context.tr('الطلبات حسب الحالة', 'Orders by status'),
-                style: const TextStyle(
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: shifaInk,
+                  color: ShifaColors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: ShifaSpacing.sm),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
                   for (final entry in s.byStatus.entries)
                     if (entry.value > 0)
-                      Chip(
-                        label: Text(
-                          '${_statusName(context, entry.key)}: ${entry.value}',
-                        ),
-                        visualDensity: VisualDensity.compact,
+                      StatusChip(
+                        label:
+                            '${_statusName(context, entry.key)}: ${entry.value}',
+                        color: orderStatusColor(entry.key),
                       ),
                   if (s.totalOrders == 0)
                     Text(
@@ -449,129 +760,149 @@ class _ReportBody extends StatelessWidget {
                         'لا توجد طلبات في هذه الفترة.',
                         'No orders in this period.',
                       ),
-                      style: const TextStyle(color: shifaMuted),
+                      style: const TextStyle(color: ShifaColors.textSecondary),
                     ),
                 ],
               ),
             ],
           ),
         ),
-        SectionCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.tr('الإيراد اليومي', 'Daily revenue'),
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: shifaInk,
-                ),
-              ),
-              const SizedBox(height: 12),
-              SalesChart(days: data.sales),
-            ],
-          ),
-        ),
         if (platform && s.platform != null)
           _PlatformBlock(platform: s.platform!),
-        SectionCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                context.tr('الأدوية الأكثر مبيعًا', 'Best-selling medicines'),
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: shifaInk,
-                ),
-              ),
-              const SizedBox(height: 8),
-              if (data.medicines.isEmpty)
-                EmptyState(
-                  icon: Icons.medication_outlined,
-                  title: context.tr(
-                    'لا توجد مبيعات مكتملة في هذه الفترة.',
-                    'No completed medicine sales in this period.',
-                  ),
-                  inCard: true,
-                ),
-              for (final m in data.medicines)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 5),
-                  child: Row(
-                    children: [
-                      Expanded(child: Text('${m.name} · ${m.strength}')),
-                      Text(
-                        context.tr(
-                          '${m.units} وحدة · ${shekel(m.revenue)}',
-                          '${m.units} units · ${shekel(m.revenue)}',
-                        ),
-                        style: const TextStyle(
-                          color: shifaDeepGreen,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
+      ],
+    );
+  }
+}
+
+class _TopMedicinesReport extends StatelessWidget {
+  const _TopMedicinesReport({required this.medicines});
+
+  final List<TopMedicine> medicines;
+
+  @override
+  Widget build(BuildContext context) => SectionCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.tr('الأدوية الأكثر مبيعًا', 'Best-selling medicines'),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: ShifaColors.textPrimary,
+            fontWeight: FontWeight.w800,
           ),
         ),
-        if (platform)
-          SectionCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  context.tr('ترتيب الصيدليات', 'Pharmacy ranking'),
+        const SizedBox(height: ShifaSpacing.sm),
+        if (medicines.isEmpty)
+          EmptyState(
+            icon: Icons.medication_outlined,
+            title: context.tr(
+              'لا توجد مبيعات مكتملة في هذه الفترة.',
+              'No completed medicine sales in this period.',
+            ),
+            inCard: true,
+          ),
+        for (final medicine in medicines)
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              vertical: ShifaSpacing.xs,
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final name = Text('${medicine.name} · ${medicine.strength}');
+                final value = Text(
+                  context.tr(
+                    '${medicine.units} وحدة · ${shekel(medicine.revenue)}',
+                    '${medicine.units} units · ${shekel(medicine.revenue)}',
+                  ),
                   style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: shifaInk,
+                    color: ShifaColors.primaryDark,
+                    fontWeight: FontWeight.w700,
+                  ),
+                );
+                if (constraints.maxWidth < 440) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [name, const SizedBox(height: 2), value],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: name),
+                    const SizedBox(width: 8),
+                    value,
+                  ],
+                );
+              },
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class _TopPharmaciesReport extends StatelessWidget {
+  const _TopPharmaciesReport({required this.pharmacies});
+
+  final List<TopPharmacy> pharmacies;
+
+  @override
+  Widget build(BuildContext context) => SectionCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.tr('ترتيب الصيدليات', 'Pharmacy ranking'),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: ShifaColors.textPrimary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: ShifaSpacing.sm),
+        if (pharmacies.isEmpty)
+          EmptyState(
+            icon: Icons.local_pharmacy_outlined,
+            title: context.tr(
+              'لا توجد بيانات صيدليات لهذه الفترة.',
+              'No pharmacy data for this period.',
+            ),
+            inCard: true,
+          ),
+        for (final pharmacy in pharmacies)
+          Padding(
+            padding: const EdgeInsetsDirectional.symmetric(
+              vertical: ShifaSpacing.xs,
+            ),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: ShifaSpacing.sm,
+              runSpacing: ShifaSpacing.xs,
+              children: [
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 360),
+                  child: Text('${pharmacy.name} (${pharmacy.area})'),
+                ),
+                if (pharmacy.averageRating != null)
+                  Text(
+                    '★ ${pharmacy.averageRating!.toStringAsFixed(1)}',
+                    style: const TextStyle(color: ShifaColors.rating),
+                  ),
+                Text(
+                  context.tr(
+                    '${pharmacy.completedOrders} طلب · ${shekel(pharmacy.revenue)}',
+                    '${pharmacy.completedOrders} orders · ${shekel(pharmacy.revenue)}',
+                  ),
+                  style: const TextStyle(
+                    color: ShifaColors.primaryDark,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 8),
-                if (data.pharmacies.isEmpty)
-                  EmptyState(
-                    icon: Icons.local_pharmacy_outlined,
-                    title: context.tr(
-                      'لا توجد بيانات صيدليات لهذه الفترة.',
-                      'No pharmacy data for this period.',
-                    ),
-                    inCard: true,
-                  ),
-                for (final p in data.pharmacies)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 5),
-                    child: Row(
-                      children: [
-                        Expanded(child: Text('${p.name} (${p.area})')),
-                        if (p.averageRating != null)
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 10),
-                            child: Text(
-                              '★ ${p.averageRating!.toStringAsFixed(1)}',
-                              style: const TextStyle(color: Color(0xFFB98614)),
-                            ),
-                          ),
-                        Text(
-                          context.tr(
-                            '${p.completedOrders} طلب · ${shekel(p.revenue)}',
-                            '${p.completedOrders} orders · ${shekel(p.revenue)}',
-                          ),
-                          style: const TextStyle(
-                            color: shifaDeepGreen,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
               ],
             ),
           ),
       ],
-    );
-  }
+    ),
+  );
 }
 
 String _statusName(BuildContext context, String status) => switch (status) {
@@ -598,17 +929,35 @@ class _Line extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(label, style: const TextStyle(color: shifaMuted)),
-        ),
-        Text(
+    padding: const EdgeInsetsDirectional.symmetric(vertical: ShifaSpacing.xxs),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final labelWidget = Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: ShifaColors.textSecondary),
+        );
+        final valueWidget = Text(
           value,
-          style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
-        ),
-      ],
+          textAlign: TextAlign.end,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: ShifaColors.textPrimary,
+            fontWeight: FontWeight.w700,
+          ),
+        );
+        if (constraints.maxWidth < 380) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [labelWidget, valueWidget],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: labelWidget),
+            valueWidget,
+          ],
+        );
+      },
     ),
   );
 }
@@ -625,9 +974,12 @@ class _PlatformBlock extends StatelessWidget {
       children: [
         Text(
           context.tr('المنصة', 'The platform'),
-          style: const TextStyle(fontWeight: FontWeight.w800, color: shifaInk),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+            color: ShifaColors.textPrimary,
+          ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: ShifaSpacing.sm),
         _Line(
           context.tr('المستخدمون (جدد في الفترة)', 'Users (new in the period)'),
           '${platform.usersTotal} (${platform.usersNew})',
@@ -674,13 +1026,17 @@ class SalesChart extends StatelessWidget {
     );
     if (days.isEmpty || peak == 0) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 18),
+        padding: const EdgeInsetsDirectional.symmetric(
+          vertical: ShifaSpacing.lg,
+        ),
         child: Text(
           context.tr(
             'لا يوجد إيراد في هذه الفترة.',
             'No revenue in this period.',
           ),
-          style: const TextStyle(color: shifaMuted),
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            color: ShifaColors.textSecondary,
+          ),
         ),
       );
     }
@@ -689,9 +1045,11 @@ class SalesChart extends StatelessWidget {
       children: [
         Text(
           context.tr('أعلى يوم: ${shekel(peak)}', 'Best day: ${shekel(peak)}'),
-          style: const TextStyle(color: shifaMuted, fontSize: 12),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: ShifaColors.textSecondary,
+          ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: ShifaSpacing.sm),
         SizedBox(
           height: 120,
           child: Row(
@@ -711,9 +1069,11 @@ class SalesChart extends StatelessWidget {
                         child: Container(
                           decoration: BoxDecoration(
                             color: day.revenue == 0
-                                ? const Color(0xFFE2ECE7)
-                                : shifaGreen,
-                            borderRadius: BorderRadius.circular(2),
+                                ? ShifaColors.borderSubtle
+                                : ShifaColors.primary,
+                            borderRadius: BorderRadius.circular(
+                              ShifaRadii.small,
+                            ),
                           ),
                         ),
                       ),
@@ -723,17 +1083,21 @@ class SalesChart extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: ShifaSpacing.xs),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
               days.first.date,
-              style: const TextStyle(color: shifaMuted, fontSize: 11),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: ShifaColors.textSecondary,
+              ),
             ),
             Text(
               days.last.date,
-              style: const TextStyle(color: shifaMuted, fontSize: 11),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: ShifaColors.textSecondary,
+              ),
             ),
           ],
         ),
@@ -757,29 +1121,54 @@ class DonationReviewView extends StatefulWidget {
 class _DonationReviewViewState extends State<DonationReviewView> {
   String? _status = 'pending_review';
   int _version = 0;
+  final Set<int> _busyIds = {};
+
+  Color _statusColor(String status) => switch (status) {
+    'preliminarily_accepted' => ShifaColors.success,
+    'under_review' => ShifaColors.info,
+    'rejected' => ShifaColors.error,
+    _ => ShifaColors.warning,
+  };
 
   void _reload() => setState(() => _version++);
 
   Future<void> _move(DonationRecord donation, String status) async {
+    if (_busyIds.contains(donation.id)) return;
+    setState(() => _busyIds.add(donation.id));
     String? note;
-    if (status == 'rejected') {
-      note = await askForText(
-        context,
-        title: context.tr('سبب الرفض', 'Reason for rejecting'),
-        label: context.tr(
-          'اكتب السبب ليراه المتبرع',
-          'Write the reason the donor will see',
-        ),
-        required: true,
-        confirmLabel: context.tr('رفض التبرع', 'Reject donation'),
-      );
-      if (note == null || !mounted) return;
-    }
     try {
+      if (status == 'rejected') {
+        note = await askForText(
+          context,
+          title: context.tr('سبب الرفض', 'Reason for rejecting'),
+          label: context.tr(
+            'اكتب السبب ليراه المتبرع',
+            'Write the reason the donor will see',
+          ),
+          required: true,
+          confirmLabel: context.tr('رفض التبرع', 'Reject donation'),
+        );
+        if (note == null || !mounted) return;
+      }
       await DonationReviewApi.review(donation.id, status, note: note);
-      if (mounted) _reload();
+      if (!mounted) return;
+      showMessage(context, switch (status) {
+        'under_review' => context.tr(
+          'بدأت مراجعة التبرع.',
+          'Donation review started.',
+        ),
+        'preliminarily_accepted' => context.tr(
+          'تم قبول التبرع مبدئيًا.',
+          'Donation preliminarily accepted.',
+        ),
+        'rejected' => context.tr('تم رفض التبرع.', 'Donation rejected.'),
+        _ => context.tr('تم تحديث التبرع.', 'Donation updated.'),
+      });
+      _reload();
     } catch (error) {
       if (mounted) showError(context, error);
+    } finally {
+      if (mounted) setState(() => _busyIds.remove(donation.id));
     }
   }
 
@@ -822,9 +1211,16 @@ class _DonationReviewViewState extends State<DonationReviewView> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
+      PageHeading(
+        title: context.tr('مراجعة التبرعات', 'Donation review'),
+        subtitle: context.tr(
+          'راجع التبرعات المشتركة واتخذ الإجراء المناسب لكل حالة.',
+          'Review the shared donation queue and take the next allowed action.',
+        ),
+      ),
       Wrap(
-        spacing: 8,
-        runSpacing: 8,
+        spacing: ShifaSpacing.xs,
+        runSpacing: ShifaSpacing.xs,
         children: [
           for (final status in const [
             null,
@@ -847,7 +1243,7 @@ class _DonationReviewViewState extends State<DonationReviewView> {
             ),
         ],
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: ShifaSpacing.md),
       AsyncSection<List<DonationRecord>>(
         key: ValueKey('donations$_version'),
         load: () => DonationReviewApi.queue(status: _status),
@@ -883,37 +1279,44 @@ class _DonationReviewViewState extends State<DonationReviewView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: ShifaSpacing.sm,
+                        runSpacing: ShifaSpacing.xs,
                         children: [
-                          Expanded(
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 420),
                             child: Text(
                               d.medicineName,
-                              style: const TextStyle(
-                                color: shifaInk,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 16,
-                              ),
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(
+                                    color: ShifaColors.textPrimary,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                             ),
                           ),
                           StatusChip(
                             label: donationStatusLabel(context, d.status),
-                            color: donationStatusColor(d.status),
+                            color: _statusColor(d.status),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: ShifaSpacing.xs),
                       Text(
                         '${d.strength} · ${d.form} · ${context.tr('الكمية', 'Quantity')}: ${d.quantity}',
-                        style: const TextStyle(color: shifaMuted, height: 1.5),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: ShifaColors.textSecondary,
+                          height: 1.5,
+                        ),
                       ),
                       Text(
                         context.tr(
                           'انتهاء الصلاحية: ${d.expiryDate} · المنطقة: ${d.approximateArea} · المتبرع: ${d.donorName ?? ''}',
                           'Expires: ${d.expiryDate} · Area: ${d.approximateArea} · Donor: ${d.donorName ?? ''}',
                         ),
-                        style: const TextStyle(
-                          color: shifaMuted,
-                          fontSize: 12.5,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: ShifaColors.textSecondary,
                           height: 1.5,
                         ),
                       ),
@@ -923,10 +1326,8 @@ class _DonationReviewViewState extends State<DonationReviewView> {
                             'التخزين: ${d.storageConditions}',
                             'Storage: ${d.storageConditions}',
                           ),
-                          style: const TextStyle(
-                            color: shifaMuted,
-                            fontSize: 12.5,
-                          ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: ShifaColors.textSecondary),
                         ),
                       if (d.notes != null)
                         Text(
@@ -934,10 +1335,8 @@ class _DonationReviewViewState extends State<DonationReviewView> {
                             'ملاحظات: ${d.notes}',
                             'Notes: ${d.notes}',
                           ),
-                          style: const TextStyle(
-                            color: shifaMuted,
-                            fontSize: 12.5,
-                          ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: ShifaColors.textSecondary),
                         ),
                       if (d.reviewNote != null)
                         Text(
@@ -945,15 +1344,34 @@ class _DonationReviewViewState extends State<DonationReviewView> {
                             'ملاحظة المراجعة: ${d.reviewNote}',
                             'Review note: ${d.reviewNote}',
                           ),
-                          style: TextStyle(
-                            color: donationStatusColor(d.status),
-                            fontSize: 12.5,
-                          ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: _statusColor(d.status),
+                                fontWeight: FontWeight.w600,
+                              ),
                         ),
-                      const SizedBox(height: 6),
+                      if (_busyIds.contains(d.id)) ...[
+                        const SizedBox(height: ShifaSpacing.xs),
+                        Row(
+                          children: [
+                            const SizedBox.square(
+                              dimension: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            const SizedBox(width: ShifaSpacing.xs),
+                            Text(
+                              context.tr(
+                                'جارٍ حفظ المراجعة…',
+                                'Saving review…',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: ShifaSpacing.sm),
                       Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
+                        spacing: ShifaSpacing.sm,
+                        runSpacing: ShifaSpacing.xs,
                         children: [
                           if (d.hasPhoto)
                             OutlinedButton.icon(
@@ -965,7 +1383,9 @@ class _DonationReviewViewState extends State<DonationReviewView> {
                             ),
                           if (d.status == 'pending_review')
                             FilledButton.tonalIcon(
-                              onPressed: () => _move(d, 'under_review'),
+                              onPressed: _busyIds.contains(d.id)
+                                  ? null
+                                  : () => _move(d, 'under_review'),
                               icon: const Icon(
                                 Icons.manage_search_rounded,
                                 size: 18,
@@ -976,8 +1396,9 @@ class _DonationReviewViewState extends State<DonationReviewView> {
                             ),
                           if (d.status == 'under_review')
                             FilledButton.icon(
-                              onPressed: () =>
-                                  _move(d, 'preliminarily_accepted'),
+                              onPressed: _busyIds.contains(d.id)
+                                  ? null
+                                  : () => _move(d, 'preliminarily_accepted'),
                               icon: const Icon(Icons.check_rounded, size: 18),
                               label: Text(
                                 context.tr(
@@ -989,11 +1410,13 @@ class _DonationReviewViewState extends State<DonationReviewView> {
                           if (d.status == 'pending_review' ||
                               d.status == 'under_review')
                             OutlinedButton.icon(
-                              onPressed: () => _move(d, 'rejected'),
+                              onPressed: _busyIds.contains(d.id)
+                                  ? null
+                                  : () => _move(d, 'rejected'),
                               icon: const Icon(Icons.close_rounded, size: 18),
                               label: Text(context.tr('رفض', 'Reject')),
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFFB3463A),
+                                foregroundColor: ShifaColors.error,
                               ),
                             ),
                         ],

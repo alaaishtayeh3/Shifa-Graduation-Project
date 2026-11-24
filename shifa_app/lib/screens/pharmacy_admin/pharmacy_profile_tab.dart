@@ -44,12 +44,24 @@ class _DetailsCard extends StatefulWidget {
 
 class _DetailsCardState extends State<_DetailsCard> {
   final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _name = TextEditingController(text: widget.profile.name);
-  late final TextEditingController _area = TextEditingController(text: widget.profile.area);
-  late final TextEditingController _address = TextEditingController(text: widget.profile.address ?? '');
-  late final TextEditingController _phone = TextEditingController(text: widget.profile.phone ?? '');
-  late final TextEditingController _lat = TextEditingController(text: widget.profile.latitude?.toString() ?? '');
-  late final TextEditingController _lng = TextEditingController(text: widget.profile.longitude?.toString() ?? '');
+  late final TextEditingController _name = TextEditingController(
+    text: widget.profile.name,
+  );
+  late final TextEditingController _area = TextEditingController(
+    text: widget.profile.area,
+  );
+  late final TextEditingController _address = TextEditingController(
+    text: widget.profile.address ?? '',
+  );
+  late final TextEditingController _phone = TextEditingController(
+    text: widget.profile.phone ?? '',
+  );
+  late final TextEditingController _lat = TextEditingController(
+    text: widget.profile.latitude?.toString() ?? '',
+  );
+  late final TextEditingController _lng = TextEditingController(
+    text: widget.profile.longitude?.toString() ?? '',
+  );
   late bool _delivery = widget.profile.deliveryAvailable;
   bool _saving = false;
 
@@ -77,7 +89,10 @@ class _DetailsCardState extends State<_DetailsCard> {
         'deliveryAvailable': _delivery,
       });
       if (!mounted) return;
-      showMessage(context, context.tr('تم حفظ بيانات الصيدلية.', 'Pharmacy details saved.'));
+      showMessage(
+        context,
+        context.tr('تم حفظ بيانات الصيدلية.', 'Pharmacy details saved.'),
+      );
       await widget.onSaved();
     } catch (error) {
       if (mounted) showError(context, error);
@@ -86,13 +101,17 @@ class _DetailsCardState extends State<_DetailsCard> {
     }
   }
 
-  String? _required(String? v) => v == null || v.trim().isEmpty ? context.tr('هذا الحقل مطلوب', 'This field is required') : null;
+  String? _required(String? v) => v == null || v.trim().isEmpty
+      ? context.tr('هذا الحقل مطلوب', 'This field is required')
+      : null;
 
   String? _coordinate(String? v, {required double limit}) {
     final text = v?.trim() ?? '';
     if (text.isEmpty) return null;
     final n = double.tryParse(text);
-    return n == null || n.abs() > limit ? context.tr('قيمة غير صحيحة.', 'Invalid value.') : null;
+    return n == null || n.abs() > limit
+        ? context.tr('قيمة غير صحيحة.', 'Invalid value.')
+        : null;
   }
 
   @override
@@ -102,35 +121,56 @@ class _DetailsCardState extends State<_DetailsCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(context.tr('المعلومات الأساسية', 'Basic information'), style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 12),
+          Text(
+            context.tr('المعلومات الأساسية', 'Basic information'),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: ShifaColors.textPrimary,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: ShifaSpacing.md),
           TextFormField(
             controller: _name,
-            decoration: InputDecoration(labelText: context.tr('اسم الصيدلية', 'Pharmacy name'), border: const OutlineInputBorder()),
+            decoration: InputDecoration(
+              labelText: context.tr('اسم الصيدلية', 'Pharmacy name'),
+              border: const OutlineInputBorder(),
+            ),
             validator: _required,
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _area,
-            decoration: InputDecoration(labelText: context.tr('المنطقة', 'Area'), border: const OutlineInputBorder()),
+            decoration: InputDecoration(
+              labelText: context.tr('المنطقة', 'Area'),
+              border: const OutlineInputBorder(),
+            ),
             validator: _required,
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _address,
-            decoration: InputDecoration(labelText: context.tr('العنوان', 'Address'), border: const OutlineInputBorder()),
+            decoration: InputDecoration(
+              labelText: context.tr('العنوان', 'Address'),
+              border: const OutlineInputBorder(),
+            ),
           ),
           const SizedBox(height: 12),
           TextFormField(
             controller: _phone,
             keyboardType: TextInputType.phone,
-            decoration: InputDecoration(labelText: context.tr('الهاتف', 'Phone'), border: const OutlineInputBorder()),
+            decoration: InputDecoration(
+              labelText: context.tr('الهاتف', 'Phone'),
+              border: const OutlineInputBorder(),
+            ),
             validator: (v) {
               final text = v?.trim() ?? '';
               if (text.isEmpty) return null;
               return RegExp(r'^\+?[0-9 \-]{6,20}$').hasMatch(text)
                   ? null
-                  : context.tr('أرقام فقط (6 إلى 20)، يمكن البدء بـ +', 'Digits only (6 to 20), may start with +');
+                  : context.tr(
+                      'أرقام فقط (6 إلى 20)، يمكن البدء بـ +',
+                      'Digits only (6 to 20), may start with +',
+                    );
             },
           ),
           const SizedBox(height: 12),
@@ -139,8 +179,14 @@ class _DetailsCardState extends State<_DetailsCard> {
               Expanded(
                 child: TextFormField(
                   controller: _lat,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                  decoration: InputDecoration(labelText: context.tr('خط العرض', 'Latitude'), border: const OutlineInputBorder()),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: context.tr('خط العرض', 'Latitude'),
+                    border: const OutlineInputBorder(),
+                  ),
                   validator: (v) => _coordinate(v, limit: 90),
                 ),
               ),
@@ -148,15 +194,24 @@ class _DetailsCardState extends State<_DetailsCard> {
               Expanded(
                 child: TextFormField(
                   controller: _lng,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                  decoration: InputDecoration(labelText: context.tr('خط الطول', 'Longitude'), border: const OutlineInputBorder()),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                    signed: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: context.tr('خط الطول', 'Longitude'),
+                    border: const OutlineInputBorder(),
+                  ),
                   validator: (v) {
                     final result = _coordinate(v, limit: 180);
                     if (result != null) return result;
                     final latEmpty = _lat.text.trim().isEmpty;
                     final lngEmpty = (v ?? '').trim().isEmpty;
                     return latEmpty != lngEmpty
-                        ? context.tr('أدخل خطي العرض والطول معًا.', 'Enter latitude and longitude together.')
+                        ? context.tr(
+                            'أدخل خطي العرض والطول معًا.',
+                            'Enter latitude and longitude together.',
+                          )
                         : null;
                   },
                 ),
@@ -168,7 +223,12 @@ class _DetailsCardState extends State<_DetailsCard> {
             value: _delivery,
             onChanged: (value) => setState(() => _delivery = value),
             title: Text(context.tr('تقدّم خدمة التوصيل', 'Offers delivery')),
-            subtitle: Text(context.tr('يلزم أيضًا تحديد مناطق التوصيل أدناه.', 'You also need to set the delivery zones below.')),
+            subtitle: Text(
+              context.tr(
+                'يلزم أيضًا تحديد مناطق التوصيل أدناه.',
+                'You also need to set the delivery zones below.',
+              ),
+            ),
           ),
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -205,16 +265,25 @@ class _HoursCardState extends State<_HoursCard> {
       for (var day = 0; day < 7; day++)
         widget.profile.hours.firstWhere(
           (h) => h.day == day,
-          orElse: () => OpeningHours(day: day, closed: false, opens: '08:30', closes: '21:00'),
+          orElse: () => OpeningHours(
+            day: day,
+            closed: false,
+            opens: '08:30',
+            closes: '21:00',
+          ),
         ),
     ];
   }
 
-  String _hhmm(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  String _hhmm(TimeOfDay t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
   TimeOfDay _parse(String? value) {
     final parts = (value ?? '08:00').split(':');
-    return TimeOfDay(hour: int.tryParse(parts.first) ?? 8, minute: int.tryParse(parts.last) ?? 0);
+    return TimeOfDay(
+      hour: int.tryParse(parts.first) ?? 8,
+      minute: int.tryParse(parts.last) ?? 0,
+    );
   }
 
   void _update(int day, {bool? closed, String? opens, String? closes}) {
@@ -231,9 +300,16 @@ class _HoursCardState extends State<_HoursCard> {
 
   Future<void> _pick(int day, {required bool opening}) async {
     final old = _hours[day];
-    final picked = await showTimePicker(context: context, initialTime: _parse(opening ? old.opens : old.closes));
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: _parse(opening ? old.opens : old.closes),
+    );
     if (picked == null) return;
-    _update(day, opens: opening ? _hhmm(picked) : null, closes: opening ? null : _hhmm(picked));
+    _update(
+      day,
+      opens: opening ? _hhmm(picked) : null,
+      closes: opening ? null : _hhmm(picked),
+    );
   }
 
   Future<void> _save() async {
@@ -253,7 +329,10 @@ class _HoursCardState extends State<_HoursCard> {
     try {
       await PharmacyAdminApi.saveHours(_hours);
       if (!mounted) return;
-      showMessage(context, context.tr('تم حفظ ساعات العمل.', 'Opening hours saved.'));
+      showMessage(
+        context,
+        context.tr('تم حفظ ساعات العمل.', 'Opening hours saved.'),
+      );
       await widget.onSaved();
     } catch (error) {
       if (mounted) showError(context, error);
@@ -267,7 +346,13 @@ class _HoursCardState extends State<_HoursCard> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(context.tr('ساعات العمل', 'Opening hours'), style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800)),
+        Text(
+          context.tr('ساعات العمل', 'Opening hours'),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: ShifaColors.textPrimary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         if (widget.profile.hours.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -276,32 +361,56 @@ class _HoursCardState extends State<_HoursCard> {
                 'لم تنشر ساعات العمل بعد. عدّل الأوقات ثم احفظ لنشرها.',
                 'You have not published opening hours yet. Adjust the times and save to publish them.',
               ),
-              style: const TextStyle(color: Color(0xFF9B5727), fontSize: 12.5),
+              style: const TextStyle(color: ShifaColors.warning),
             ),
           ),
         const SizedBox(height: 8),
         for (final h in _hours)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(
-              children: [
-                SizedBox(width: 84, child: Text(dayName(context, h.day))),
-                Switch(value: !h.closed, onChanged: (open) => _update(h.day, closed: !open)),
-                const SizedBox(width: 6),
-                if (h.closed)
-                  Text(context.tr('مغلقة', 'Closed'), style: const TextStyle(color: Color(0xFFB3463A)))
-                else ...[
-                  OutlinedButton(
-                    onPressed: () => _pick(h.day, opening: true),
-                    child: Text(h.opens ?? '', textDirection: TextDirection.ltr),
+            padding: const EdgeInsetsDirectional.symmetric(vertical: 3),
+            child: LayoutBuilder(
+              builder: (context, constraints) => Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: ShifaSpacing.xs,
+                runSpacing: ShifaSpacing.xs,
+                children: [
+                  SizedBox(
+                    width: constraints.maxWidth < 420
+                        ? constraints.maxWidth
+                        : 84,
+                    child: Text(dayName(context, h.day)),
                   ),
-                  const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('–')),
-                  OutlinedButton(
-                    onPressed: () => _pick(h.day, opening: false),
-                    child: Text(h.closes ?? '', textDirection: TextDirection.ltr),
+                  Switch(
+                    value: !h.closed,
+                    onChanged: (open) => _update(h.day, closed: !open),
                   ),
+                  if (h.closed)
+                    Text(
+                      context.tr('مغلقة', 'Closed'),
+                      style: const TextStyle(color: ShifaColors.error),
+                    )
+                  else ...[
+                    OutlinedButton(
+                      onPressed: () => _pick(h.day, opening: true),
+                      child: Text(
+                        h.opens ?? '',
+                        textDirection: TextDirection.ltr,
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 6),
+                      child: Text('–'),
+                    ),
+                    OutlinedButton(
+                      onPressed: () => _pick(h.day, opening: false),
+                      child: Text(
+                        h.closes ?? '',
+                        textDirection: TextDirection.ltr,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         const SizedBox(height: 8),
@@ -343,7 +452,8 @@ class _ZonesCard extends StatefulWidget {
 
 class _ZonesCardState extends State<_ZonesCard> {
   late final List<_ZoneRow> _rows = [
-    for (final z in widget.profile.deliveryZones) _ZoneRow(z.area, z.fee.toStringAsFixed(2)),
+    for (final z in widget.profile.deliveryZones)
+      _ZoneRow(z.area, z.fee.toStringAsFixed(2)),
   ];
   bool _saving = false;
 
@@ -377,7 +487,10 @@ class _ZonesCardState extends State<_ZonesCard> {
     try {
       await PharmacyAdminApi.saveZones(zones);
       if (!mounted) return;
-      showMessage(context, context.tr('تم حفظ مناطق التوصيل.', 'Delivery zones saved.'));
+      showMessage(
+        context,
+        context.tr('تم حفظ مناطق التوصيل.', 'Delivery zones saved.'),
+      );
       await widget.onSaved();
     } catch (error) {
       if (mounted) showError(context, error);
@@ -391,47 +504,80 @@ class _ZonesCardState extends State<_ZonesCard> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(context.tr('مناطق التوصيل', 'Delivery zones'), style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800)),
+        Text(
+          context.tr('مناطق التوصيل', 'Delivery zones'),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: ShifaColors.textPrimary,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         const SizedBox(height: 4),
         Text(
           context.tr(
             'المناطق التي توصّل إليها ورسم كل منها. يضاف الرسم إلى مجموع الطلب.',
             'The areas you deliver to and the fee for each. The fee is added to the order total.',
           ),
-          style: const TextStyle(color: shifaMuted, fontSize: 12.5, height: 1.5),
+          style: const TextStyle(color: ShifaColors.textSecondary, height: 1.5),
         ),
         const SizedBox(height: 10),
         for (var i = 0; i < _rows.length; i++)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: TextField(
-                    controller: _rows[i].area,
-                    decoration: InputDecoration(labelText: context.tr('المنطقة', 'Area'), border: const OutlineInputBorder(), isDense: true),
+            padding: const EdgeInsetsDirectional.only(bottom: ShifaSpacing.sm),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final areaField = TextField(
+                  controller: _rows[i].area,
+                  decoration: InputDecoration(
+                    labelText: context.tr('المنطقة', 'Area'),
+                    border: const OutlineInputBorder(),
+                    isDense: true,
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 2,
-                  child: TextField(
-                    controller: _rows[i].fee,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(labelText: context.tr('الرسم ₪', 'Fee ₪'), border: const OutlineInputBorder(), isDense: true),
+                );
+                final feeField = TextField(
+                  controller: _rows[i].fee,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                ),
-                IconButton(
+                  decoration: InputDecoration(
+                    labelText: context.tr('الرسوم ₪', 'Fee ₪'),
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                );
+                final removeButton = IconButton(
                   tooltip: context.tr('حذف', 'Delete'),
                   onPressed: () => setState(() => _rows.removeAt(i).dispose()),
                   icon: const Icon(Icons.delete_outline_rounded),
-                ),
-              ],
+                );
+                if (constraints.maxWidth < 440) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      areaField,
+                      const SizedBox(height: ShifaSpacing.sm),
+                      Row(
+                        children: [
+                          Expanded(child: feeField),
+                          removeButton,
+                        ],
+                      ),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(flex: 3, child: areaField),
+                    const SizedBox(width: ShifaSpacing.sm),
+                    Expanded(flex: 2, child: feeField),
+                    removeButton,
+                  ],
+                );
+              },
             ),
           ),
         Wrap(
-          spacing: 8,
+          spacing: ShifaSpacing.sm,
+          runSpacing: ShifaSpacing.sm,
           children: [
             OutlinedButton.icon(
               onPressed: () => setState(() => _rows.add(_ZoneRow('', '5.00'))),

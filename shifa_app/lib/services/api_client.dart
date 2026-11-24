@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/medicine.dart';
+import '../models/notification_preferences.dart';
 import '../models/social_providers.dart';
 import '../models/user_profile.dart';
 
@@ -137,19 +138,54 @@ class ApiClient {
     await _patchObject('/profile', changes, token: token),
   );
 
+  static Future<NotificationPreferences> fetchNotificationPreferences(
+    String token,
+  ) async => NotificationPreferences.fromJson(
+    await _getObject('/profile/notification-preferences', token: token),
+  );
+
+  static Future<NotificationPreferences> updateNotificationPreferences(
+    String token,
+    Map<String, bool> changes,
+  ) async => NotificationPreferences.fromJson(
+    await _patchObject(
+      '/profile/notification-preferences',
+      changes,
+      token: token,
+    ),
+  );
+
+  static Future<void> changePassword({
+    required String token,
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await _postObject(
+      '/profile/change-password',
+      {'currentPassword': currentPassword, 'newPassword': newPassword},
+      token: token,
+      preserveServerError: true,
+    );
+  }
+
   static Future<Map<String, dynamic>> _postObject(
     String path,
-    Map<String, dynamic> body,
-  ) async {
+    Map<String, dynamic> body, {
+    String? token,
+    bool preserveServerError = false,
+  }) async {
     try {
       final response = await httpClient
           .post(
             Uri.parse('$baseUrl$path'),
-            headers: const {'Content-Type': 'application/json'},
+            headers: {
+              'Content-Type': 'application/json',
+              if (token != null) 'Authorization': 'Bearer $token',
+            },
             body: jsonEncode(body),
           )
           .timeout(_timeout);
-      return _decodeObject(response);
+      return _decodeObject(response, preserveServerError: preserveServerError);
     } on ApiException {
       rethrow;
     } on TimeoutException {
@@ -218,10 +254,16 @@ class ApiClient {
     }
   }
 
-  static Map<String, dynamic> _decodeObject(http.Response response) {
+  static Map<String, dynamic> _decodeObject(
+    http.Response response, {
+    bool preserveServerError = false,
+  }) {
     final decoded = jsonDecode(utf8.decode(response.bodyBytes));
     if (response.statusCode < 200 || response.statusCode >= 300) {
       final message = decoded is Map<String, dynamic> ? decoded['error'] : null;
+      if (preserveServerError && message is String && message.isNotEmpty) {
+        throw ApiException(message, statusCode: response.statusCode);
+      }
       throw ApiException(
         _authErrorMessage(response.statusCode, message),
         statusCode: response.statusCode,

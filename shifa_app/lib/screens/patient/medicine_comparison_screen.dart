@@ -7,6 +7,7 @@ import '../../models/medicine.dart';
 import '../../services/api_client.dart';
 import '../../services/cart_store.dart';
 import '../../widgets/async_states.dart';
+import '../../widgets/common_widgets.dart';
 import '../../widgets/navigation/patient_shell.dart';
 
 class MedicineComparisonScreen extends StatefulWidget {
@@ -19,24 +20,30 @@ class MedicineComparisonScreen extends StatefulWidget {
 }
 
 class _MedicineComparisonScreenState extends State<MedicineComparisonScreen> {
-  late Future<List<PharmacyOffer>> _offers;
+  late Future<List<_MedicineOfferData>> _offers;
 
   @override
   void initState() {
     super.initState();
-    _offers = ApiClient.fetchOffers(widget.medicine.id);
+    _offers = _fetchOffers();
   }
+
+  Future<List<_MedicineOfferData>> _fetchOffers() async =>
+      (await ApiClient.fetchOfferRows(widget.medicine.id))
+          .map(_MedicineOfferData.fromJson)
+          .toList();
 
   void _reload() {
     setState(() {
-      _offers = ApiClient.fetchOffers(widget.medicine.id);
+      _offers = _fetchOffers();
     });
   }
 
-  void _addToCart(PharmacyOffer offer) {
+  void _addToCart(_MedicineOfferData offer) {
+    if (!offer.canAddToCart) return;
     final added = CartStore.instance.addOrIncrement(
       medicine: widget.medicine,
-      offer: offer,
+      offer: offer.toCartOffer(),
     );
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -64,34 +71,34 @@ class _MedicineComparisonScreenState extends State<MedicineComparisonScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            context.tr('مقارنة العروض', 'Compare offers'),
-            style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(color: shifaInk, fontWeight: FontWeight.w800),
+          PageHeading(
+            title: context.tr('مقارنة العروض', 'Compare offers'),
+            subtitle: '${medicine.name} · ${medicine.strength}',
           ),
-          const SizedBox(height: 8),
-          Text(
-            '${medicine.name} · ${medicine.strength}',
-            style: const TextStyle(color: shifaMuted),
-          ),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: () => Navigator.of(context).pushNamed(
-                AppRoutes.patientAssistant,
-                arguments: medicine,
-              ),
-              icon: const Icon(Icons.support_agent_rounded, size: 18),
-              label: Text(
-                context.tr(
-                  'معلومات عن هذا الدواء من نشرته الرسمية',
-                  "Information about this medicine from its official label",
+          SectionCard(
+            margin: const EdgeInsets.only(bottom: ShifaSpacing.md),
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              ShifaSpacing.md,
+              ShifaSpacing.sm,
+              ShifaSpacing.md,
+              ShifaSpacing.sm,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () => Navigator.of(context)
+                    .pushNamed(AppRoutes.patientAssistant, arguments: medicine),
+                icon: const Icon(Icons.support_agent_rounded, size: 18),
+                label: Text(
+                  context.tr(
+                    'معلومات عن هذا الدواء من نشرته الرسمية',
+                    "Information about this medicine from its official label",
+                  ),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 10),
-          FutureBuilder<List<PharmacyOffer>>(
+          FutureBuilder<List<_MedicineOfferData>>(
             future: _offers,
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
@@ -99,17 +106,22 @@ class _MedicineComparisonScreenState extends State<MedicineComparisonScreen> {
               }
               if (snapshot.hasError) {
                 return ErrorBlock(
-                  message: snapshot.error.toString(),
+                  message: context.tr(
+                    'تعذر تحميل عروض الصيدليات. تحقق من اتصالك ثم حاول مرة أخرى.',
+                    'Could not load pharmacy offers. Check your connection and retry.',
+                  ),
                   onRetry: _reload,
                 );
               }
               final offers = snapshot.data!;
               if (offers.isEmpty) {
-                return Text(
-                  context.tr(
+                return EmptyState(
+                  icon: Icons.local_pharmacy_outlined,
+                  title: context.tr(
                     'لا توجد عروض لهذا الدواء حاليًا.',
                     'There are no offers for this medicine right now.',
                   ),
+                  inCard: true,
                 );
               }
               return Column(
@@ -121,13 +133,24 @@ class _MedicineComparisonScreenState extends State<MedicineComparisonScreen> {
               );
             },
           ),
-          const SizedBox(height: 8),
-          Text(
-            context.tr(
-              'تحقّق من الصيدلية مباشرة قبل اتخاذ قرار صحي، فقد تتغير الأسعار والتوفر.',
-              'Check with the pharmacy directly before any health decision; prices and availability may change.',
+          SectionCard(
+            color: ShifaColors.warningContainer,
+            borderColor: ShifaColors.warningContainer,
+            margin: EdgeInsets.zero,
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              ShifaSpacing.md,
+              ShifaSpacing.sm,
+              ShifaSpacing.md,
+              ShifaSpacing.sm,
             ),
-            style: const TextStyle(color: shifaMuted, height: 1.6, fontSize: 12),
+            child: Text(
+              context.tr(
+                'تحقّق من الصيدلية مباشرة قبل اتخاذ قرار صحي، فقد تتغير الأسعار والتوفر.',
+                'Check with the pharmacy directly before any health decision; prices and availability may change.',
+              ),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: ShifaColors.warning, height: 1.6),
+            ),
           ),
         ],
       ),
@@ -137,108 +160,160 @@ class _MedicineComparisonScreenState extends State<MedicineComparisonScreen> {
 
 class _OfferCard extends StatelessWidget {
   const _OfferCard({required this.offer, required this.onAdd});
-  final PharmacyOffer offer;
+  final _MedicineOfferData offer;
   final VoidCallback onAdd;
 
   @override
-  Widget build(BuildContext context) => Card(
-    color: Colors.white,
-    elevation: 0,
-    margin: const EdgeInsets.only(bottom: 12),
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(17),
-      side: const BorderSide(color: Color(0xFFE9F0EC)),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.all(17),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final compact = constraints.maxWidth < 500;
-          final pharmacy = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                offer.pharmacyName,
-                style: const TextStyle(
-                  color: shifaInk,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
+  Widget build(BuildContext context) => SectionCard(
+    padding: const EdgeInsets.all(ShifaSpacing.md),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < ShifaBreakpoints.compact;
+        final pharmacy = Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(
+                color: ShifaColors.primaryContainer,
+                shape: BoxShape.circle,
               ),
-              const SizedBox(height: 5),
-              Text(
-                context.tr('المنطقة: ${offer.area}', 'Area: ${offer.area}'),
-                style: const TextStyle(color: shifaMuted),
+              child: const Icon(
+                Icons.local_pharmacy_outlined,
+                color: ShifaColors.primaryDark,
               ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisSize: MainAxisSize.min,
+            ),
+            const SizedBox(width: ShifaSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    offer.available
-                        ? Icons.check_circle_outline
-                        : Icons.remove_circle_outline,
-                    size: 17,
-                    color: offer.available
-                        ? shifaGreen
-                        : const Color(0xFFB77936),
-                  ),
-                  const SizedBox(width: 5),
                   Text(
-                    offer.available
-                        ? context.tr('متوفر', 'Available')
-                        : context.tr('غير متوفر', 'Unavailable'),
-                    style: TextStyle(
-                      color: offer.available
-                          ? shifaDeepGreen
-                          : const Color(0xFF9B672E),
-                      fontSize: 13,
+                    offer.pharmacyName,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: ShifaColors.textPrimary,
+                      fontWeight: FontWeight.w700,
                     ),
+                  ),
+                  const SizedBox(height: ShifaSpacing.xxs),
+                  Text(
+                    context.tr('المنطقة: ${offer.area}', 'Area: ${offer.area}'),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: ShifaColors.textSecondary),
                   ),
                 ],
               ),
-            ],
-          );
-          final price = Text(
-            '${offer.price.toStringAsFixed(2)} ₪',
-            style: const TextStyle(
-              color: shifaDeepGreen,
-              fontWeight: FontWeight.w800,
-              fontSize: 21,
             ),
-          );
-          final addButton = FilledButton.tonalIcon(
-            onPressed: offer.available ? onAdd : null,
-            icon: const Icon(Icons.add_shopping_cart_rounded),
-            label: Text(
-              offer.available
-                  ? context.tr('أضف للسلة', 'Add to cart')
-                  : context.tr('غير متوفر', 'Unavailable'),
-            ),
-          );
-          return compact
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    pharmacy,
-                    const SizedBox(height: 12),
-                    price,
-                    const SizedBox(height: 9),
-                    addButton,
-                  ],
-                )
-              : Row(
-                  children: [
-                    Expanded(child: pharmacy),
-                    const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [price, const SizedBox(height: 8), addButton],
+          ],
+        );
+        final status = StatusChip(
+          label: offer.available == null
+              ? context.tr('التوفر غير معروف', 'Availability unknown')
+              : offer.available!
+              ? context.tr('متوفر', 'Available')
+              : context.tr('غير متوفر', 'Unavailable'),
+          color: offer.available == null
+              ? ShifaColors.warning
+              : offer.available!
+              ? ShifaColors.success
+              : ShifaColors.error,
+        );
+        final price = Text(
+          offer.price == null
+              ? context.tr('السعر غير معروف', 'Price unknown')
+              : '${offer.price!.toStringAsFixed(2)} ₪',
+          textAlign: TextAlign.end,
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            color: ShifaColors.primaryDark,
+            fontWeight: FontWeight.w800,
+          ),
+        );
+        final addButton = FilledButton.tonalIcon(
+          onPressed: offer.canAddToCart ? onAdd : null,
+          icon: const Icon(Icons.add_shopping_cart_rounded),
+          label: Text(
+            offer.available == null
+                ? context.tr('التوفر غير معروف', 'Availability unknown')
+                : offer.available! && offer.price == null
+                ? context.tr('السعر غير معروف', 'Price unknown')
+                : offer.available!
+                ? context.tr('أضف للسلة', 'Add to cart')
+                : context.tr('غير متوفر', 'Unavailable'),
+          ),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(ShifaSizes.touchTarget),
+          ),
+        );
+        return compact
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  pharmacy,
+                  const SizedBox(height: ShifaSpacing.sm),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [status, price],
+                  ),
+                  const SizedBox(height: ShifaSpacing.sm),
+                  addButton,
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: pharmacy),
+                  const SizedBox(width: ShifaSpacing.md),
+                  status,
+                  const SizedBox(width: ShifaSpacing.md),
+                  SizedBox(
+                    width: 190,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        price,
+                        const SizedBox(height: ShifaSpacing.xs),
+                        addButton,
+                      ],
                     ),
-                  ],
-                );
-        },
-      ),
+                  ),
+                ],
+              );
+      },
     ),
+  );
+}
+
+class _MedicineOfferData {
+  const _MedicineOfferData({
+    required this.pharmacyId,
+    required this.pharmacyName,
+    required this.area,
+    required this.price,
+    required this.available,
+  });
+
+  factory _MedicineOfferData.fromJson(Map<String, dynamic> json) =>
+      _MedicineOfferData(
+        pharmacyId: ((json['pharmacyId'] ?? json['id']) as num?)?.toInt(),
+        pharmacyName: (json['pharmacyName'] ?? json['name']) as String,
+        area: json['area'] as String,
+        price: json['price'] is num ? (json['price'] as num).toDouble() : null,
+        available: json['available'] is bool ? json['available'] as bool : null,
+      );
+
+  final int? pharmacyId;
+  final String pharmacyName;
+  final String area;
+  final double? price;
+  final bool? available;
+
+  bool get canAddToCart => available == true && price != null;
+
+  PharmacyOffer toCartOffer() => PharmacyOffer(
+    pharmacyId: pharmacyId,
+    pharmacyName: pharmacyName,
+    area: area,
+    price: price!,
+    available: true,
   );
 }

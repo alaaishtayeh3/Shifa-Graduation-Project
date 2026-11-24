@@ -12,10 +12,10 @@ class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
     required this.child,
-    this.margin = const EdgeInsets.only(bottom: 14),
-    this.padding = const EdgeInsets.all(16),
+    this.margin = const EdgeInsets.only(bottom: ShifaSpacing.sm),
+    this.padding = const EdgeInsets.all(ShifaSpacing.md),
     this.color = Colors.white,
-    this.borderColor = const Color(0xFFE9F0EC),
+    this.borderColor = ShifaColors.border,
   });
 
   final Widget child;
@@ -32,7 +32,7 @@ class SectionCard extends StatelessWidget {
     child: Material(
       color: color,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(ShifaRadii.card),
         side: BorderSide(color: borderColor),
       ),
       child: Padding(padding: padding, child: child),
@@ -62,17 +62,17 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final content = Padding(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(ShifaSpacing.xl),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: shifaGreen, size: 40),
+          Icon(icon, color: ShifaColors.primary, size: 40),
           const SizedBox(height: 10),
           Text(
             title,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: shifaInk,
+              color: ShifaColors.textPrimary,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -81,7 +81,8 @@ class EmptyState extends StatelessWidget {
             Text(
               message!,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: shifaMuted, height: 1.5),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: ShifaColors.textSecondary, height: 1.5),
             ),
           ],
           if (actionLabel != null && onAction != null) ...[
@@ -116,31 +117,51 @@ class PageHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 18),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: Theme.of(context).textTheme.headlineMedium
-                    ?.copyWith(color: shifaInk, fontWeight: FontWeight.w800),
+    padding: const EdgeInsets.only(bottom: ShifaSpacing.md),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final heading = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                color: ShifaColors.textPrimary,
+                fontWeight: FontWeight.w800,
               ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 7),
-                Text(
-                  subtitle!,
-                  style: const TextStyle(color: shifaMuted, height: 1.5),
-                ),
-              ],
+            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: ShifaSpacing.xs),
+              Text(
+                subtitle!,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: ShifaColors.textSecondary, height: 1.5),
+              ),
             ],
-          ),
-        ),
-        ?trailing,
-      ],
+          ],
+        );
+        if (trailing == null) return heading;
+        if (constraints.maxWidth < ShifaBreakpoints.compact) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              heading,
+              const SizedBox(height: ShifaSpacing.sm),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: trailing,
+              ),
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: heading),
+            trailing!,
+          ],
+        );
+      },
     ),
   );
 }
@@ -154,10 +175,13 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    padding: const EdgeInsets.symmetric(
+      horizontal: ShifaSpacing.sm,
+      vertical: ShifaSpacing.xxs,
+    ),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(ShifaRadii.pill),
     ),
     child: Text(
       label,
@@ -220,7 +244,12 @@ void showError(BuildContext context, Object error) =>
 /// Loads something when the page opens and shows a spinner, an error with a retry button, or
 /// the content. Call [AsyncPageState.reload] (through a key) or just rebuild the parent to refresh.
 class AsyncSection<T> extends StatefulWidget {
-  const AsyncSection({super.key, required this.load, required this.builder});
+  const AsyncSection({
+    super.key,
+    required this.load,
+    required this.builder,
+    this.errorBuilder,
+  });
 
   final Future<T> Function() load;
   final Widget Function(
@@ -229,6 +258,12 @@ class AsyncSection<T> extends StatefulWidget {
     Future<void> Function() reload,
   )
   builder;
+  final Widget Function(
+    BuildContext context,
+    Object error,
+    Future<void> Function() reload,
+  )?
+  errorBuilder;
 
   @override
   State<AsyncSection<T>> createState() => AsyncPageState<T>();
@@ -262,6 +297,9 @@ class AsyncPageState<T> extends State<AsyncSection<T>> {
       if (snapshot.connectionState != ConnectionState.done)
         return const LoadingBlock();
       if (snapshot.hasError) {
+        if (widget.errorBuilder case final errorBuilder?) {
+          return errorBuilder(context, snapshot.error!, reload);
+        }
         return ErrorBlock(
           message: errorText(context, snapshot.error!),
           onRetry: reload,

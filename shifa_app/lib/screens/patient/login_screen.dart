@@ -74,7 +74,8 @@ class _LoginScreenState extends State<LoginScreen> {
     final session = _session;
     try {
       if (await attempt() && mounted) {
-        Navigator.of(context).pushReplacementNamed(homeRouteForRole(session.user?.role));
+        Navigator.of(context)
+            .pushReplacementNamed(homeRouteForRole(session.user?.role));
       }
     } catch (error) {
       if (mounted) {
@@ -82,7 +83,10 @@ class _LoginScreenState extends State<LoginScreen> {
           _errorMessage = provider != null
               ? _socialError(error, provider)
               : session.errorMessage ??
-                    context.tr('تعذّر تسجيل الدخول. حاول مرة أخرى.', 'Could not sign in. Please try again.');
+                    context.tr(
+                      'تعذّر تسجيل الدخول. حاول مرة أخرى.',
+                      'Could not sign in. Please try again.',
+                    );
         });
       }
     } finally {
@@ -109,14 +113,18 @@ class _LoginScreenState extends State<LoginScreen> {
   }, provider: 'Google');
 
   Future<void> _google() => _run(() async {
-    final idToken = await widget.socialSignIn.googleIdToken(_providers.googleClientId!);
+    final idToken = await widget.socialSignIn.googleIdToken(
+      _providers.googleClientId!,
+    );
     if (idToken == null) return false;
     await _session.signInWithGoogle(idToken, rememberMe: _rememberMe);
     return true;
   }, provider: 'Google');
 
   Future<void> _facebook() => _run(() async {
-    final accessToken = await widget.socialSignIn.facebookAccessToken(_providers.facebookAppId!);
+    final accessToken = await widget.socialSignIn.facebookAccessToken(
+      _providers.facebookAppId!,
+    );
     if (accessToken == null) return false;
     await _session.signInWithFacebook(accessToken, rememberMe: _rememberMe);
     return true;
@@ -160,7 +168,10 @@ class _LoginScreenState extends State<LoginScreen> {
           );
       }
       if (error.statusCode == null || error.statusCode! >= 500) {
-        return context.tr('تعذّر الاتصال بالخادم. حاول مرة أخرى.', 'Could not reach the server. Please try again.');
+        return context.tr(
+          'تعذّر الاتصال بالخادم. حاول مرة أخرى.',
+          'Could not reach the server. Please try again.',
+        );
       }
     }
     return context.tr(
@@ -193,10 +204,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF8FBF9),
+    backgroundColor: ShifaColors.background,
     body: LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 900;
+        final wide = constraints.maxWidth >= ShifaBreakpoints.wide;
         final form = _FormPanel(
           showBrand: !wide,
           formKey: _formKey,
@@ -206,7 +217,8 @@ class _LoginScreenState extends State<LoginScreen> {
           rememberMe: _rememberMe,
           submitting: _submitting,
           errorMessage: _errorMessage,
-          onToggleObscure: () => setState(() => _obscurePassword = !_obscurePassword),
+          onToggleObscure: () =>
+              setState(() => _obscurePassword = !_obscurePassword),
           onRememberChanged: (value) => setState(() => _rememberMe = value),
           onForgotPassword: _showForgotPassword,
           providers: _providers,
@@ -274,14 +286,15 @@ class _FormPanel extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 0),
         child: Row(
           children: [
             Flexible(
               child: TextButton.icon(
                 onPressed: () => Navigator.of(context).canPop()
                     ? Navigator.of(context).pop()
-                    : Navigator.of(context).pushReplacementNamed(AppRoutes.welcome),
+                    : Navigator.of(context)
+                          .pushReplacementNamed(AppRoutes.welcome),
                 icon: const Icon(Icons.arrow_back_rounded, size: 18),
                 label: Text(
                   context.tr('رجوع', 'Back'),
@@ -298,7 +311,7 @@ class _FormPanel extends StatelessWidget {
       Expanded(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            padding: const EdgeInsetsDirectional.fromSTEB(24, 20, 24, 20),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Form(
@@ -312,10 +325,11 @@ class _FormPanel extends StatelessWidget {
                     ],
                     Text(
                       context.tr('أهلًا بعودتك', 'Welcome back'),
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        color: shifaInk,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(
+                            color: shifaInk,
+                            fontWeight: FontWeight.w800,
+                          ),
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -335,8 +349,12 @@ class _FormPanel extends StatelessWidget {
                         label: context.tr('البريد الإلكتروني', 'Email'),
                         icon: Icons.email_outlined,
                       ),
-                      validator: (value) => value == null || value.trim().isEmpty
-                          ? context.tr('أدخل البريد الإلكتروني.', 'Enter your email.')
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                          ? context.tr(
+                              'أدخل البريد الإلكتروني.',
+                              'Enter your email.',
+                            )
                           : null,
                     ),
                     const SizedBox(height: 14),
@@ -352,7 +370,10 @@ class _FormPanel extends StatelessWidget {
                         suffix: IconButton(
                           tooltip: obscurePassword
                               ? context.tr('إظهار كلمة المرور', 'Show password')
-                              : context.tr('إخفاء كلمة المرور', 'Hide password'),
+                              : context.tr(
+                                  'إخفاء كلمة المرور',
+                                  'Hide password',
+                                ),
                           onPressed: onToggleObscure,
                           icon: Icon(
                             obscurePassword
@@ -362,7 +383,10 @@ class _FormPanel extends StatelessWidget {
                         ),
                       ),
                       validator: (value) => value == null || value.isEmpty
-                          ? context.tr('أدخل كلمة المرور.', 'Enter your password.')
+                          ? context.tr(
+                              'أدخل كلمة المرور.',
+                              'Enter your password.',
+                            )
                           : null,
                     ),
                     const SizedBox(height: 6),
@@ -372,13 +396,17 @@ class _FormPanel extends StatelessWidget {
                       children: [
                         InkWell(
                           borderRadius: BorderRadius.circular(8),
-                          onTap: submitting ? null : () => onRememberChanged(!rememberMe),
+                          onTap: submitting
+                              ? null
+                              : () => onRememberChanged(!rememberMe),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Checkbox(
                                 value: rememberMe,
-                                onChanged: submitting ? null : (v) => onRememberChanged(v ?? false),
+                                onChanged: submitting
+                                    ? null
+                                    : (v) => onRememberChanged(v ?? false),
                               ),
                               Text(context.tr('تذكّرني', 'Remember me')),
                               const SizedBox(width: 8),
@@ -387,7 +415,9 @@ class _FormPanel extends StatelessWidget {
                         ),
                         TextButton(
                           onPressed: submitting ? null : onForgotPassword,
-                          child: Text(context.tr('نسيت كلمة المرور؟', 'Forgot password?')),
+                          child: Text(
+                            context.tr('نسيت كلمة المرور؟', 'Forgot password?'),
+                          ),
                         ),
                       ],
                     ),
@@ -401,12 +431,18 @@ class _FormPanel extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.error_outline_rounded, size: 20, color: Color(0xFFB3261E)),
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              size: 20,
+                              color: Color(0xFFB3261E),
+                            ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 errorMessage!,
-                                style: const TextStyle(color: Color(0xFFB3261E)),
+                                style: const TextStyle(
+                                  color: Color(0xFFB3261E),
+                                ),
                               ),
                             ),
                           ],
@@ -424,26 +460,43 @@ class _FormPanel extends StatelessWidget {
                           : const Icon(Icons.login_rounded),
                       label: Text(
                         submitting
-                            ? context.tr('جارٍ تسجيل الدخول...', 'Signing in...')
+                            ? context.tr(
+                                'جارٍ تسجيل الدخول...',
+                                'Signing in...',
+                              )
                             : context.tr('تسجيل الدخول', 'Sign in'),
                       ),
                       style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        minimumSize: const Size.fromHeight(
+                          ShifaSizes.touchTarget,
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(
+                            ShifaRadii.control,
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(height: 20),
                     Row(
                       children: [
-                        const Expanded(child: Divider(color: Color(0xFFDCE7E1))),
+                        const Expanded(
+                          child: Divider(color: Color(0xFFDCE7E1)),
+                        ),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Text(
                             context.tr('أو تابع عبر', 'Or continue with'),
-                            style: const TextStyle(color: shifaMuted, fontSize: 13),
+                            style: const TextStyle(
+                              color: shifaMuted,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
-                        const Expanded(child: Divider(color: Color(0xFFDCE7E1))),
+                        const Expanded(
+                          child: Divider(color: Color(0xFFDCE7E1)),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -454,13 +507,17 @@ class _FormPanel extends StatelessWidget {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          context.tr('ليس لديك حساب؟', "Don't have an account?"),
+                          context.tr(
+                            'ليس لديك حساب؟',
+                            "Don't have an account?",
+                          ),
                           style: const TextStyle(color: shifaMuted),
                         ),
                         TextButton(
                           onPressed: submitting
                               ? null
-                              : () => Navigator.of(context).pushReplacementNamed(AppRoutes.register),
+                              : () => Navigator.of(context)
+                                    .pushReplacementNamed(AppRoutes.register),
                           child: Text(context.tr('أنشئ حسابًا', 'Create one')),
                         ),
                       ],
@@ -532,14 +589,17 @@ class _FormPanel extends StatelessWidget {
     suffixIcon: suffix,
     filled: true,
     fillColor: Colors.white,
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(ShifaRadii.control),
+      borderSide: const BorderSide(color: ShifaColors.border),
+    ),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: Color(0xFFDCE7E1)),
+      borderRadius: BorderRadius.circular(ShifaRadii.control),
+      borderSide: const BorderSide(color: ShifaColors.border),
     ),
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
-      borderSide: const BorderSide(color: shifaGreen, width: 1.6),
+      borderRadius: BorderRadius.circular(ShifaRadii.control),
+      borderSide: const BorderSide(color: ShifaColors.primary, width: 1.5),
     ),
   );
 }
@@ -571,7 +631,14 @@ class _SocialButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         // Material has no brand icons, so the providers are shown with a coloured letter.
-        Text(mark, style: TextStyle(color: markColor, fontSize: 20, fontWeight: FontWeight.w900)),
+        Text(
+          mark,
+          style: TextStyle(
+            color: markColor,
+            fontSize: 20,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
         const SizedBox(width: 8),
         Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
       ],

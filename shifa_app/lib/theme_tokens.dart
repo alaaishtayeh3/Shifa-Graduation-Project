@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 /// Existing screens can keep using the legacy constants below while later
 /// screen migrations move to the semantic names.
 abstract final class ShifaColors {
+  static const brandAccent = Color(0xFF218E67);
   static const primary = Color(0xFF16845B);
   static const primaryDark = Color(0xFF116B4A);
   static const onPrimary = Colors.white;
@@ -32,12 +33,10 @@ abstract final class ShifaColors {
 
 /// Typography shared across Arabic and English screens.
 ///
-/// Arial remains the primary family for compatibility with the current UI.
-/// The fallback list uses installed system fonts, so no font package or asset is
-/// required. Flutter and the platform can continue to fall back for any glyph
-/// not present in these families.
+/// Cairo provides a refined Arabic look while staying clear at interface sizes.
+/// The bundled variable font also supports consistent rendering on Flutter Web.
 abstract final class ShifaTypography {
-  static const fontFamily = 'Arial';
+  static const fontFamily = 'Cairo';
   static const fontFamilyFallback = <String>[
     'Noto Sans Arabic',
     'Noto Naskh Arabic',
@@ -48,21 +47,81 @@ abstract final class ShifaTypography {
   /// Material 3 size hierarchy with explicit Shifa weights and readable line
   /// heights for Arabic shaping and mixed Arabic/Latin content.
   static const scale = TextTheme(
-    displayLarge: TextStyle(fontSize: 57, fontWeight: FontWeight.w400),
-    displayMedium: TextStyle(fontSize: 45, fontWeight: FontWeight.w400),
-    displaySmall: TextStyle(fontSize: 36, fontWeight: FontWeight.w400),
-    headlineLarge: TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
-    headlineMedium: TextStyle(fontSize: 28, fontWeight: FontWeight.w700),
-    headlineSmall: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
-    titleLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-    titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-    titleSmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-    bodyLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w400),
-    bodyMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.w400),
-    bodySmall: TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
-    labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-    labelMedium: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-    labelSmall: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+    displayLarge: TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 57,
+      fontWeight: FontWeight.w400,
+    ),
+    displayMedium: TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 45,
+      fontWeight: FontWeight.w400,
+    ),
+    displaySmall: TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 36,
+      fontWeight: FontWeight.w400,
+    ),
+    headlineLarge: TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 32,
+      fontWeight: FontWeight.w700,
+    ),
+    headlineMedium: TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 28,
+      fontWeight: FontWeight.w700,
+    ),
+    headlineSmall: TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 24,
+      fontWeight: FontWeight.w700,
+    ),
+    titleLarge: TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 22,
+      fontWeight: FontWeight.w700,
+    ),
+    titleMedium: TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+    ),
+    titleSmall: TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+    ),
+    bodyLarge: TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 16,
+      fontWeight: FontWeight.w400,
+    ),
+    bodyMedium: TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 14,
+      fontWeight: FontWeight.w400,
+    ),
+    bodySmall: TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 12,
+      fontWeight: FontWeight.w400,
+    ),
+    labelLarge: TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+    ),
+    labelMedium: TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+    ),
+    labelSmall: TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 11,
+      fontWeight: FontWeight.w600,
+    ),
   );
 }
 
@@ -76,6 +135,11 @@ abstract final class ShifaSpacing {
   static const xl = 24.0;
   static const xxl = 32.0;
   static const section = 40.0;
+}
+
+/// Common control dimensions, in logical pixels.
+abstract final class ShifaSizes {
+  static const touchTarget = 48.0;
 }
 
 /// Shared corner radii, in logical pixels.
@@ -106,6 +170,9 @@ abstract final class ShifaBreakpoints {
 
   /// Maximum content width for patient pages on wide displays.
   static const contentMaxWidth = 1120.0;
+
+  /// Shared predicate for layouts that need to stack headings and actions.
+  static bool isCompact(double width) => width < compact;
 }
 
 /// Builds the shared light theme without changing navigation or screen layout.
@@ -119,6 +186,12 @@ abstract final class ShifaTheme {
           onPrimaryContainer: ShifaColors.onPrimaryContainer,
           secondary: ShifaColors.primaryDark,
           onSecondary: Colors.white,
+          secondaryContainer: ShifaColors.primaryContainer,
+          onSecondaryContainer: ShifaColors.primaryDark,
+          tertiary: ShifaColors.info,
+          onTertiary: Colors.white,
+          tertiaryContainer: ShifaColors.infoContainer,
+          onTertiaryContainer: ShifaColors.info,
           surface: ShifaColors.surface,
           onSurface: ShifaColors.textPrimary,
           outline: ShifaColors.border,
@@ -135,6 +208,94 @@ abstract final class ShifaTheme {
       fontFamily: ShifaTypography.fontFamily,
       fontFamilyFallback: ShifaTypography.fontFamilyFallback,
       textTheme: ShifaTypography.scale,
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: ShifaColors.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: ShifaSpacing.md,
+          vertical: ShifaSpacing.sm,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ShifaRadii.control),
+          borderSide: const BorderSide(color: ShifaColors.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ShifaRadii.control),
+          borderSide: const BorderSide(color: ShifaColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ShifaRadii.control),
+          borderSide: const BorderSide(color: ShifaColors.primary, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ShifaRadii.control),
+          borderSide: const BorderSide(color: ShifaColors.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ShifaRadii.control),
+          borderSide: const BorderSide(color: ShifaColors.error, width: 2),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(
+            ShifaSizes.touchTarget,
+            ShifaSizes.touchTarget,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(ShifaRadii.control),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(
+            ShifaSizes.touchTarget,
+            ShifaSizes.touchTarget,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(ShifaRadii.control),
+          ),
+          side: const BorderSide(color: ShifaColors.border),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(
+            ShifaSizes.touchTarget,
+            ShifaSizes.touchTarget,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(ShifaRadii.control),
+          ),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: ShifaColors.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(ShifaRadii.panel),
+        ),
+        titleTextStyle: ShifaTypography.scale.titleLarge?.copyWith(
+          color: ShifaColors.textPrimary,
+        ),
+        contentTextStyle: ShifaTypography.scale.bodyMedium?.copyWith(
+          color: ShifaColors.textSecondary,
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: ShifaColors.primaryDark,
+        contentTextStyle: ShifaTypography.scale.bodyMedium?.copyWith(
+          color: Colors.white,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(ShifaRadii.control),
+        ),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: ShifaColors.primary,
+      ),
     );
   }
 }
@@ -143,4 +304,4 @@ abstract final class ShifaTheme {
 const shifaGreen = ShifaColors.primary;
 const shifaDeepGreen = ShifaColors.primaryDark;
 const shifaInk = ShifaColors.textPrimary;
-const shifaMuted = Color(0xFF71817A);
+const shifaMuted = ShifaColors.textSecondary;

@@ -56,140 +56,169 @@ class PharmacistDashboardScreen extends StatelessWidget {
   );
 }
 
-class _OverviewData {
-  const _OverviewData(this.profile, this.alerts, this.summary);
-
-  final PharmacyProfile profile;
-  final PharmacyAlerts alerts;
-  final ReportSummary summary;
-}
-
-class _OverviewTab extends StatelessWidget {
+class _OverviewTab extends StatefulWidget {
   const _OverviewTab();
 
-  Future<_OverviewData> _load() async {
-    final results = await Future.wait<Object>([
-      PharmacyAdminApi.profile(),
-      PharmacyAdminApi.alerts(),
-      PharmacyAdminApi.summary(lastDays(30)),
-    ]);
-    return _OverviewData(
-      results[0] as PharmacyProfile,
-      results[1] as PharmacyAlerts,
-      results[2] as ReportSummary,
-    );
-  }
+  @override
+  State<_OverviewTab> createState() => _OverviewTabState();
+}
+
+class _OverviewTabState extends State<_OverviewTab> {
+  int _version = 0;
 
   @override
-  Widget build(BuildContext context) => AsyncSection<_OverviewData>(
-    load: _load,
-    builder: (context, data, reload) {
-      final alerts = data.alerts;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PageHeading(
-            title: data.profile.name,
-            subtitle: data.profile.area,
-            trailing: IconButton(
-              tooltip: context.tr('تحديث', 'Refresh'),
-              onPressed: reload,
-              icon: const Icon(Icons.refresh_rounded),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      AsyncSection<PharmacyProfile>(
+        key: ValueKey('overview-profile-$_version'),
+        load: PharmacyAdminApi.profile,
+        builder: (context, profile, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PageHeading(
+              title: profile.name,
+              subtitle: profile.area,
+              trailing: IconButton(
+                tooltip: context.tr('تحديث', 'Refresh'),
+                onPressed: () => setState(() => _version++),
+                icon: const Icon(Icons.refresh_rounded),
+              ),
             ),
+            Wrap(
+              spacing: ShifaSpacing.sm,
+              runSpacing: ShifaSpacing.sm,
+              children: [
+                KpiCard(
+                  label: context.tr('التقييم', 'Rating'),
+                  value: profile.averageRating == null
+                      ? '—'
+                      : '${profile.averageRating!.toStringAsFixed(1)} (${profile.ratingCount})',
+                  icon: Icons.star_outline_rounded,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      AsyncSection<PharmacyAlerts>(
+        key: ValueKey('overview-alerts-$_version'),
+        load: PharmacyAdminApi.alerts,
+        builder: (context, alerts, _) => _PharmacyAlertsSection(alerts: alerts),
+      ),
+      AsyncSection<ReportSummary>(
+        key: ValueKey('overview-summary-$_version'),
+        load: () => PharmacyAdminApi.summary(lastDays(30)),
+        builder: (context, summary, _) => Wrap(
+          spacing: ShifaSpacing.sm,
+          runSpacing: ShifaSpacing.sm,
+          children: [
+            KpiCard(
+              label: context.tr('إيراد آخر 30 يومًا', 'Revenue, last 30 days'),
+              value: shekel(summary.revenue),
+              icon: Icons.payments_outlined,
+            ),
+            KpiCard(
+              label: context.tr('طلبات مكتملة', 'Completed orders'),
+              value: '${summary.completedOrders}',
+              icon: Icons.check_circle_outline,
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+class _PharmacyAlertsSection extends StatelessWidget {
+  const _PharmacyAlertsSection({required this.alerts});
+
+  final PharmacyAlerts alerts;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      BlockTitle(context.tr('تنبيهات المخزون', 'Stock alerts')),
+      Wrap(
+        spacing: ShifaSpacing.sm,
+        runSpacing: ShifaSpacing.sm,
+        children: [
+          KpiCard(
+            label: context.tr('طلبات بانتظار قرارك', 'Orders waiting for you'),
+            value: '${alerts.pendingOrders}',
+            icon: Icons.pending_actions_outlined,
+            color: alerts.pendingOrders > 0
+                ? ShifaColors.warning
+                : ShifaColors.success,
           ),
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
+          KpiCard(
+            label: context.tr('وصفات للمراجعة', 'Prescriptions to review'),
+            value: '${alerts.prescriptionsToReview}',
+            icon: Icons.description_outlined,
+            color: alerts.prescriptionsToReview > 0
+                ? ShifaColors.warning
+                : ShifaColors.success,
+          ),
+        ],
+      ),
+      if (alerts.alerts.isEmpty)
+        SectionCard(
+          color: ShifaColors.successContainer,
+          borderColor: ShifaColors.border,
+          child: Row(
             children: [
-              KpiCard(
-                label: context.tr(
-                  'طلبات بانتظار قرارك',
-                  'Orders waiting for you',
+              const Icon(
+                Icons.check_circle_outline_rounded,
+                color: ShifaColors.success,
+              ),
+              const SizedBox(width: ShifaSpacing.sm),
+              Expanded(
+                child: Text(
+                  context.tr(
+                    'لا توجد تنبيهات. لتفعيل التنبيهات سجّل كمية وتاريخ انتهاء لأدويتك في تبويب المخزون.',
+                    'No alerts. To get alerts, set a quantity and an expiry date for your medicines in the Stock tab.',
+                  ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: ShifaColors.textSecondary, height: 1.5),
                 ),
-                value: '${alerts.pendingOrders}',
-                icon: Icons.pending_actions_outlined,
-                color: alerts.pendingOrders > 0
-                    ? const Color(0xFF9B5727)
-                    : shifaDeepGreen,
-              ),
-              KpiCard(
-                label: context.tr('وصفات للمراجعة', 'Prescriptions to review'),
-                value: '${alerts.prescriptionsToReview}',
-                icon: Icons.description_outlined,
-                color: alerts.prescriptionsToReview > 0
-                    ? const Color(0xFF9B5727)
-                    : shifaDeepGreen,
-              ),
-              KpiCard(
-                label: context.tr(
-                  'إيراد آخر 30 يومًا',
-                  'Revenue, last 30 days',
-                ),
-                value: shekel(data.summary.revenue),
-                icon: Icons.payments_outlined,
-              ),
-              KpiCard(
-                label: context.tr('طلبات مكتملة', 'Completed orders'),
-                value: '${data.summary.completedOrders}',
-                icon: Icons.check_circle_outline,
-              ),
-              KpiCard(
-                label: context.tr('التقييم', 'Rating'),
-                value: data.profile.averageRating == null
-                    ? '—'
-                    : '${data.profile.averageRating!.toStringAsFixed(1)} (${data.profile.ratingCount})',
-                icon: Icons.star_outline_rounded,
               ),
             ],
           ),
-          BlockTitle(context.tr('تنبيهات المخزون', 'Stock alerts')),
-          if (alerts.alerts.isEmpty)
-            SectionCard(
-              child: Row(
-                children: [
-                  const Icon(Icons.check_circle_outline, color: shifaGreen),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      context.tr(
-                        'لا توجد تنبيهات. لتفعيل التنبيهات سجّل كمية وتاريخ انتهاء لأدويتك في تبويب المخزون.',
-                        'No alerts. To get alerts, set a quantity and an expiry date for your medicines in the Stock tab.',
-                      ),
-                      style: const TextStyle(color: shifaMuted, height: 1.5),
-                    ),
-                  ),
-                ],
+        ),
+      for (final alert in alerts.alerts)
+        SectionCard(
+          margin: const EdgeInsetsDirectional.only(bottom: ShifaSpacing.sm),
+          color: alert.severity == 'urgent'
+              ? ShifaColors.errorContainer
+              : ShifaColors.warningContainer,
+          borderColor: alert.severity == 'urgent'
+              ? ShifaColors.error.withValues(alpha: 0.24)
+              : ShifaColors.warning.withValues(alpha: 0.24),
+          child: Row(
+            children: [
+              Icon(
+                alert.severity == 'urgent'
+                    ? Icons.error_outline_rounded
+                    : Icons.warning_amber_rounded,
+                color: alert.color,
               ),
-            ),
-          for (final alert in alerts.alerts)
-            SectionCard(
-              margin: const EdgeInsets.only(bottom: 8),
-              color: alert.color.withValues(alpha: 0.07),
-              borderColor: alert.color.withValues(alpha: 0.3),
-              child: Row(
-                children: [
-                  Icon(
-                    alert.severity == 'urgent'
-                        ? Icons.error_outline_rounded
-                        : Icons.warning_amber_rounded,
-                    color: alert.color,
+              const SizedBox(width: ShifaSpacing.sm),
+              Expanded(
+                child: Text(
+                  alert.message(context),
+                  style: TextStyle(
+                    color: alert.severity == 'urgent'
+                        ? ShifaColors.error
+                        : ShifaColors.warning,
+                    fontWeight: FontWeight.w700,
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      alert.message(context),
-                      style: TextStyle(
-                        color: alert.color,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-        ],
-      );
-    },
+            ],
+          ),
+        ),
+    ],
   );
 }
 
@@ -222,8 +251,8 @@ class _OrdersTabState extends State<_OrdersTab> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Wrap(
-        spacing: 8,
-        runSpacing: 8,
+        spacing: ShifaSpacing.xs,
+        runSpacing: ShifaSpacing.xs,
         children: [
           for (final status in _statusFilters)
             ChoiceChip(
@@ -240,7 +269,7 @@ class _OrdersTabState extends State<_OrdersTab> {
             ),
         ],
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: ShifaSpacing.md),
       AsyncSection<List<OrderSummary>>(
         key: ValueKey('orders$_version'),
         load: () => PharmacyAdminApi.orders(status: _status),
@@ -276,9 +305,11 @@ class _OrdersTabState extends State<_OrdersTab> {
             children: [
               for (final order in orders)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsetsDirectional.only(
+                    bottom: ShifaSpacing.sm,
+                  ),
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(ShifaRadii.card),
                     onTap: () async {
                       await Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -301,10 +332,11 @@ class _OrdersTabState extends State<_OrdersTab> {
                                     'طلب رقم ${order.id} · ${order.customerName ?? ''}',
                                     'Order #${order.id} · ${order.customerName ?? ''}',
                                   ),
-                                  style: const TextStyle(
-                                    color: shifaInk,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                                  style: Theme.of(context).textTheme.titleMedium
+                                      ?.copyWith(
+                                        color: ShifaColors.textPrimary,
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                 ),
                               ),
                               StatusChip(
@@ -313,25 +345,24 @@ class _OrdersTabState extends State<_OrdersTab> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: ShifaSpacing.xs),
                           Text(
                             '${order.fulfillment == 'delivery' ? context.tr('توصيل', 'Delivery') : context.tr('استلام', 'Pickup')}'
                             ' · ${context.tr('${order.itemCount} صنف', '${order.itemCount} item(s)')}'
                             ' · ${formatDateTime(order.createdAt)}',
-                            style: const TextStyle(
-                              color: shifaMuted,
-                              fontSize: 12.5,
-                            ),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: ShifaColors.textSecondary),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: ShifaSpacing.xs),
                           Row(
                             children: [
                               Text(
                                 shekel(order.total),
-                                style: const TextStyle(
-                                  color: shifaDeepGreen,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(
+                                      color: ShifaColors.primaryDark,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                               ),
                               const SizedBox(width: 12),
                               if (order.pendingPrescriptions > 0)
@@ -340,7 +371,7 @@ class _OrdersTabState extends State<_OrdersTab> {
                                     'وصفة بانتظار المراجعة',
                                     'Prescription to review',
                                   ),
-                                  color: const Color(0xFF9B5727),
+                                  color: ShifaColors.warning,
                                 ),
                             ],
                           ),

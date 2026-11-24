@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shifa_app/app/app_router.dart';
 import 'package:shifa_app/models/medicine.dart';
+import 'package:shifa_app/screens/patient/cart_screen.dart';
 import 'package:shifa_app/services/cart_store.dart';
 import 'package:shifa_app/widgets/navigation/patient_shell.dart';
+
+import 'support/test_support.dart';
 
 void main() {
   testWidgets('mobile cart navigation opens the cart with added medicine', (
@@ -86,4 +89,48 @@ void main() {
     await tester.pump();
     expect(find.text('Second test medicine'), findsNothing);
   });
+
+  testWidgets(
+    'cart groups fit desktop, tablet, and mobile in Arabic and English',
+    (tester) async {
+      final cart = CartStore.preview([]);
+      cart.addOrIncrement(
+        medicine: const Medicine(
+          id: 'responsive-cart-item',
+          name: 'Responsive medicine',
+          genericName: 'Ingredient',
+          strength: '10 mg',
+          category: 'Test',
+          requiresPrescription: false,
+        ),
+        offer: const PharmacyOffer(
+          pharmacyName: 'Shifa Pharmacy',
+          area: 'Ramallah',
+          price: 12.5,
+          available: true,
+        ),
+      );
+      const sizes = [Size(390, 844), Size(800, 1024), Size(1280, 900)];
+
+      for (final language in ['en', 'ar']) {
+        for (final size in sizes) {
+          await pumpScreen(
+            tester,
+            CartScreen(previewStore: cart),
+            size: size,
+            language: language,
+          );
+
+          expect(find.text('Responsive medicine'), findsOneWidget);
+          expect(find.text('Shifa Pharmacy'), findsOneWidget);
+          expect(find.byIcon(Icons.add_circle_outline_rounded), findsOneWidget);
+          expect(
+            Directionality.of(tester.element(find.text('Responsive medicine'))),
+            language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+          );
+          expect(tester.takeException(), isNull);
+        }
+      }
+    },
+  );
 }

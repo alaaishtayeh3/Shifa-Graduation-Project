@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../../app/app_routes.dart';
 import '../../l10n/app_locale.dart';
 import '../../models/cart_item.dart';
+import '../../models/json_helpers.dart';
 import 'cart_comparison_screen.dart';
 import '../../services/cart_store.dart';
 import '../../theme_tokens.dart';
+import '../../widgets/common_widgets.dart';
 import '../../widgets/navigation/patient_shell.dart';
 
 class CartScreen extends StatelessWidget {
@@ -29,20 +31,16 @@ class CartScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                context.tr('سلة المشتريات', 'Cart'),
-                style: Theme.of(context).textTheme.headlineMedium
-                    ?.copyWith(color: shifaInk, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 8),
+              PageHeading(title: context.tr('سلة المشتريات', 'Cart')),
               Text(
                 context.tr(
                   'الأسعار المعروضة قد تتغير حتى تؤكد الصيدلية الطلب. أتمم الطلب مع كل صيدلية على حدة.',
                   'Prices may change until the pharmacy confirms the order. Place the order with each pharmacy separately.',
                 ),
-                style: const TextStyle(color: shifaMuted, height: 1.5),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: ShifaColors.textSecondary, height: 1.5),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: ShifaSpacing.md),
               if (items.isEmpty)
                 _EmptyCart(
                   onBrowse: () =>
@@ -69,7 +67,12 @@ class CartScreen extends StatelessWidget {
                     }
                   },
                   icon: const Icon(Icons.compare_arrows_rounded),
-                  label: Text(context.tr('قارن تكلفة القائمة', 'Compare the cost of the list')),
+                  label: Text(
+                    context.tr(
+                      'قارن تكلفة القائمة',
+                      'Compare the cost of the list',
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 14),
                 for (final entry in groups.entries)
@@ -98,7 +101,7 @@ class CartScreen extends StatelessWidget {
                   ),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    color: shifaMuted,
+                    color: ShifaColors.textSecondary,
                     fontSize: 12,
                     height: 1.5,
                   ),
@@ -126,36 +129,15 @@ class _EmptyCart extends StatelessWidget {
   final VoidCallback onBrowse;
 
   @override
-  Widget build(BuildContext context) => Card(
-    color: Colors.white,
-    elevation: 0,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(18),
-      side: const BorderSide(color: Color(0xFFE9F0EC)),
+  Widget build(BuildContext context) => EmptyState(
+    icon: Icons.shopping_basket_outlined,
+    title: context.tr('السلة فارغة حاليًا', 'Your cart is empty'),
+    message: context.tr(
+      'ابدأ بالبحث عن دواء وأضفه إلى السلة من الصيدلية المناسبة.',
+      'Browse medicines and add an item from the pharmacy that suits you.',
     ),
-    child: Padding(
-      padding: const EdgeInsets.all(26),
-      child: Column(
-        children: [
-          const Icon(
-            Icons.shopping_basket_outlined,
-            color: shifaGreen,
-            size: 42,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            context.tr('السلة فارغة حاليًا', 'Your cart is empty'),
-            style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: onBrowse,
-            icon: const Icon(Icons.medication_outlined),
-            label: Text(context.tr('تصفّح الأدوية', 'Browse medicines')),
-          ),
-        ],
-      ),
-    ),
+    actionLabel: context.tr('تصفّح الأدوية', 'Browse medicines'),
+    onAction: onBrowse,
   );
 }
 
@@ -180,80 +162,79 @@ class _PharmacyGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: Colors.white,
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 14),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: Color(0xFFE9F0EC)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.local_pharmacy_outlined, color: shifaGreen),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        pharmacyName,
-                        style: const TextStyle(
-                          color: shifaInk,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        pharmacyArea,
-                        style: const TextStyle(color: shifaMuted, fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const Divider(height: 24),
-            for (final item in items)
-              _CartLine(
-                item: item,
-                onQuantityChanged: onQuantityChanged,
-                onRemove: onRemove,
+    return SectionCard(
+      padding: const EdgeInsets.all(ShifaSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.local_pharmacy_outlined,
+                color: ShifaColors.primary,
               ),
-            const Divider(height: 22),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.tr('المجموع الفرعي للصيدلية', 'Pharmacy subtotal'),
-                    style: TextStyle(
-                      color: shifaInk,
-                      fontWeight: FontWeight.w700,
+              const SizedBox(width: ShifaSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      pharmacyName,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: ShifaColors.textPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
+                    Text(
+                      pharmacyArea,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: ShifaColors.textSecondary),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const Divider(height: ShifaSpacing.xl),
+          for (final item in items)
+            _CartLine(
+              item: item,
+              onQuantityChanged: onQuantityChanged,
+              onRemove: onRemove,
+            ),
+          const Divider(height: ShifaSpacing.xl),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.tr('المجموع الفرعي للصيدلية', 'Pharmacy subtotal'),
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    color: ShifaColors.textPrimary,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                Text(
-                  '${subtotal.toStringAsFixed(2)} ₪',
-                  style: const TextStyle(
-                    color: shifaDeepGreen,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 17,
-                  ),
+              ),
+              Text(
+                shekel(subtotal),
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  color: ShifaColors.primaryDark,
+                  fontWeight: FontWeight.w800,
                 ),
-              ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: onCheckout,
+            icon: const Icon(Icons.shopping_cart_checkout_rounded),
+            label: Text(
+              context.tr(
+                'إتمام الطلب مع هذه الصيدلية',
+                'Place the order with this pharmacy',
+              ),
             ),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: onCheckout,
-              icon: const Icon(Icons.shopping_cart_checkout_rounded),
-              label: Text(context.tr('إتمام الطلب مع هذه الصيدلية', 'Place the order with this pharmacy')),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -272,12 +253,12 @@ class _CartLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.all(12),
+    margin: const EdgeInsets.only(bottom: ShifaSpacing.sm),
+    padding: const EdgeInsets.all(ShifaSpacing.sm),
     decoration: BoxDecoration(
-      color: const Color(0xFFF8FBF9),
-      borderRadius: BorderRadius.circular(13),
-      border: Border.all(color: const Color(0xFFE8EFEB)),
+      color: ShifaColors.background,
+      borderRadius: BorderRadius.circular(ShifaRadii.control),
+      border: Border.all(color: ShifaColors.borderSubtle),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -292,14 +273,15 @@ class _CartLine extends StatelessWidget {
                   Text(
                     item.medicine.name,
                     style: const TextStyle(
-                      color: shifaInk,
+                      color: ShifaColors.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     item.medicine.strength,
-                    style: const TextStyle(color: shifaMuted, fontSize: 12),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: ShifaColors.textSecondary),
                   ),
                 ],
               ),
@@ -308,8 +290,10 @@ class _CartLine extends StatelessWidget {
               tooltip: context.tr('حذف من السلة', 'Remove from cart'),
               onPressed: () => onRemove(item),
               icon: const Icon(Icons.delete_outline_rounded),
-              color: shifaMuted,
-              visualDensity: VisualDensity.compact,
+              color: ShifaColors.textSecondary,
+              style: IconButton.styleFrom(
+                minimumSize: const Size.square(ShifaSizes.touchTarget),
+              ),
             ),
           ],
         ),
@@ -322,7 +306,10 @@ class _CartLine extends StatelessWidget {
           children: [
             Text(
               '${item.unitPrice.toStringAsFixed(2)} ₪ × ${item.quantity} = ${item.lineTotal.toStringAsFixed(2)} ₪',
-              style: const TextStyle(color: shifaDeepGreen, fontSize: 13),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: ShifaColors.primaryDark,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             Row(
               mainAxisSize: MainAxisSize.min,
@@ -333,12 +320,14 @@ class _CartLine extends StatelessWidget {
                       ? () => onQuantityChanged(item, item.quantity - 1)
                       : null,
                   icon: const Icon(Icons.remove_circle_outline_rounded),
-                  visualDensity: VisualDensity.compact,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(ShifaSizes.touchTarget),
+                  ),
                 ),
                 Text(
                   '${item.quantity}',
                   style: const TextStyle(
-                    color: shifaInk,
+                    color: ShifaColors.textPrimary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -346,8 +335,10 @@ class _CartLine extends StatelessWidget {
                   tooltip: context.tr('زيادة الكمية', 'Increase quantity'),
                   onPressed: () => onQuantityChanged(item, item.quantity + 1),
                   icon: const Icon(Icons.add_circle_outline_rounded),
-                  color: shifaGreen,
-                  visualDensity: VisualDensity.compact,
+                  color: ShifaColors.primary,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(ShifaSizes.touchTarget),
+                  ),
                 ),
               ],
             ),
@@ -363,29 +354,24 @@ class _TotalCard extends StatelessWidget {
   final double total;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      color: const Color(0xFFEAF6F0),
-      borderRadius: BorderRadius.circular(17),
-    ),
+  Widget build(BuildContext context) => SectionCard(
+    color: ShifaColors.selectedSurface,
+    padding: const EdgeInsets.all(ShifaSpacing.md),
     child: Row(
       children: [
         Expanded(
           child: Text(
-            context.tr('الإجمالي العام', 'Grand total'),
-            style: const TextStyle(
-              color: shifaDeepGreen,
-              fontSize: 17,
+            context.tr('المجموع الفرعي للأدوية', 'Medicine subtotal'),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: ShifaColors.primaryDark,
               fontWeight: FontWeight.w800,
             ),
           ),
         ),
         Text(
-          '${total.toStringAsFixed(2)} ₪',
-          style: const TextStyle(
-            color: shifaDeepGreen,
-            fontSize: 20,
+          shekel(total),
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            color: ShifaColors.primaryDark,
             fontWeight: FontWeight.w800,
           ),
         ),

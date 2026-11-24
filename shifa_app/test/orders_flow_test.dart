@@ -572,5 +572,143 @@ void main() {
       expect(find.textContaining('تعذّر تحديد الصيدلية'), findsOneWidget);
       expect(find.text('إرسال الطلب'), findsNothing);
     });
+
+    testWidgets('checkout is responsive and directional in both languages', (
+      tester,
+    ) async {
+      const sizes = [Size(390, 844), Size(800, 1024), Size(1280, 900)];
+      for (final language in ['en', 'ar']) {
+        for (final size in sizes) {
+          await signInAs('patient');
+          FakeServer().on('GET', '/pharmacies/1', json: pharmacyJson());
+          await pumpScreen(
+            tester,
+            CheckoutScreen(
+              items: [_cartItem()],
+              cart: CartStore.preview([_cartItem()]),
+            ),
+            size: size,
+            language: language,
+          );
+
+          final fulfillment = find.byType(SegmentedButton<String>);
+          expect(fulfillment, findsOneWidget);
+          expect(
+            Directionality.of(tester.element(fulfillment)),
+            language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+          );
+          final selectorRect = tester.getRect(fulfillment);
+          expect(selectorRect.left, greaterThanOrEqualTo(0));
+          expect(selectorRect.right, lessThanOrEqualTo(size.width));
+          await tester.tap(find.text(language == 'en' ? 'Delivery' : 'توصيل'));
+          await tester.pumpAndSettle();
+          expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
+          expect(find.byType(TextFormField), findsNWidgets(2));
+          expect(tester.takeException(), isNull);
+        }
+      }
+    });
+  });
+
+  group('responsive order details', () {
+    testWidgets('orders list remains readable in Arabic and English', (
+      tester,
+    ) async {
+      const sizes = [Size(390, 844), Size(800, 1024), Size(1280, 900)];
+      for (final language in ['en', 'ar']) {
+        for (final size in sizes) {
+          await signInAs('patient');
+          FakeServer().on(
+            'GET',
+            '/orders',
+            json: [
+              {
+                'id': 7,
+                'status': 'pending',
+                'fulfillment': 'pickup',
+                'total': 30,
+                'createdAt': '2026-10-30T10:00:00.000Z',
+                'pharmacyName': 'Hope Pharmacy',
+                'itemCount': 2,
+              },
+            ],
+          );
+          await pumpScreen(
+            tester,
+            const OrdersScreen(),
+            size: size,
+            language: language,
+          );
+
+          final pharmacy = find.text('Hope Pharmacy');
+          expect(pharmacy, findsOneWidget);
+          expect(
+            Directionality.of(tester.element(pharmacy)),
+            language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+          );
+          expect(tester.takeException(), isNull);
+        }
+      }
+    });
+
+    testWidgets('order information stacks on phones in Arabic and English', (
+      tester,
+    ) async {
+      const sizes = [Size(390, 844), Size(800, 1024), Size(1280, 900)];
+      for (final language in ['en', 'ar']) {
+        for (final size in sizes) {
+          await signInAs('patient');
+          FakeServer().on(
+            'GET',
+            '/orders/7',
+            json: {...orderJson(), 'pharmacyName': 'Hope Pharmacy'},
+          );
+          await pumpScreen(
+            tester,
+            const OrderDetailScreen(orderId: 7),
+            size: size,
+            language: language,
+          );
+
+          final pharmacyName = find.text('Hope Pharmacy');
+          expect(pharmacyName, findsOneWidget);
+          expect(
+            Directionality.of(tester.element(pharmacyName)),
+            language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+          );
+          if (language == 'en') {
+            final pharmacyLabel = tester.getRect(find.text('Pharmacy'));
+            final pharmacyValue = tester.getRect(pharmacyName);
+            if (size.width <= 520) {
+              expect(pharmacyValue.top, greaterThan(pharmacyLabel.bottom));
+            } else {
+              expect(pharmacyValue.top, lessThan(pharmacyLabel.bottom));
+            }
+          }
+          expect(tester.takeException(), isNull);
+        }
+      }
+    });
+
+    testWidgets(
+      'completed order is presented as terminal, not active progress',
+      (tester) async {
+        await signInAs('patient');
+        FakeServer().on(
+          'GET',
+          '/orders/7',
+          json: orderJson(status: 'completed'),
+        );
+        await pumpScreen(
+          tester,
+          const OrderDetailScreen(orderId: 7),
+          language: 'en',
+        );
+
+        expect(find.text('Order completed.'), findsOneWidget);
+        expect(find.byIcon(Icons.radio_button_checked_rounded), findsNothing);
+        expect(find.byIcon(Icons.radio_button_unchecked_rounded), findsNothing);
+      },
+    );
   });
 }

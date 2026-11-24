@@ -7,6 +7,7 @@ import '../models/order.dart';
 import '../models/pharmacy_profile.dart';
 import '../models/reminder.dart';
 import '../models/rewards_summary.dart';
+import '../models/user_address.dart';
 import 'api_client.dart';
 import 'api_http.dart';
 
@@ -19,6 +20,32 @@ List<Map<String, dynamic>> _list(dynamic body) =>
 String _fileType(String filename) =>
     ApiHttp.contentTypeFor(filename) ??
     (throw const ApiException('نوع الملف غير مدعوم. استخدم JPG أو PNG أو PDF.'));
+
+/// Saved addresses for the authenticated account.
+class AddressesApi {
+  AddressesApi._();
+
+  static Future<List<UserAddress>> list() async =>
+      _list(await ApiHttp.send('GET', '/profile/addresses'))
+          .map(UserAddress.fromJson)
+          .toList();
+
+  static Future<UserAddress> create(Map<String, Object?> fields) async =>
+      UserAddress.fromJson(
+        _map(await ApiHttp.send('POST', '/profile/addresses', body: fields)),
+      );
+
+  static Future<UserAddress> update(
+    int addressId,
+    Map<String, Object?> fields,
+  ) async =>
+      UserAddress.fromJson(
+        _map(await ApiHttp.send('PATCH', '/profile/addresses/$addressId', body: fields)),
+      );
+
+  static Future<void> delete(int addressId) =>
+      ApiHttp.send('DELETE', '/profile/addresses/$addressId');
+}
 
 /// Orders and prescriptions (patients).
 class OrdersApi {

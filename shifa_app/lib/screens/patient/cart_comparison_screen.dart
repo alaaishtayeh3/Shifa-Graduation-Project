@@ -5,6 +5,7 @@ import '../../models/medicine.dart';
 import '../../l10n/app_locale.dart';
 import '../../services/api_client.dart';
 import '../../theme_tokens.dart';
+import '../../widgets/common_widgets.dart';
 import '../../widgets/async_states.dart';
 import '../../widgets/navigation/patient_shell.dart';
 
@@ -100,14 +101,15 @@ class _CartComparisonScreenState extends State<CartComparisonScreen> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          context.tr('مقارنة تكلفة القائمة', 'Compare list prices'),
-          style: Theme.of(context).textTheme.headlineMedium
-              ?.copyWith(color: shifaInk, fontWeight: FontWeight.w800),
+        PageHeading(
+          title: context.tr('مقارنة تكلفة القائمة', 'Compare list prices'),
+          subtitle: context.tr(
+            'راجع العروض المتاحة لكل دواء في قائمتك.',
+            'Review the available offers for each medicine in your list.',
+          ),
         ),
-        const SizedBox(height: 8),
         _ComparisonNotice(),
-        const SizedBox(height: 18),
+        const SizedBox(height: ShifaSpacing.md),
         if (_requestedMedicines.isEmpty)
           const _EmptyComparison()
         else
@@ -167,23 +169,25 @@ class _CartComparisonScreenState extends State<CartComparisonScreen> {
 
 class _ComparisonNotice extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFFF8E9),
-      borderRadius: BorderRadius.circular(15),
-      border: Border.all(color: const Color(0xFFF2E6C8)),
-    ),
-    child: Text(
-      context.tr(
-        'هذه مقارنة استرشادية لعروض كل دواء على حدة. لا يتوفر حاليًا معرّف صيدلية ثابت أو بيانات مخزون ووحدة بيع كافية؛ لذلك لا ندمج الصيدليات ولا نحسب إجماليًا أو نرتب الأرخص للقائمة كاملة.',
-        'This is an indicative comparison of offers for each medicine separately. The available data is not sufficient to merge pharmacy offers, calculate a basket total, or rank pharmacies for the whole list.',
-      ),
-      style: const TextStyle(
-        color: Color(0xFF78643D),
-        height: 1.5,
-        fontSize: 12,
-      ),
+  Widget build(BuildContext context) => SectionCard(
+    color: ShifaColors.warningContainer,
+    borderColor: ShifaColors.warningContainer,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.info_outline_rounded, color: ShifaColors.warning),
+        const SizedBox(width: ShifaSpacing.sm),
+        Expanded(
+          child: Text(
+            context.tr(
+              'هذه مقارنة استرشادية لعروض كل دواء على حدة. لا يتوفر حاليًا معرّف صيدلية ثابت أو بيانات مخزون ووحدة بيع كافية؛ لذلك لا ندمج الصيدليات ولا نحسب إجماليًا أو نرتب الأرخص للقائمة كاملة.',
+              'This is an indicative comparison of offers for each medicine separately. The available data is not sufficient to merge pharmacy offers, calculate a basket total, or rank pharmacies for the whole list.',
+            ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: ShifaColors.textPrimary, height: 1.5),
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -192,15 +196,11 @@ class _EmptyComparison extends StatelessWidget {
   const _EmptyComparison();
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(24),
-    child: Text(
-      context.tr(
-        'لا توجد أدوية في القائمة لمقارنتها.',
-        'There are no medicines in the list to compare.',
-      ),
-      textAlign: TextAlign.center,
-      style: TextStyle(color: shifaMuted),
+  Widget build(BuildContext context) => EmptyState(
+    icon: Icons.compare_arrows_rounded,
+    title: context.tr(
+      'لا توجد أدوية في القائمة لمقارنتها.',
+      'There are no medicines in the list to compare.',
     ),
   );
 }
@@ -209,15 +209,11 @@ class _NoOffers extends StatelessWidget {
   const _NoOffers();
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(24),
-    child: Text(
-      context.tr(
-        'لم تُرجع الخدمة عروضًا للأدوية المطلوبة.',
-        'The service returned no offers for the requested medicines.',
-      ),
-      textAlign: TextAlign.center,
-      style: TextStyle(color: shifaMuted),
+  Widget build(BuildContext context) => EmptyState(
+    icon: Icons.search_off_rounded,
+    title: context.tr(
+      'لم تُرجع الخدمة عروضًا للأدوية المطلوبة.',
+      'The service returned no offers for the requested medicines.',
     ),
   );
 }
@@ -228,12 +224,10 @@ class _PartialFailureNotice extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(13),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFFF1E8),
-      borderRadius: BorderRadius.circular(14),
-    ),
+  Widget build(BuildContext context) => SectionCard(
+    color: ShifaColors.warningContainer,
+    borderColor: ShifaColors.warningContainer,
+    padding: const EdgeInsets.all(ShifaSpacing.md),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -243,7 +237,7 @@ class _PartialFailureNotice extends StatelessWidget {
             'Could not load offers for one or more medicines. They are not marked unavailable, and the displayed results are incomplete.',
           ),
           style: const TextStyle(
-            color: Color(0xFF8A5428),
+            color: ShifaColors.warning,
             height: 1.45,
             fontSize: 12,
           ),
@@ -263,58 +257,47 @@ class _MedicineSection extends StatelessWidget {
   final _MedicineOfferResult result;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 14),
-    child: Card(
-      color: Colors.white,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: Color(0xFFE9F0EC)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              result.requested.medicine.name,
-              style: const TextStyle(
-                color: shifaInk,
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              context.tr(
-                '${result.requested.medicine.strength} · الكمية المطلوبة: ${result.requested.quantity}',
-                '${result.requested.medicine.strength} · Requested quantity: ${result.requested.quantity}',
-              ),
-              style: const TextStyle(color: shifaMuted, fontSize: 12),
-            ),
-            const SizedBox(height: 12),
-            if (result.failed)
-              Text(
-                context.tr(
-                  'تعذر تحميل عروض هذا الدواء. أعد المحاولة؛ لم يُعتبر غير متوفر.',
-                  'Could not load this medicine’s offers. Retry; it is not marked unavailable.',
-                ),
-                style: TextStyle(color: Color(0xFF8A5428), height: 1.45),
-              )
-            else if (result.offers.isEmpty)
-              Text(
-                context.tr(
-                  'لا توجد عروض مرجعة لهذا الدواء.',
-                  'There are no reference offers for this medicine.',
-                ),
-                style: TextStyle(color: shifaMuted),
-              )
-            else
-              for (final offer in result.offers) _OfferRow(offer: offer),
-          ],
+  Widget build(BuildContext context) => SectionCard(
+    padding: const EdgeInsets.all(ShifaSpacing.md),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          result.requested.medicine.name,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            color: ShifaColors.textPrimary,
+            fontWeight: FontWeight.w800,
+          ),
         ),
-      ),
+        const SizedBox(height: 4),
+        Text(
+          context.tr(
+            '${result.requested.medicine.strength} · الكمية المطلوبة: ${result.requested.quantity}',
+            '${result.requested.medicine.strength} · Requested quantity: ${result.requested.quantity}',
+          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: ShifaColors.textSecondary),
+        ),
+        const SizedBox(height: 12),
+        if (result.failed)
+          Text(
+            context.tr(
+              'تعذر تحميل عروض هذا الدواء. أعد المحاولة؛ لم يُعتبر غير متوفر.',
+              'Could not load this medicine’s offers. Retry; it is not marked unavailable.',
+            ),
+            style: TextStyle(color: ShifaColors.warning, height: 1.45),
+          )
+        else if (result.offers.isEmpty)
+          Text(
+            context.tr(
+              'لا توجد عروض مرجعة لهذا الدواء.',
+              'There are no reference offers for this medicine.',
+            ),
+            style: TextStyle(color: ShifaColors.textSecondary),
+          )
+        else
+          for (final offer in result.offers) _OfferRow(offer: offer),
+      ],
     ),
   );
 }
@@ -355,14 +338,11 @@ class _OfferRow extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(top: 9),
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: const Color(0xFFF8FBF9),
-      borderRadius: BorderRadius.circular(13),
-      border: Border.all(color: const Color(0xFFE7EFEB)),
-    ),
+  Widget build(BuildContext context) => SectionCard(
+    margin: const EdgeInsetsDirectional.only(top: ShifaSpacing.sm),
+    padding: const EdgeInsets.all(ShifaSpacing.sm),
+    color: ShifaColors.background,
+    borderColor: ShifaColors.borderSubtle,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -370,10 +350,10 @@ class _OfferRow extends StatelessWidget {
           children: [
             const Icon(
               Icons.local_pharmacy_outlined,
-              color: shifaGreen,
+              color: ShifaColors.primary,
               size: 19,
             ),
-            const SizedBox(width: 7),
+            const SizedBox(width: ShifaSpacing.xs),
             Expanded(
               child: Text(
                 offer.pharmacyName.isEmpty
@@ -382,8 +362,8 @@ class _OfferRow extends StatelessWidget {
                         'Pharmacy name unavailable',
                       )
                     : offer.pharmacyName,
-                style: const TextStyle(
-                  color: shifaInk,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: ShifaColors.textPrimary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -394,7 +374,8 @@ class _OfferRow extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             offer.area!,
-            style: const TextStyle(color: shifaMuted, fontSize: 12),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: ShifaColors.textSecondary),
           ),
         ],
         const SizedBox(height: 7),
@@ -413,26 +394,28 @@ class _OfferRow extends StatelessWidget {
                   'السعر المعروض: ${offer.price!.toStringAsFixed(2)} ${offer.currency}',
                   'Listed price: ${offer.price!.toStringAsFixed(2)} ${offer.currency}',
                 ),
-          style: const TextStyle(
-            color: shifaDeepGreen,
-            fontWeight: FontWeight.w700,
+          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            color: ShifaColors.primaryDark,
+            fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          _availabilityLabel(context),
-          style: TextStyle(
-            color: offer.available == false
-                ? const Color(0xFF9B672E)
-                : shifaMuted,
-            fontSize: 12,
-            height: 1.4,
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: StatusChip(
+            label: _availabilityLabel(context),
+            color: offer.available == true
+                ? ShifaColors.success
+                : offer.available == false
+                ? ShifaColors.error
+                : ShifaColors.info,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           _stockLabel(context),
-          style: const TextStyle(color: shifaMuted, fontSize: 11, height: 1.4),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: ShifaColors.textSecondary, height: 1.4),
         ),
         const SizedBox(height: 4),
         Text(
@@ -445,7 +428,8 @@ class _OfferRow extends StatelessWidget {
                   'معرّف الصيدلية متاح في هذه الاستجابة، لكن لا يوجد عقد معتمد أو بيانات كافية لتأكيد القائمة كاملة.',
                   'A pharmacy ID is present, but the response does not provide enough confirmed data to total the whole list.',
                 ),
-          style: const TextStyle(color: shifaMuted, fontSize: 11, height: 1.4),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: ShifaColors.textSecondary, height: 1.4),
         ),
       ],
     ),

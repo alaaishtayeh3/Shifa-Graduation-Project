@@ -34,6 +34,55 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
     });
   }
 
+  void _clearSearch() {
+    _controller.clear();
+    _search('');
+  }
+
+  String _errorMessage(BuildContext context, Object? error) {
+    if (error is ApiException) {
+      final statusCode =
+          error.statusCode ??
+          int.tryParse(
+            RegExp(r'خطأ من الخادم \((\d+)\)')
+                    .firstMatch(error.message)
+                    ?.group(1) ??
+                '',
+          );
+      if (statusCode != null) {
+        return context.tr(
+          'خطأ من الخادم ($statusCode).',
+          'Server error ($statusCode).',
+        );
+      }
+      if (error.message == 'انتهت مهلة الاتصال بالخادم.') {
+        return context.tr(
+          'انتهت مهلة الاتصال بالخادم.',
+          'The request timed out. Please try again.',
+        );
+      }
+      if (error.message.startsWith('تعذّر الاتصال بالخادم')) {
+        return context.tr(
+          'تعذّر الاتصال بالخادم. تأكد من تشغيله ثم حاول مرة أخرى.',
+          'Could not connect to the server. Check the connection and retry.',
+        );
+      }
+      // Preserve unfamiliar details for Arabic users; avoid displaying an
+      // untranslated API message to English users.
+      return context.tr(
+        error.message,
+        'Could not load medicines. Please retry.',
+      );
+    }
+    final details = error?.toString() ?? '';
+    return context.tr(
+      'تعذر تحميل الأدوية: $details',
+      'Could not load medicines: $details',
+    );
+  }
+
+  void _onSearchTextChanged(String _) => setState(() {});
+
   @override
   void dispose() {
     _controller.dispose();
@@ -48,48 +97,81 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            context.tr('الأدوية', 'Medicines'),
-            style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(color: shifaInk, fontWeight: FontWeight.w800),
+          PageHeading(
+            title: context.tr('الأدوية', 'Medicines'),
+            subtitle: context.tr(
+              'ابحث عن دواء، وافتح تفاصيله لمقارنة العروض بين الصيدليات.',
+              'Search for a medicine, open its details, and compare pharmacy offers.',
+            ),
           ),
-          const SizedBox(height: 7),
+          SectionCard(
+            padding: const EdgeInsets.all(ShifaSpacing.sm),
+            child: TextField(
+              controller: _controller,
+              textInputAction: TextInputAction.search,
+              onSubmitted: _search,
+              onChanged: _onSearchTextChanged,
+              decoration: InputDecoration(
+                hintText: context.tr(
+                  'اسم الدواء أو المادة الفعالة',
+                  'Medicine or active ingredient',
+                ),
+                prefixIcon: const Icon(
+                  Icons.search_rounded,
+                  color: ShifaColors.primary,
+                ),
+                suffixIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: context.tr('بحث', 'Search'),
+                      onPressed: () => _search(_controller.text),
+                      icon: const Icon(Icons.search_rounded),
+                    ),
+                    if (_controller.text.isNotEmpty)
+                      IconButton(
+                        tooltip: context.tr('مسح البحث', 'Clear search'),
+                        onPressed: _clearSearch,
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                  ],
+                ),
+                filled: true,
+                fillColor: ShifaColors.surface,
+                contentPadding: const EdgeInsetsDirectional.fromSTEB(
+                  ShifaSpacing.md,
+                  ShifaSpacing.md,
+                  ShifaSpacing.md,
+                  ShifaSpacing.md,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(ShifaRadii.control),
+                  borderSide: const BorderSide(color: ShifaColors.border),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(ShifaRadii.control),
+                  borderSide: const BorderSide(color: ShifaColors.border),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(ShifaRadii.control),
+                  borderSide: const BorderSide(
+                    color: ShifaColors.primary,
+                    width: 1.5,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: ShifaSpacing.sm),
           Text(
             context.tr(
-              'ابحث عن دواء، ثم افتح مقارنة العروض بين الصيدليات.',
-              'Search for a medicine, then open the comparison of offers between pharmacies.',
+              'نطاق البحث: اسم الدواء والمادة الفعالة.',
+              'Search matches medicine names and active ingredients.',
             ),
-            style: const TextStyle(color: shifaMuted),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: ShifaColors.textSecondary),
           ),
-          const SizedBox(height: 18),
-          TextField(
-            controller: _controller,
-            textInputAction: TextInputAction.search,
-            onSubmitted: _search,
-            decoration: InputDecoration(
-              hintText: context.tr(
-                'اسم الدواء أو المادة الفعالة',
-                'Medicine or active ingredient',
-              ),
-              prefixIcon: const Icon(Icons.search, color: shifaGreen),
-              suffixIcon: IconButton(
-                tooltip: context.tr('بحث', 'Search'),
-                onPressed: () => _search(_controller.text),
-                icon: const Icon(Icons.arrow_forward_rounded),
-              ),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: const BorderSide(color: Color(0xFFE7EFEB)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: const BorderSide(color: Color(0xFFE7EFEB)),
-              ),
-            ),
-          ),
-          const SizedBox(height: 18),
+          const SizedBox(height: ShifaSpacing.md),
           FutureBuilder<List<Medicine>>(
             future: _medicines,
             builder: (context, snapshot) {
@@ -98,7 +180,7 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
               }
               if (snapshot.hasError) {
                 return ErrorBlock(
-                  message: snapshot.error.toString(),
+                  message: _errorMessage(context, snapshot.error),
                   onRetry: () => _search(_controller.text),
                 );
               }
@@ -136,7 +218,7 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
                 children: [
                   for (final medicine in matches)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.only(bottom: ShifaSpacing.sm),
                       child: _MedicineCard(medicine: medicine),
                     ),
                 ],
@@ -155,99 +237,87 @@ class _MedicineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: Colors.white,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: Color(0xFFE9F0EC)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(17),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final compact = constraints.maxWidth < 520;
-            final details = Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  medicine.name,
-                  style: const TextStyle(
-                    color: shifaInk,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
+    return SectionCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.all(ShifaSpacing.md),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < ShifaBreakpoints.compact;
+          final details = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                medicine.name,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: ShifaColors.textPrimary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: ShifaSpacing.xxs),
+              Text(
+                medicine.genericName,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: ShifaColors.textSecondary),
+              ),
+              const SizedBox(height: ShifaSpacing.xxs),
+              Text(
+                '${context.tr('التركيز', 'Strength')}: ${medicine.strength}',
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: ShifaColors.textSecondary),
+              ),
+              const SizedBox(height: ShifaSpacing.sm),
+              Wrap(
+                spacing: ShifaSpacing.xs,
+                runSpacing: ShifaSpacing.xs,
+                children: [
+                  StatusChip(label: medicine.category, color: ShifaColors.info),
+                  StatusChip(
+                    label: medicine.requiresPrescription
+                        ? context.tr('يتطلب وصفة', 'Prescription required')
+                        : context.tr(
+                            'لا يتطلب وصفة',
+                            'No prescription required',
+                          ),
+                    color: medicine.requiresPrescription
+                        ? ShifaColors.warning
+                        : ShifaColors.success,
                   ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  '${medicine.genericName} · ${medicine.strength}',
-                  style: const TextStyle(color: shifaMuted, height: 1.5),
-                ),
-                const SizedBox(height: 9),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 7,
-                  children: [
-                    _Tag(label: medicine.category),
-                    if (medicine.requiresPrescription)
-                      _Tag(
-                        label: context.tr('يتطلب وصفة', 'Needs a prescription'),
-                        warning: true,
-                      ),
-                    _Tag(
-                      label: context.tr(
-                        '${medicine.offerCount} عروض',
-                        '${medicine.offerCount} offers',
-                      ),
+                  StatusChip(
+                    label: context.tr(
+                      '${medicine.offerCount} عروض',
+                      '${medicine.offerCount} offers',
                     ),
+                    color: ShifaColors.info,
+                  ),
+                ],
+              ),
+            ],
+          );
+          final action = FilledButton.tonalIcon(
+            onPressed: () => Navigator.of(
+              context,
+            ).pushNamed(AppRoutes.patientMedicineDetail, arguments: medicine),
+            icon: const Icon(Icons.compare_arrows_rounded),
+            label: Text(context.tr('تفاصيل الدواء', 'View details')),
+          );
+          return compact
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    details,
+                    const SizedBox(height: ShifaSpacing.md),
+                    action,
                   ],
-                ),
-              ],
-            );
-            final action = FilledButton.tonalIcon(
-              onPressed: () => Navigator.of(
-                context,
-              ).pushNamed(AppRoutes.patientMedicineDetail, arguments: medicine),
-              icon: const Icon(Icons.compare_arrows_rounded),
-              label: Text(context.tr('تفاصيل الدواء', 'View details')),
-            );
-            return compact
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [details, const SizedBox(height: 14), action],
-                  )
-                : Row(
-                    children: [
-                      Expanded(child: details),
-                      const SizedBox(width: 16),
-                      action,
-                    ],
-                  );
-          },
-        ),
+                )
+              : Row(
+                  children: [
+                    Expanded(child: details),
+                    const SizedBox(width: ShifaSpacing.md),
+                    action,
+                  ],
+                );
+        },
       ),
     );
   }
-}
-
-class _Tag extends StatelessWidget {
-  const _Tag({required this.label, this.warning = false});
-  final String label;
-  final bool warning;
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-    decoration: BoxDecoration(
-      color: warning ? const Color(0xFFFFF1E8) : const Color(0xFFEAF6F0),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(
-        fontSize: 11,
-        color: warning ? const Color(0xFF9B5727) : shifaDeepGreen,
-        fontWeight: FontWeight.w600,
-      ),
-    ),
-  );
 }

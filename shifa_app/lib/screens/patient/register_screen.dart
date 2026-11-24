@@ -43,14 +43,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
     final session = widget.session ?? AuthSession.instance;
     try {
-      await session.register(name: _name.text, email: _email.text, password: _password.text);
-      if (mounted) Navigator.of(context).pushReplacementNamed(AppRoutes.patientAccount);
+      await session.register(
+        name: _name.text,
+        email: _email.text,
+        password: _password.text,
+      );
+      if (mounted)
+        Navigator.of(context).pushReplacementNamed(AppRoutes.patientAccount);
     } catch (_) {
       if (mounted) {
         setState(() {
           _error =
               session.errorMessage ??
-              context.tr('تعذّر إنشاء الحساب. حاول مرة أخرى.', 'Could not create the account. Please try again.');
+              context.tr(
+                'تعذّر إنشاء الحساب. حاول مرة أخرى.',
+                'Could not create the account. Please try again.',
+              );
         });
       }
     } finally {
@@ -58,12 +66,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  InputDecoration _decoration(String label, IconData icon, {Widget? suffix}) => InputDecoration(
-    labelText: label,
-    prefixIcon: Icon(icon),
-    border: const OutlineInputBorder(),
-    suffixIcon: suffix,
-  );
+  InputDecoration _decoration(String label, IconData icon, {Widget? suffix}) =>
+      InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon),
+        filled: true,
+        fillColor: ShifaColors.surface,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ShifaRadii.control),
+          borderSide: const BorderSide(color: ShifaColors.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ShifaRadii.control),
+          borderSide: const BorderSide(color: ShifaColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(ShifaRadii.control),
+          borderSide: const BorderSide(color: ShifaColors.primary, width: 1.5),
+        ),
+        suffixIcon: suffix,
+      );
 
   @override
   Widget build(BuildContext context) => PatientShell(
@@ -76,11 +98,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
           color: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
-            side: const BorderSide(color: Color(0xFFE9F0EC)),
+            borderRadius: BorderRadius.circular(ShifaRadii.panel),
+            side: const BorderSide(color: ShifaColors.border),
           ),
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(ShifaSpacing.xl),
             child: Form(
               key: _formKey,
               child: Column(
@@ -108,7 +130,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     controller: _name,
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.name],
-                    decoration: _decoration(context.tr('الاسم', 'Name'), Icons.badge_outlined),
+                    decoration: _decoration(
+                      context.tr('الاسم', 'Name'),
+                      Icons.badge_outlined,
+                    ),
                     validator: (v) => v == null || v.trim().isEmpty
                         ? context.tr('أدخل اسمك.', 'Enter your name.')
                         : null,
@@ -119,11 +144,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.email],
-                    decoration: _decoration(context.tr('البريد الإلكتروني', 'Email'), Icons.email_outlined),
+                    decoration: _decoration(
+                      context.tr('البريد الإلكتروني', 'Email'),
+                      Icons.email_outlined,
+                    ),
                     validator: (v) {
                       final value = v?.trim() ?? '';
                       if (!value.contains('@') || !value.contains('.')) {
-                        return context.tr('أدخل بريدًا إلكترونيًا صحيحًا.', 'Enter a valid email.');
+                        return context.tr(
+                          'أدخل بريدًا إلكترونيًا صحيحًا.',
+                          'Enter a valid email.',
+                        );
                       }
                       return null;
                     },
@@ -135,15 +166,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.newPassword],
                     decoration: _decoration(
-                      context.tr('كلمة المرور (8 أحرف على الأقل)', 'Password (at least 8 characters)'),
+                      context.tr(
+                        'كلمة المرور (8 أحرف على الأقل)',
+                        'Password (at least 8 characters)',
+                      ),
                       Icons.lock_outline_rounded,
                       suffix: IconButton(
                         onPressed: () => setState(() => _obscure = !_obscure),
-                        icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                        icon: Icon(
+                          _obscure
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
                       ),
                     ),
                     validator: (v) => (v ?? '').length < 8
-                        ? context.tr('كلمة المرور قصيرة (8 أحرف على الأقل).', 'Password is too short (8 characters minimum).')
+                        ? context.tr(
+                            'كلمة المرور قصيرة (8 أحرف على الأقل).',
+                            'Password is too short (8 characters minimum).',
+                          )
                         : null,
                   ),
                   const SizedBox(height: 14),
@@ -152,9 +193,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     obscureText: _obscure,
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _submit(),
-                    decoration: _decoration(context.tr('تأكيد كلمة المرور', 'Confirm password'), Icons.lock_outline_rounded),
+                    decoration: _decoration(
+                      context.tr('تأكيد كلمة المرور', 'Confirm password'),
+                      Icons.lock_outline_rounded,
+                    ),
                     validator: (v) => v != _password.text
-                        ? context.tr('كلمتا المرور غير متطابقتين.', 'The passwords do not match.')
+                        ? context.tr(
+                            'كلمتا المرور غير متطابقتين.',
+                            'The passwords do not match.',
+                          )
                         : null,
                   ),
                   if (_error != null) ...[
@@ -176,17 +223,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         : const Icon(Icons.person_add_alt_1_rounded),
                     label: Text(
                       _submitting
-                          ? context.tr('جارٍ إنشاء الحساب...', 'Creating account...')
+                          ? context.tr(
+                              'جارٍ إنشاء الحساب...',
+                              'Creating account...',
+                            )
                           : context.tr('إنشاء حساب', 'Create account'),
                     ),
-                    style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(
+                        ShifaSizes.touchTarget,
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(ShifaRadii.control),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 10),
                   TextButton(
                     onPressed: _submitting
                         ? null
-                        : () => Navigator.of(context).pushReplacementNamed(AppRoutes.login),
-                    child: Text(context.tr('لديك حساب؟ سجّل الدخول', 'Already have an account? Sign in')),
+                        : () =>
+                              Navigator.of(context)
+                                  .pushReplacementNamed(AppRoutes.login),
+                    child: Text(
+                      context.tr(
+                        'لديك حساب؟ سجّل الدخول',
+                        'Already have an account? Sign in',
+                      ),
+                    ),
                   ),
                 ],
               ),

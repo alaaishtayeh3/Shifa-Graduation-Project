@@ -31,7 +31,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 
   // Patients land on the home page; staff on their own dashboard.
-  String _routeFor(String? role) => role == 'pharmacy_admin' || role == 'platform_admin'
+  String _routeFor(String? role) =>
+      role == 'pharmacy_admin' || role == 'platform_admin'
       ? homeRouteForRole(role)
       : AppRoutes.patientHome;
 
@@ -44,18 +45,27 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           if (mounted) _go(_routeFor(_session.user?.role));
         });
       }
-      final checking = _session.isAuthenticated || _session.status == AuthSessionStatus.restoring;
+      final checking =
+          _session.isAuthenticated ||
+          _session.status == AuthSessionStatus.restoring;
 
       return Scaffold(
-        backgroundColor: const Color(0xFFF8FBF9),
+        backgroundColor: ShifaColors.background,
         body: LayoutBuilder(
           builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 900;
-            final panel = _Options(checking: checking, showBrand: !wide, onGo: _go);
+            final wide = constraints.maxWidth >= ShifaBreakpoints.wide;
+            final panel = _Options(
+              checking: checking,
+              showBrand: !wide,
+              onGo: _go,
+            );
             if (!wide) return SafeArea(child: panel);
             return Row(
               children: [
-                const Expanded(flex: 5, child: AuthBrandPanel()),
+                const Expanded(
+                  flex: 5,
+                  child: AuthBrandPanel(showBackgroundImage: true),
+                ),
                 Expanded(flex: 4, child: SafeArea(child: panel)),
               ],
             );
@@ -67,7 +77,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
 }
 
 class _Options extends StatelessWidget {
-  const _Options({required this.checking, required this.showBrand, required this.onGo});
+  const _Options({
+    required this.checking,
+    required this.showBrand,
+    required this.onGo,
+  });
 
   final bool checking;
   final bool showBrand;
@@ -77,7 +91,7 @@ class _Options extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 0),
         child: Row(
           children: [
             const Spacer(),
@@ -89,7 +103,7 @@ class _Options extends StatelessWidget {
       Expanded(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            padding: const EdgeInsetsDirectional.fromSTEB(24, 20, 24, 20),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: checking
@@ -98,15 +112,21 @@ class _Options extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (showBrand) ...[
-                          const Center(child: AuthBrandMark(onDark: false)),
+                          const Center(
+                            child: AuthBrandMark(
+                              onDark: false,
+                              transparentLogo: true,
+                            ),
+                          ),
                           const SizedBox(height: 28),
                         ],
                         Text(
                           context.tr('مرحبًا بك في شفاء', 'Welcome to Shifa'),
-                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                            color: shifaInk,
-                            fontWeight: FontWeight.w800,
-                          ),
+                          style: Theme.of(context).textTheme.headlineMedium
+                              ?.copyWith(
+                                color: shifaInk,
+                                fontWeight: FontWeight.w800,
+                              ),
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -114,7 +134,10 @@ class _Options extends StatelessWidget {
                             'سجّل الدخول أو أنشئ حسابًا، أو تصفّح كزائر.',
                             'Sign in or create an account, or just look around as a guest.',
                           ),
-                          style: const TextStyle(color: shifaMuted, height: 1.5),
+                          style: const TextStyle(
+                            color: shifaMuted,
+                            height: 1.5,
+                          ),
                         ),
                         const SizedBox(height: 28),
                         FilledButton.icon(
@@ -127,15 +150,21 @@ class _Options extends StatelessWidget {
                         OutlinedButton.icon(
                           onPressed: () => onGo(AppRoutes.register),
                           icon: const Icon(Icons.person_add_alt_1_rounded),
-                          label: Text(context.tr('إنشاء حساب', 'Create account')),
+                          label: Text(
+                            context.tr('إنشاء حساب', 'Create account'),
+                          ),
                           style: _buttonShape(outlined: true),
                         ),
                         const SizedBox(height: 12),
                         TextButton.icon(
                           onPressed: () => onGo(AppRoutes.patientHome),
                           icon: const Icon(Icons.explore_outlined),
-                          label: Text(context.tr('المتابعة كزائر', 'Continue as guest')),
-                          style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
+                          label: Text(
+                            context.tr('المتابعة كزائر', 'Continue as guest'),
+                          ),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -144,7 +173,11 @@ class _Options extends StatelessWidget {
                             'You can search medicines and compare prices without an account. Sign in later to place orders and keep your details.',
                           ),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: shifaMuted, fontSize: 13, height: 1.5),
+                          style: const TextStyle(
+                            color: shifaMuted,
+                            fontSize: 13,
+                            height: 1.5,
+                          ),
                         ),
                       ],
                     ),
@@ -155,10 +188,24 @@ class _Options extends StatelessWidget {
     ],
   );
 
-  ButtonStyle _buttonShape({bool outlined = false}) => (outlined
-      ? OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFDCE7E1)), backgroundColor: Colors.white)
-      : FilledButton.styleFrom()).copyWith(
-    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 16)),
-    shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-  );
+  ButtonStyle _buttonShape({bool outlined = false}) =>
+      (outlined
+              ? OutlinedButton.styleFrom(
+                  side: const BorderSide(color: Color(0xFFDCE7E1)),
+                  backgroundColor: Colors.white,
+                )
+              : FilledButton.styleFrom())
+          .copyWith(
+            minimumSize: const WidgetStatePropertyAll(
+              Size.fromHeight(ShifaSizes.touchTarget),
+            ),
+            padding: const WidgetStatePropertyAll(
+              EdgeInsets.symmetric(vertical: 14),
+            ),
+            shape: WidgetStatePropertyAll(
+              RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(ShifaRadii.control),
+              ),
+            ),
+          );
 }

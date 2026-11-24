@@ -9,6 +9,7 @@ import '../../services/cart_store.dart';
 import '../../services/patient_api.dart';
 import '../../theme_tokens.dart';
 import '../../widgets/async_states.dart';
+import '../../widgets/common_widgets.dart';
 import '../../widgets/navigation/patient_shell.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -50,7 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
               setState(() => _selectedArea = area.isEmpty ? null : area),
           onCartTap: _openCart,
         ),
-        const SizedBox(height: 30),
+        const SizedBox(height: ShifaSpacing.section),
         _SectionHeading(
           title: context.tr('أدوية وعروض', 'Medicines and offers'),
           subtitle: context.tr(
@@ -58,9 +59,12 @@ class _HomeScreenState extends State<HomeScreen> {
             'Explore medicines and compare prices between pharmacies.',
           ),
         ),
-        const SizedBox(height: 14),
-        const _OffersPreview(),
-        const SizedBox(height: 27),
+        const SizedBox(height: ShifaSpacing.sm),
+        const SectionCard(
+          padding: EdgeInsets.all(ShifaSpacing.md),
+          child: _OffersPreview(),
+        ),
+        const SizedBox(height: ShifaSpacing.lg),
         _SectionHeading(
           title: context.tr(
             'صيدليات ضمن الدليل',
@@ -76,9 +80,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   'Pharmacies in $_selectedArea.',
                 ),
         ),
-        const SizedBox(height: 14),
-        _PharmacyPreview(selectedArea: _selectedArea),
-        const SizedBox(height: 27),
+        const SizedBox(height: ShifaSpacing.sm),
+        SectionCard(
+          padding: const EdgeInsets.all(ShifaSpacing.md),
+          child: _PharmacyPreview(selectedArea: _selectedArea),
+        ),
+        const SizedBox(height: ShifaSpacing.lg),
         _SectionHeading(
           title: context.tr('خدمات المستخدم', 'Your services'),
           subtitle: context.tr(
@@ -527,7 +534,7 @@ class _HomeHero extends StatelessWidget {
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
           ),
-          borderRadius: BorderRadius.circular(25),
+          borderRadius: BorderRadius.circular(ShifaRadii.panel),
         ),
         child: Stack(
           children: [
@@ -544,7 +551,9 @@ class _HomeHero extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: EdgeInsets.all(mobile ? 19 : 30),
+              padding: EdgeInsets.all(
+                mobile ? ShifaSpacing.md : ShifaSpacing.xl,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

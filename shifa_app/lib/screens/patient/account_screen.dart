@@ -6,6 +6,9 @@ import '../../models/user_profile.dart';
 import '../../services/auth_session.dart';
 import '../../theme_tokens.dart';
 import '../../widgets/navigation/patient_shell.dart';
+import 'addresses_screen.dart';
+import 'change_password_screen.dart';
+import 'notification_preferences_screen.dart';
 import 'personal_information_screen.dart';
 
 class PatientAccountScreen extends StatelessWidget {
@@ -104,14 +107,29 @@ class PatientAccountScreen extends StatelessWidget {
                       'Delivery and notifications',
                     ),
                   ),
-                  _UnavailableSection(
-                    title: context.tr('عناوين التوصيل', 'Delivery addresses'),
-                    subtitle: context.tr(
-                      'إدارة عناوين التوصيل غير متاحة حاليًا. تُدخل العنوان عند إتمام كل طلب.',
-                      'Saved addresses are not available yet. You enter the address when you place an order.',
+                  if (activeSession.user != null)
+                    _LinkSection(
+                      title: context.tr('عناوين التوصيل', 'Delivery addresses'),
+                      subtitle: context.tr(
+                        'أضف عناوينك وحدّثها واختر العنوان الافتراضي.',
+                        'Add, update, and choose your default delivery address.',
+                      ),
+                      icon: Icons.location_on_outlined,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AddressesScreen(),
+                        ),
+                      ),
+                    )
+                  else
+                    _UnavailableSection(
+                      title: context.tr('عناوين التوصيل', 'Delivery addresses'),
+                      subtitle: context.tr(
+                        'سجّل الدخول لإدارة عناوينك.',
+                        'Sign in to manage your delivery addresses.',
+                      ),
+                      icon: Icons.location_on_outlined,
                     ),
-                    icon: Icons.location_on_outlined,
-                  ),
                   _UnavailableSection(
                     title: context.tr('الأدوية المفضلة', 'Favorite medicines'),
                     subtitle: context.tr(
@@ -131,17 +149,31 @@ class PatientAccountScreen extends StatelessWidget {
                     ),
                     icon: Icons.delivery_dining_outlined,
                   ),
-                  _UnavailableSection(
-                    title: context.tr(
-                      'إعدادات التنبيهات',
-                      'Notification preferences',
+                  if (activeSession.user != null)
+                    _LinkSection(
+                      title: context.tr('إعدادات التنبيهات', 'Notification preferences'),
+                      subtitle: context.tr(
+                        'تحكم بتنبيهات الطلبات والأدوية والعروض.',
+                        'Choose which order, medicine, and promotion alerts you receive.',
+                      ),
+                      icon: Icons.notifications_outlined,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => NotificationPreferencesScreen(
+                            session: activeSession,
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    _UnavailableSection(
+                      title: context.tr('إعدادات التنبيهات', 'Notification preferences'),
+                      subtitle: context.tr(
+                        'سجّل الدخول لإدارة تفضيلات التنبيهات.',
+                        'Sign in to manage notification preferences.',
+                      ),
+                      icon: Icons.notifications_outlined,
                     ),
-                    subtitle: context.tr(
-                      'تعيين التنبيهات المخصصة غير مدعوم. التذكيرات والتنبيهات الحالية متاحة أدناه.',
-                      'Per-category notification controls are not available yet. Your current reminders and alerts are available below.',
-                    ),
-                    icon: Icons.notifications_outlined,
-                  ),
                   const _LanguageSection(),
                   _GroupHeading(
                     context.tr('الرعاية الصحية', 'Health services'),
@@ -236,14 +268,29 @@ class PatientAccountScreen extends StatelessWidget {
               icon: Icons.settings_outlined,
             ),
             _GroupHeading(context.tr('الأمان والدعم', 'Security and support')),
-            _UnavailableSection(
-              title: context.tr('تغيير كلمة المرور', 'Change password'),
-              subtitle: context.tr(
-                'تغيير كلمة المرور من داخل الحساب غير متاح حاليًا.',
-                'Changing your password from the account is not available yet.',
+            if (activeSession.user != null)
+              _LinkSection(
+                title: context.tr('تغيير كلمة المرور', 'Change password'),
+                subtitle: context.tr(
+                  'حدّث كلمة المرور لحماية حسابك.',
+                  'Update the password used to protect your account.',
+                ),
+                icon: Icons.lock_outline_rounded,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ChangePasswordScreen(session: activeSession),
+                  ),
+                ),
+              )
+            else
+              _UnavailableSection(
+                title: context.tr('تغيير كلمة المرور', 'Change password'),
+                subtitle: context.tr(
+                  'سجّل الدخول لتغيير كلمة المرور.',
+                  'Sign in to change your password.',
+                ),
+                icon: Icons.lock_outline_rounded,
               ),
-              icon: Icons.lock_outline_rounded,
-            ),
             _UnavailableSection(
               title: context.tr('الجلسات والأجهزة', 'Sessions and devices'),
               subtitle: context.tr(

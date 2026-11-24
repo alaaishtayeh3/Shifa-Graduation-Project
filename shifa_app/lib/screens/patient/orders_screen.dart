@@ -69,33 +69,15 @@ class _NoOrders extends StatelessWidget {
   const _NoOrders();
 
   @override
-  Widget build(BuildContext context) => SectionCard(
-    padding: const EdgeInsets.all(26),
-    child: Column(
-      children: [
-        const Icon(Icons.receipt_long_outlined, color: shifaGreen, size: 42),
-        const SizedBox(height: 12),
-        Text(
-          context.tr('لا توجد طلبات بعد', 'No orders yet'),
-          style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          context.tr(
-            'ابحث عن دواء وأضفه إلى السلة ثم أتمم الطلب مع الصيدلية.',
-            'Find a medicine, add it to the cart, then place your order with a pharmacy.',
-          ),
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: shifaMuted, height: 1.5),
-        ),
-        const SizedBox(height: 14),
-        OutlinedButton.icon(
-          onPressed: () => Navigator.of(context).pushNamed(AppRoutes.patientMedicines),
-          icon: const Icon(Icons.medication_outlined),
-          label: Text(context.tr('تصفّح الأدوية', 'Browse medicines')),
-        ),
-      ],
+  Widget build(BuildContext context) => EmptyState(
+    icon: Icons.receipt_long_outlined,
+    title: context.tr('لا توجد طلبات بعد', 'No orders yet'),
+    message: context.tr(
+      'ابحث عن دواء وأضفه إلى السلة ثم أتمم الطلب مع الصيدلية.',
+      'Find a medicine, add it to the cart, then place your order with a pharmacy.',
     ),
+    actionLabel: context.tr('تصفّح الأدوية', 'Browse medicines'),
+    onAction: () => Navigator.of(context).pushNamed(AppRoutes.patientMedicines),
   );
 }
 
@@ -107,12 +89,13 @@ class _OrderTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsetsDirectional.only(bottom: ShifaSpacing.sm),
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(ShifaRadii.card),
       child: SectionCard(
         margin: EdgeInsets.zero,
+        padding: const EdgeInsets.all(ShifaSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -121,7 +104,10 @@ class _OrderTile extends StatelessWidget {
                 Expanded(
                   child: Text(
                     context.tr('طلب رقم ${order.id}', 'Order #${order.id}'),
-                    style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800, fontSize: 16),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: ShifaColors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 StatusChip(
@@ -133,16 +119,22 @@ class _OrderTile extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               order.pharmacyName ?? '',
-              style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w600),
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: ShifaColors.textPrimary,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             const SizedBox(height: 4),
             Wrap(
-              spacing: 14,
-              runSpacing: 4,
+              spacing: ShifaSpacing.md,
+              runSpacing: ShifaSpacing.xs,
               children: [
                 _Meta(
                   Icons.shopping_basket_outlined,
-                  context.tr('${order.itemCount} صنف', '${order.itemCount} item(s)'),
+                  context.tr(
+                    '${order.itemCount} صنف',
+                    '${order.itemCount} item(s)',
+                  ),
                 ),
                 _Meta(
                   order.fulfillment == 'delivery'
@@ -159,7 +151,7 @@ class _OrderTile extends StatelessWidget {
             Text(
               shekel(order.total),
               style: const TextStyle(
-                color: shifaDeepGreen,
+                color: ShifaColors.primaryDark,
                 fontWeight: FontWeight.w800,
                 fontSize: 17,
               ),
@@ -181,9 +173,13 @@ class _Meta extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 15, color: shifaMuted),
-      const SizedBox(width: 4),
-      Text(text, style: const TextStyle(color: shifaMuted, fontSize: 12.5)),
+      Icon(icon, size: 16, color: ShifaColors.textSecondary),
+      const SizedBox(width: ShifaSpacing.xxs),
+      Text(
+        text,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: ShifaColors.textSecondary),
+      ),
     ],
   );
 }

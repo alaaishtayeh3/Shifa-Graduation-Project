@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shifa_app/models/cart_item.dart';
 import 'package:shifa_app/models/medicine.dart';
@@ -75,4 +76,46 @@ void main() {
       expect(server.calls('GET', '/medicines/6/offers'), hasLength(2));
     },
   );
+
+  testWidgets('offer comparison stays readable across widths and directions', (
+    tester,
+  ) async {
+    const sizes = [Size(390, 844), Size(800, 1024), Size(1280, 900)];
+    for (final language in ['en', 'ar']) {
+      for (final size in sizes) {
+        FakeServer().on(
+          'GET',
+          '/medicines/5/offers',
+          json: [
+            {
+              'pharmacyId': 9,
+              'pharmacyName': 'Hope Pharmacy',
+              'area': 'Ramallah',
+              'price': 7.5,
+              'currency': 'ILS',
+              'available': true,
+              'stockQuantity': 8,
+            },
+          ],
+        );
+        await pumpScreen(
+          tester,
+          CartComparisonScreen(items: [_item('5', 'Test medicine')]),
+          size: size,
+          language: language,
+        );
+
+        expect(find.text('Hope Pharmacy'), findsOneWidget);
+        expect(find.textContaining('7.50'), findsOneWidget);
+        if (language == 'en') {
+          expect(find.textContaining('Reported stock: 8'), findsOneWidget);
+        }
+        expect(
+          Directionality.of(tester.element(find.text('Hope Pharmacy'))),
+          language == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+        );
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
 }

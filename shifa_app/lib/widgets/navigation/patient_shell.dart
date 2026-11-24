@@ -99,6 +99,19 @@ class PatientShell extends StatelessWidget {
   // What the "More" sheet on phones lists (everything not in the bottom bar).
   static const _moreDestinations = [8, 9, 10, 11, 3, 4, 5, 6];
 
+  int get _compactSelectedIndex {
+    final primaryIndex = _mobileDestinations.indexOf(selectedIndex);
+    return primaryIndex < 0 ? 4 : primaryIndex;
+  }
+
+  void _selectCompactDestination(BuildContext context, int index) {
+    if (index == 4) {
+      _showMore(context);
+    } else {
+      _navigate(context, _mobileDestinations[index]);
+    }
+  }
+
   void _navigate(BuildContext context, int destinationIndex) {
     final route = _destinations[destinationIndex].route;
     if (destinationIndex == selectedIndex) return;
@@ -146,10 +159,62 @@ class PatientShell extends StatelessWidget {
   Widget _pageBody({required bool mobile}) => Align(
     alignment: Alignment.topCenter,
     child: SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(mobile ? 18 : 32, 26, mobile ? 18 : 32, 36),
+      padding: EdgeInsetsDirectional.fromSTEB(
+        mobile ? 18 : 32,
+        26,
+        mobile ? 18 : 32,
+        36,
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1120),
         child: child,
+      ),
+    ),
+  );
+
+  Widget _tabletRail(BuildContext context) => ColoredBox(
+    color: ShifaColors.surface,
+    child: SafeArea(
+      child: NavigationRail(
+        minWidth: 76,
+        selectedIndex: _compactSelectedIndex,
+        labelType: NavigationRailLabelType.selected,
+        selectedIconTheme: const IconThemeData(color: ShifaColors.primaryDark),
+        unselectedIconTheme: const IconThemeData(
+          color: ShifaColors.textSecondary,
+        ),
+        onDestinationSelected: (index) =>
+            _selectCompactDestination(context, index),
+        leading: Padding(
+          padding: const EdgeInsetsDirectional.only(top: ShifaSpacing.md),
+          child: Icon(
+            Icons.health_and_safety_rounded,
+            color: ShifaColors.primary,
+            size: 30,
+          ),
+        ),
+        destinations: [
+          NavigationRailDestination(
+            icon: const Icon(Icons.home_outlined),
+            label: Text(context.tr('Ø§Ù„Ø±Ø¦ÙŠØ³ÙŠØ©', 'Home')),
+          ),
+          NavigationRailDestination(
+            icon: const Icon(Icons.medication_outlined),
+            label: Text(context.tr('Ø§Ù„Ø£Ø¯ÙˆÙŠØ©', 'Medicines')),
+          ),
+          NavigationRailDestination(
+            icon: const Icon(Icons.local_pharmacy_outlined),
+            label: Text(context.tr('Ø§Ù„ØµÙŠØ¯Ù„ÙŠØ§Øª', 'Pharmacies')),
+          ),
+          NavigationRailDestination(
+            icon: const Icon(Icons.shopping_basket_outlined),
+            label: Text(context.tr('Ø³Ù„Ø© Ø§Ù„Ù…Ø´ØªØ±ÙŠØ§Øª', 'Cart')),
+          ),
+          NavigationRailDestination(
+            icon: const Icon(Icons.more_horiz_rounded),
+            label: Text(context.tr('Ø§Ù„Ù…Ø²ÙŠØ¯', 'More')),
+          ),
+        ],
       ),
     ),
   );
@@ -255,14 +320,20 @@ class PatientShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final mobile = constraints.maxWidth < 760;
+      final mobile = constraints.maxWidth < ShifaBreakpoints.navigation;
+      final tablet = constraints.maxWidth < ShifaBreakpoints.wide;
       if (!mobile) {
         return Scaffold(
-          backgroundColor: const Color(0xFFF8FBF9),
+          backgroundColor: ShifaColors.background,
           body: Row(
             children: [
-              _sidebar(context),
-              const VerticalDivider(width: 1, color: Color(0xFFE8EFEB)),
+              if (tablet) ...[
+                _tabletRail(context),
+                const VerticalDivider(width: 1, color: ShifaColors.border),
+              ] else ...[
+                _sidebar(context),
+                const VerticalDivider(width: 1, color: ShifaColors.border),
+              ],
               Expanded(
                 child: Column(
                   children: [
@@ -270,6 +341,25 @@ class PatientShell extends StatelessWidget {
                       title: Text(title),
                       backgroundColor: Colors.white,
                       surfaceTintColor: Colors.white,
+                      actions: [
+                        IconButton(
+                          tooltip: context.tr(
+                            'Ø§Ù„ØªÙ†Ø¨ÙŠÙ‡Ø§Øª',
+                            'Notifications',
+                          ),
+                          onPressed: () => _navigate(context, 11),
+                          icon: const Icon(Icons.notifications_none_rounded),
+                        ),
+                        if (tablet) ...[
+                          const LanguageToggle(compact: true),
+                          IconButton(
+                            tooltip: context.tr('Ø­Ø³Ø§Ø¨ÙŠ', 'My account'),
+                            onPressed: () => Navigator.of(context)
+                                .pushReplacementNamed(AppRoutes.patientAccount),
+                            icon: const Icon(Icons.person_outline_rounded),
+                          ),
+                        ],
+                      ],
                     ),
                     Expanded(child: _pageBody(mobile: false)),
                   ],
@@ -281,12 +371,17 @@ class PatientShell extends StatelessWidget {
       }
 
       return Scaffold(
-        backgroundColor: const Color(0xFFF8FBF9),
+        backgroundColor: ShifaColors.background,
         appBar: AppBar(
           automaticallyImplyLeading: false,
           titleSpacing: 18,
           title: _brand(),
           actions: [
+            IconButton(
+              tooltip: context.tr('Ø§Ù„ØªÙ†Ø¨ÙŠÙ‡Ø§Øª', 'Notifications'),
+              onPressed: () => _navigate(context, 11),
+              icon: const Icon(Icons.notifications_none_rounded),
+            ),
             const LanguageToggle(compact: true),
             IconButton(
               tooltip: context.tr('حسابي', 'My account'),
@@ -300,23 +395,14 @@ class PatientShell extends StatelessWidget {
           surfaceTintColor: Colors.white,
           bottom: const PreferredSize(
             preferredSize: Size.fromHeight(1),
-            child: Divider(height: 1, color: Color(0xFFE8EFEB)),
+            child: Divider(height: 1, color: ShifaColors.border),
           ),
         ),
         body: _pageBody(mobile: true),
         bottomNavigationBar: NavigationBar(
-          selectedIndex: selectedIndex <= 2
-              ? selectedIndex
-              : selectedIndex == 7
-              ? 3
-              : 4,
-          onDestinationSelected: (index) {
-            if (index == 4) {
-              _showMore(context);
-            } else {
-              _navigate(context, _mobileDestinations[index]);
-            }
-          },
+          selectedIndex: _compactSelectedIndex,
+          onDestinationSelected: (index) =>
+              _selectCompactDestination(context, index),
           destinations: [
             NavigationDestination(
               icon: const Icon(Icons.home_outlined),
