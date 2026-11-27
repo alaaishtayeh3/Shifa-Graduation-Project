@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shifa_app/app/app_routes.dart';
+import 'package:shifa_app/models/account_role.dart';
 import 'package:shifa_app/models/user_profile.dart';
 import 'package:shifa_app/screens/patient/welcome_screen.dart';
 import 'package:shifa_app/services/auth_session.dart';
@@ -18,7 +19,11 @@ void main() {
       MaterialApp(
         home: WelcomeScreen(session: session),
         onGenerateRoute: (settings) => MaterialPageRoute<void>(
-          builder: (_) => Scaffold(body: Text('PAGE ${settings.name}')),
+          builder: (_) => Scaffold(
+            body: Text(
+              'PAGE ${settings.name}${settings.arguments == null ? '' : ':${settings.arguments}'}',
+            ),
+          ),
           settings: settings,
         ),
       ),
@@ -26,12 +31,12 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('offers sign in, create account and continue as guest', (tester) async {
+  testWidgets('offers all three account types', (tester) async {
     await open(tester, _session());
 
-    expect(find.text('تسجيل الدخول'), findsOneWidget);
-    expect(find.text('إنشاء حساب'), findsOneWidget);
-    expect(find.text('المتابعة كزائر'), findsOneWidget);
+    for (final role in AccountRole.all) {
+      expect(find.text(role.englishTitle), findsOneWidget);
+    }
   });
 
   testWidgets('lays out on a short desktop window without overflowing', (tester) async {
@@ -45,16 +50,19 @@ void main() {
     expect(find.text('مرحبًا بك في شفاء'), findsOneWidget);
   });
 
-  testWidgets('sign in opens the login page', (tester) async {
-    await open(tester, _session());
-    await tester.tap(find.text('تسجيل الدخول'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('PAGE ${AppRoutes.login}'), findsOneWidget);
+  testWidgets('each account option opens login with its role', (tester) async {
+    for (final role in AccountRole.all) {
+      await open(tester, _session());
+      await tester.tap(find.text(role.englishTitle));
+      await tester.pumpAndSettle();
+      expect(find.text('PAGE ${AppRoutes.login}:${role.id}'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
   });
 
   testWidgets('create account opens the register page', (tester) async {
     await open(tester, _session());
+    await tester.ensureVisible(find.text('إنشاء حساب'));
     await tester.tap(find.text('إنشاء حساب'));
     await tester.pumpAndSettle();
 
@@ -63,6 +71,7 @@ void main() {
 
   testWidgets('continue as guest opens the home page', (tester) async {
     await open(tester, _session());
+    await tester.ensureVisible(find.text('المتابعة كزائر'));
     await tester.tap(find.text('المتابعة كزائر'));
     await tester.pumpAndSettle();
 

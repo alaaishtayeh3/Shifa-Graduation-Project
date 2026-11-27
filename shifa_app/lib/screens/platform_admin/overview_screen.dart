@@ -10,6 +10,7 @@ import '../../services/patient_api.dart';
 import '../../theme_tokens.dart';
 import '../../widgets/admin_widgets.dart';
 import '../../widgets/common_widgets.dart';
+import 'dashboard_home.dart';
 
 /// The system administrator's dashboard.
 class PlatformAdminOverviewScreen extends StatelessWidget {
@@ -23,7 +24,7 @@ class PlatformAdminOverviewScreen extends StatelessWidget {
       AdminTab(
         label: context.tr('نظرة عامة', 'Overview'),
         icon: Icons.dashboard_outlined,
-        body: const _OverviewTab(),
+        body: const PlatformAdminDashboardHome(),
       ),
       AdminTab(
         label: context.tr('المستخدمون', 'Users'),
@@ -51,76 +52,6 @@ class PlatformAdminOverviewScreen extends StatelessWidget {
         body: const _ReviewsTab(),
       ),
     ],
-  );
-}
-
-class _OverviewTab extends StatelessWidget {
-  const _OverviewTab();
-
-  @override
-  Widget build(BuildContext context) => AsyncSection<PlatformStats>(
-    load: PlatformAdminApi.stats,
-    builder: (context, stats, reload) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PageHeading(
-          title: context.tr('نظرة عامة على المنصة', 'Platform overview'),
-          subtitle: context.tr(
-            'الأرقام الحالية لكل المنصة.',
-            'The current numbers for the whole platform.',
-          ),
-          trailing: IconButton(
-            tooltip: context.tr('تحديث', 'Refresh'),
-            onPressed: reload,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            KpiCard(
-              label: context.tr('المستخدمون', 'Users'),
-              value: '${stats.users}',
-              icon: Icons.people_outline_rounded,
-            ),
-            KpiCard(
-              label: context.tr('الصيدليات', 'Pharmacies'),
-              value: '${stats.pharmacies}',
-              icon: Icons.local_pharmacy_outlined,
-            ),
-            KpiCard(
-              label: context.tr('أدوية في الكتالوج', 'Catalog medicines'),
-              value: '${stats.medicines}',
-              icon: Icons.medication_outlined,
-            ),
-            KpiCard(
-              label: context.tr('عروض متوفرة', 'Available offers'),
-              value: '${stats.availableOffers}',
-              icon: Icons.sell_outlined,
-            ),
-            KpiCard(
-              label: context.tr('كل الطلبات', 'All orders'),
-              value: '${stats.orders}',
-              icon: Icons.receipt_long_outlined,
-            ),
-            KpiCard(
-              label: context.tr('تبرعات للمراجعة', 'Donations to review'),
-              value: '${stats.donationsToReview}',
-              icon: Icons.volunteer_activism_outlined,
-              color: stats.donationsToReview > 0
-                  ? const Color(0xFF9B5727)
-                  : shifaDeepGreen,
-            ),
-            KpiCard(
-              label: context.tr('التقييمات', 'Reviews'),
-              value: '${stats.ratings}',
-              icon: Icons.star_outline_rounded,
-            ),
-          ],
-        ),
-      ],
-    ),
   );
 }
 

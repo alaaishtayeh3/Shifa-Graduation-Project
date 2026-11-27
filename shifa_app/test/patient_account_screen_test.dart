@@ -310,6 +310,15 @@ void main() {
       MaterialApp(
         home: LoginScreen(session: session),
         onGenerateRoute: (settings) {
+          if (settings.name == AppRoutes.patientHome) {
+            return MaterialPageRoute<void>(
+              builder: (_) => const PatientShell(
+                title: 'Home',
+                selectedIndex: 0,
+                child: Text('Patient Dashboard'),
+              ),
+            );
+          }
           if (settings.name == AppRoutes.patientAccount) {
             return MaterialPageRoute<void>(
               builder: (_) => PatientAccountScreen(session: session),
@@ -326,6 +335,10 @@ void main() {
     );
     await tester.enterText(find.byType(TextFormField).last, 'password');
     await tester.tap(find.widgetWithText(FilledButton, 'تسجيل الدخول').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Patient Dashboard'), findsOneWidget);
+    await tester.tap(find.byTooltip('حسابي'));
     await tester.pumpAndSettle();
 
     expect(find.text('Patient One'), findsOneWidget);

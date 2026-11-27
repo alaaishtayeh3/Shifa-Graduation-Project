@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_routes.dart';
 import '../../l10n/app_locale.dart';
+import '../../models/account_role.dart';
 import '../../models/social_providers.dart';
 import '../../services/api_client.dart' show ApiException;
 import '../../services/auth_session.dart';
@@ -13,20 +14,19 @@ import '../../widgets/common_widgets.dart';
 import '../../widgets/google_web_button.dart';
 
 /// Where to go after signing in: admins land on their own dashboard.
-String homeRouteForRole(String? role) => switch (role) {
-  'pharmacy_admin' => AppRoutes.pharmacyAdminDashboard,
-  'platform_admin' => AppRoutes.platformAdminOverview,
-  _ => AppRoutes.patientAccount,
-};
+String? homeRouteForRole(String? role) =>
+    AccountRole.fromId(role)?.dashboardRoute;
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
     super.key,
     this.session,
+    this.selectedRole = 'patient',
     this.socialSignIn = const PluginSocialSignIn(),
   });
 
   final AuthSession? session;
+  final String selectedRole;
 
   /// Opens the Google and Facebook sign-in on the device. Tests pass a fake.
   final SocialSignIn socialSignIn;
@@ -74,8 +74,33 @@ class _LoginScreenState extends State<LoginScreen> {
     final session = _session;
     try {
       if (await attempt() && mounted) {
-        Navigator.of(context)
-            .pushReplacementNamed(homeRouteForRole(session.user?.role));
+        final actualRole = session.user?.role;
+        if (actualRole != widget.selectedRole) {
+          await session.signOut();
+          if (mounted) {
+            setState(
+              () => _errorMessage = context.tr(
+                'نوع الحساب لا يطابق خيار تسجيل الدخول. اختر نوع الحساب الصحيح وحاول مرة أخرى.',
+                'This account does not match the selected login type. Choose the correct account type and try again.',
+              ),
+            );
+          }
+          return;
+        }
+        final destination = homeRouteForRole(actualRole);
+        if (destination == null) {
+          await session.signOut();
+          if (mounted) {
+            setState(
+              () => _errorMessage = context.tr(
+                'نوع الحساب غير معروف. يرجى التواصل مع الدعم.',
+                'This account type is not recognized. Please contact support.',
+              ),
+            );
+          }
+          return;
+        }
+        Navigator.of(context).pushReplacementNamed(destination);
       }
     } catch (error) {
       if (mounted) {
@@ -210,6 +235,7 @@ class _LoginScreenState extends State<LoginScreen> {
         final wide = constraints.maxWidth >= ShifaBreakpoints.wide;
         final form = _FormPanel(
           showBrand: !wide,
+          role: AccountRole.fromId(widget.selectedRole) ?? AccountRole.patient,
           formKey: _formKey,
           emailController: _emailController,
           passwordController: _passwordController,
@@ -244,6 +270,7 @@ class _LoginScreenState extends State<LoginScreen> {
 class _FormPanel extends StatelessWidget {
   const _FormPanel({
     required this.showBrand,
+    required this.role,
     required this.formKey,
     required this.emailController,
     required this.passwordController,
@@ -264,6 +291,7 @@ class _FormPanel extends StatelessWidget {
   });
 
   final bool showBrand;
+  final AccountRole role;
   final GlobalKey<FormState> formKey;
   final TextEditingController emailController;
   final TextEditingController passwordController;
@@ -324,7 +352,7 @@ class _FormPanel extends StatelessWidget {
                       const SizedBox(height: 28),
                     ],
                     Text(
-                      context.tr('أهلًا بعودتك', 'Welcome back'),
+                      context.tr(role.arabicTitle, role.englishTitle),
                       style: Theme.of(context).textTheme.headlineMedium
                           ?.copyWith(
                             color: shifaInk,

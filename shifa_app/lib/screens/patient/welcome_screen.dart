@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_routes.dart';
 import '../../l10n/app_locale.dart';
+import '../../models/account_role.dart';
 import '../../services/auth_session.dart';
 import '../../theme_tokens.dart';
 import '../../widgets/auth_brand.dart';
 import '../../widgets/common_widgets.dart';
-import 'login_screen.dart' show homeRouteForRole;
 
 /// The first page of the app: sign in, create an account, or look around as a guest.
 /// Someone whose saved session is still valid skips it.
@@ -31,10 +31,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   }
 
   // Patients land on the home page; staff on their own dashboard.
-  String _routeFor(String? role) =>
-      role == 'pharmacy_admin' || role == 'platform_admin'
-      ? homeRouteForRole(role)
-      : AppRoutes.patientHome;
+  String? _routeFor(String? role) => AccountRole.fromId(role)?.dashboardRoute;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -42,7 +39,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     builder: (context, _) {
       if (_session.isAuthenticated) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _go(_routeFor(_session.user?.role));
+          if (!mounted || _leaving) return;
+          final destination = _routeFor(_session.user?.role);
+          if (destination == null) {
+            _session.signOut();
+          } else {
+            _go(destination);
+          }
         });
       }
       final checking =
@@ -140,12 +143,17 @@ class _Options extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 28),
-                        FilledButton.icon(
-                          onPressed: () => onGo(AppRoutes.login),
-                          icon: const Icon(Icons.login_rounded),
-                          label: Text(context.tr('تسجيل الدخول', 'Sign in')),
-                          style: _buttonShape(),
-                        ),
+                        for (final role in AccountRole.all) ...[
+                          _RoleOption(
+                            role: role,
+                            onTap: () => Navigator.of(context)
+                                .pushReplacementNamed(
+                                  AppRoutes.login,
+                                  arguments: role.id,
+                                ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
                           onPressed: () => onGo(AppRoutes.register),
@@ -208,4 +216,79 @@ class _Options extends StatelessWidget {
               ),
             ),
           );
+}
+
+class _RoleOption extends StatelessWidget {
+  const _RoleOption({required this.role, required this.onTap});
+
+  final AccountRole role;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    elevation: 0,
+    margin: EdgeInsets.zero,
+    color: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(ShifaRadii.card),
+      side: const BorderSide(color: Color(0xFFDCE7E1)),
+    ),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(ShifaRadii.card),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: ShifaColors.primary.withValues(alpha: 0.09),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Icon(role.icon, color: ShifaColors.primary),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr(role.arabicTitle, role.englishTitle),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: shifaInk,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    role.englishTitle,
+                    style: const TextStyle(
+                      color: ShifaColors.primary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    role.englishDescription,
+                    style: const TextStyle(
+                      color: shifaMuted,
+                      fontSize: 12,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(Icons.chevron_right_rounded, color: shifaMuted),
+          ],
+        ),
+      ),
+    ),
+  );
 }

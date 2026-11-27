@@ -84,7 +84,11 @@ class AppRouter {
         settings.arguments is int
             ? PharmacyDetailScreen(pharmacyId: settings.arguments! as int)
             : const _RouteErrorScreen(message: 'لم يتم تحديد الصيدلية.'),
-      AppRoutes.login => const LoginScreen(),
+      AppRoutes.login => LoginScreen(
+        selectedRole: settings.arguments is String
+            ? settings.arguments! as String
+            : 'patient',
+      ),
       AppRoutes.register => const RegisterScreen(),
       AppRoutes.pharmacyAdminDashboard => const PharmacistDashboardScreen(),
       AppRoutes.platformAdminOverview => const PlatformAdminOverviewScreen(),

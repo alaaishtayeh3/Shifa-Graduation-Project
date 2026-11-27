@@ -27,7 +27,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: LoginScreen(session: session, socialSignIn: device),
-        onGenerateRoute: (settings) => settings.name == AppRoutes.patientAccount
+        onGenerateRoute: (settings) => settings.name == AppRoutes.patientHome
             ? MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('ACCOUNT PAGE')))
             : null,
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
 import 'package:shifa_app/main.dart';
+import 'package:shifa_app/models/account_role.dart';
 
 import 'support/test_support.dart';
 
@@ -27,8 +28,10 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
 
-    // First comes the welcome page with its three options.
-    expect(find.text('تسجيل الدخول'), findsOneWidget);
+    // First comes the welcome page with a card for each account type.
+    for (final role in AccountRole.all) {
+      expect(find.text(role.arabicTitle), findsOneWidget);
+    }
     expect(find.text('إنشاء حساب'), findsOneWidget);
     await tester.tap(find.text('المتابعة كزائر'));
     await tester.pumpAndSettle();
