@@ -7,15 +7,115 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:pdfx/pdfx.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shifa_app/l10n/app_locale.dart';
 import 'package:shifa_app/screens/pharmacy_admin/dashboard_screen.dart';
+import 'package:shifa_app/screens/pharmacy_admin/pharmacy_order_screen.dart';
 import 'package:shifa_app/screens/platform_admin/overview_screen.dart';
 import 'package:shifa_app/services/admin_api.dart';
 import 'package:shifa_app/services/api_client.dart';
 import 'package:shifa_app/widgets/admin_widgets.dart';
 
 import 'support/test_support.dart';
+
+Uint8List _minimalPdfBytes() {
+  final output = StringBuffer('%PDF-1.4\n');
+  final offsets = <int>[];
+
+  void addObject(int id, String body) {
+    offsets.add(utf8.encode(output.toString()).length);
+    output
+      ..write('$id 0 obj\n')
+      ..write(body)
+      ..write('\nendobj\n');
+  }
+
+  addObject(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  addObject(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  addObject(
+    3,
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] '
+    '/Resources << >> /Contents 4 0 R >>',
+  );
+  addObject(4, '<< /Length 0 >>\nstream\n\nendstream');
+  final xrefOffset = utf8.encode(output.toString()).length;
+  output
+    ..write('xref\n0 5\n0000000000 65535 f \n')
+    ..writeAll(
+      offsets.map(
+        (offset) => '${offset.toString().padLeft(10, '0')} 00000 n \n',
+      ),
+    )
+    ..write('trailer\n<< /Root 1 0 R /Size 5 >>\n')
+    ..write('startxref\n$xrefOffset\n%%EOF');
+  return Uint8List.fromList(utf8.encode(output.toString()));
+}
+
+class _TrackedPdfDocument extends PdfDocument {
+  _TrackedPdfDocument()
+    : super(
+        sourceName: 'test.pdf',
+        id: 'test-document-${_nextId++}',
+        pagesCount: 1,
+      );
+
+  static int _nextId = 0;
+  int closeCalls = 0;
+  @override
+  Future<PdfPage> getPage(
+    int pageNumber, {
+    bool autoCloseAndroid = false,
+  }) async => throw UnimplementedError(
+    'The injected test viewer does not render pages.',
+  );
+
+  @override
+  Future<void> close() async {
+    if (!isClosed) {
+      isClosed = true;
+      closeCalls++;
+    }
+  }
+
+  @override
+  bool operator ==(Object other) => identical(this, other);
+
+  @override
+  int get hashCode => identityHashCode(this);
+}
+
+void _mockPdfOrder(
+  FakeServer server, {
+  Uint8List? fileBytes,
+  int fileStatus = 200,
+  Object? fileError,
+}) {
+  server
+    ..on(
+      'GET',
+      '/pharmacy-admin/orders/7',
+      json: orderJson(
+        status: 'awaiting_prescription',
+        needsPrescription: true,
+        prescriptions: [
+          {
+            'id': 1,
+            'originalName': 'rx.pdf',
+            'mimeType': 'application/pdf',
+            'status': 'pending',
+          },
+        ],
+      ),
+    )
+    ..on(
+      'GET',
+      '/prescriptions/1/file',
+      bytes: fileBytes,
+      status: fileStatus,
+      json: fileError,
+    );
+}
 
 Map<String, dynamic> _summary({bool platform = false}) => {
   'range': {'from': '2026-10-01', 'to': '2026-10-30'},
@@ -172,6 +272,41 @@ http.Response _jsonResponse(Object? value, {int status = 200}) => http.Response(
   status,
   headers: const {'content-type': 'application/json; charset=utf-8'},
 );
+
+Widget _fakePdfViewer(BuildContext context, PdfControllerPinch controller) =>
+    const SizedBox(key: Key('prescription-pdf-viewer'));
+
+class _PdfOpenSignals {
+  final loaderStarted = Completer<void>();
+  final documentLoaded = Completer<void>();
+  final viewerBuilt = Completer<void>();
+}
+
+void _signal(Completer<void> signal) {
+  if (!signal.isCompleted) signal.complete();
+}
+
+Future<void> _pumpUntilPdfStage(
+  WidgetTester tester,
+  bool Function() reached,
+  String stage,
+) async {
+  const maxPumps = 30;
+  for (var pump = 0; pump < maxPumps && !reached(); pump++) {
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  expect(
+    reached(),
+    isTrue,
+    reason: 'Timed out waiting for PDF stage: $stage ($maxPumps pumps).',
+  );
+}
+
+Future<void> _pumpUntilPdfSignal(
+  WidgetTester tester,
+  Completer<void> signal,
+  String stage,
+) => _pumpUntilPdfStage(tester, () => signal.isCompleted, stage);
 
 void main() {
   group('pharmacy dashboard', () {
@@ -443,6 +578,13 @@ void main() {
             'POST',
             '/pharmacy-admin/orders/7/prescriptions/1/review',
             json: orderJson(status: 'pending'),
+          )
+          ..on(
+            'GET',
+            '/prescriptions/1/file',
+            bytes: base64Decode(
+              'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=',
+            ),
           );
         await pumpScreen(tester, const PharmacistDashboardScreen());
         await _openTab(tester, 'الطلبات');
@@ -450,6 +592,27 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('وصفة بانتظار المراجعة'), findsOneWidget);
         await tester.tap(find.textContaining('طلب رقم 7'));
+        await tester.pumpAndSettle();
+
+        // Opening an existing image prescription still downloads and displays the image.
+        await tester.tap(find.byIcon(Icons.visibility_outlined));
+        await tester.pumpAndSettle();
+        expect(find.byType(Image), findsOneWidget);
+        expect(
+          server
+              .calls('GET', '/prescriptions/1/file')
+              .single
+              .headers['Authorization'],
+          'Bearer test-token',
+        );
+        expect(
+          server.calls(
+            'POST',
+            '/pharmacy-admin/orders/7/prescriptions/1/review',
+          ),
+          isEmpty,
+        );
+        await tester.tap(find.byKey(const Key('prescription-viewer-close')));
         await tester.pumpAndSettle();
 
         // A rejection must say why.
@@ -495,6 +658,253 @@ void main() {
         );
       },
     );
+
+    testWidgets('PDF prescription opens from authenticated file bytes', (
+      tester,
+    ) async {
+      await signInAs('pharmacy_admin');
+      final server = FakeServer();
+      _mockPdfOrder(server, fileBytes: _minimalPdfBytes());
+      final document = _TrackedPdfDocument();
+      Uint8List? openedBytes;
+      final signals = _PdfOpenSignals();
+
+      await pumpScreen(
+        tester,
+        PharmacyOrderScreen(
+          orderId: 7,
+          pdfDocumentLoader: (bytes) {
+            _signal(signals.loaderStarted);
+            openedBytes = bytes;
+            return Future<PdfDocument>.value(document)
+                .whenComplete(() => _signal(signals.documentLoaded));
+          },
+          pdfViewerBuilder: (context, controller) {
+            _signal(signals.viewerBuilt);
+            return _fakePdfViewer(context, controller);
+          },
+        ),
+      );
+      await tester.tap(find.byIcon(Icons.picture_as_pdf_outlined));
+      await tester.pump();
+
+      await _pumpUntilPdfStage(
+        tester,
+        () => server.calls('GET', '/prescriptions/1/file').isNotEmpty,
+        'authenticated prescription download request recorded',
+      );
+      expect(
+        server
+            .calls('GET', '/prescriptions/1/file')
+            .single
+            .headers['Authorization'],
+        'Bearer test-token',
+      );
+      await _pumpUntilPdfSignal(
+        tester,
+        signals.loaderStarted,
+        'document loader started',
+      );
+      expect(openedBytes, isNotNull);
+      expect(String.fromCharCodes(openedBytes!.take(5)), '%PDF-');
+      await _pumpUntilPdfSignal(
+        tester,
+        signals.documentLoaded,
+        'document loader completed successfully',
+      );
+      await _pumpUntilPdfSignal(
+        tester,
+        signals.viewerBuilt,
+        'fake viewer builder invoked',
+      );
+      await tester.pump();
+      expect(find.byKey(const Key('prescription-pdf-viewer')), findsOneWidget);
+      expect(
+        server.calls('POST', '/pharmacy-admin/orders/7/prescriptions/1/review'),
+        isEmpty,
+      );
+
+      await tester.tap(find.byKey(const Key('prescription-viewer-close')));
+      await tester.pump();
+      await _pumpUntilPdfStage(
+        tester,
+        () => document.closeCalls == 1,
+        'document closed after viewer dialog dismissal',
+      );
+      expect(document.closeCalls, 1);
+    });
+
+    testWidgets('late PDF document closes if its dialog was dismissed', (
+      tester,
+    ) async {
+      await signInAs('pharmacy_admin');
+      final server = FakeServer();
+      _mockPdfOrder(server, fileBytes: _minimalPdfBytes());
+      final pendingDocument = Completer<PdfDocument>();
+      var loaderCalled = false;
+
+      await pumpScreen(
+        tester,
+        PharmacyOrderScreen(
+          orderId: 7,
+          pdfDocumentLoader: (_) {
+            loaderCalled = true;
+            return pendingDocument.future;
+          },
+          pdfViewerBuilder: _fakePdfViewer,
+        ),
+      );
+      await tester.tap(find.byIcon(Icons.picture_as_pdf_outlined));
+      for (var i = 0; i < 10 && !loaderCalled; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(loaderCalled, isTrue);
+
+      await tester.tap(find.byKey(const Key('prescription-viewer-close')));
+      await tester.pump();
+      await _pumpUntilPdfStage(
+        tester,
+        () => find
+            .byKey(const Key('prescription-viewer-close'))
+            .evaluate()
+            .isEmpty,
+        'viewer dialog dismissed before late document completion',
+      );
+      final document = _TrackedPdfDocument();
+      pendingDocument.complete(document);
+      await tester.pump();
+      await _pumpUntilPdfStage(
+        tester,
+        () => document.closeCalls == 1,
+        'late document closed after dialog disposal',
+      );
+
+      expect(document.closeCalls, 1);
+      expect(tester.takeException(), isNull);
+      expect(
+        server.calls('POST', '/pharmacy-admin/orders/7/prescriptions/1/review'),
+        isEmpty,
+      );
+    });
+
+    testWidgets('a PDF can be reopened after its prior document is closed', (
+      tester,
+    ) async {
+      await signInAs('pharmacy_admin');
+      final server = FakeServer();
+      _mockPdfOrder(server, fileBytes: _minimalPdfBytes());
+      final documents = [_TrackedPdfDocument(), _TrackedPdfDocument()];
+      final signals = [_PdfOpenSignals(), _PdfOpenSignals()];
+      var opened = 0;
+      var activeOpen = 0;
+
+      await pumpScreen(
+        tester,
+        PharmacyOrderScreen(
+          orderId: 7,
+          pdfDocumentLoader: (_) {
+            final currentSignals = signals[activeOpen];
+            _signal(currentSignals.loaderStarted);
+            final document = documents[opened++];
+            return Future<PdfDocument>.value(document)
+                .whenComplete(() => _signal(currentSignals.documentLoaded));
+          },
+          pdfViewerBuilder: (context, controller) {
+            _signal(signals[activeOpen].viewerBuilt);
+            return _fakePdfViewer(context, controller);
+          },
+        ),
+      );
+
+      for (var index = 0; index < documents.length; index++) {
+        activeOpen = index;
+        final document = documents[index];
+        await tester.tap(find.byIcon(Icons.picture_as_pdf_outlined));
+        await tester.pump();
+        await _pumpUntilPdfStage(
+          tester,
+          () => server.calls('GET', '/prescriptions/1/file').length > index,
+          'download request recorded for reopen ${index + 1}',
+        );
+        await _pumpUntilPdfSignal(
+          tester,
+          signals[index].loaderStarted,
+          'document loader started for reopen ${index + 1}',
+        );
+        await _pumpUntilPdfSignal(
+          tester,
+          signals[index].documentLoaded,
+          'document loader completed for reopen ${index + 1}',
+        );
+        await _pumpUntilPdfSignal(
+          tester,
+          signals[index].viewerBuilt,
+          'fake viewer builder invoked for reopen ${index + 1}',
+        );
+        await tester.pump();
+        expect(
+          find.byKey(const Key('prescription-pdf-viewer')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const Key('prescription-viewer-close')));
+        await tester.pump();
+        await _pumpUntilPdfStage(
+          tester,
+          () => document.closeCalls == 1,
+          'document closed after reopen ${index + 1} dialog dismissal',
+        );
+        expect(document.closeCalls, 1);
+      }
+
+      expect(server.calls('GET', '/prescriptions/1/file'), hasLength(2));
+      expect(
+        server.calls('POST', '/pharmacy-admin/orders/7/prescriptions/1/review'),
+        isEmpty,
+      );
+    });
+
+    testWidgets('invalid PDF bytes show a useful message', (tester) async {
+      await signInAs('pharmacy_admin');
+      final server = FakeServer();
+      _mockPdfOrder(server, fileBytes: Uint8List.fromList([0, 1, 2]));
+
+      await pumpScreen(tester, const PharmacyOrderScreen(orderId: 7));
+      await tester.tap(find.byIcon(Icons.picture_as_pdf_outlined));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('prescription-file-error-message')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('prescription-pdf-viewer')), findsNothing);
+      expect(
+        server.calls('POST', '/pharmacy-admin/orders/7/prescriptions/1/review'),
+        isEmpty,
+      );
+    });
+
+    testWidgets('prescription download errors are shown', (tester) async {
+      await signInAs('pharmacy_admin');
+      final server = FakeServer();
+      _mockPdfOrder(
+        server,
+        fileStatus: 503,
+        fileError: {'error': 'File temporarily unavailable'},
+      );
+
+      await pumpScreen(tester, const PharmacyOrderScreen(orderId: 7));
+      await tester.tap(find.byIcon(Icons.picture_as_pdf_outlined));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('prescription-file-error-message')),
+        findsOneWidget,
+      );
+      expect(
+        server.calls('POST', '/pharmacy-admin/orders/7/prescriptions/1/review'),
+        isEmpty,
+      );
+    });
 
     testWidgets(
       'stock: lists medicines, switches availability and saves a new quantity',

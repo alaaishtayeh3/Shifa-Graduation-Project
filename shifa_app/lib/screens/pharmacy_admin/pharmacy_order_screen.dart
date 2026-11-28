@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:pdfx/pdfx.dart';
 
 import '../../l10n/app_locale.dart';
 import '../../models/json_helpers.dart';
@@ -9,11 +13,26 @@ import '../../theme_tokens.dart';
 import '../../widgets/admin_widgets.dart';
 import '../../widgets/common_widgets.dart';
 
+typedef PrescriptionPdfDocumentLoader = Future<PdfDocument> Function(
+  Uint8List bytes,
+);
+typedef PrescriptionPdfViewerBuilder = Widget Function(
+  BuildContext context,
+  PdfControllerPinch controller,
+);
+
 /// One order as the pharmacy sees it: items, prescriptions to review, and the next steps.
 class PharmacyOrderScreen extends StatelessWidget {
-  const PharmacyOrderScreen({super.key, required this.orderId});
+  const PharmacyOrderScreen({
+    super.key,
+    required this.orderId,
+    this.pdfDocumentLoader,
+    this.pdfViewerBuilder,
+  });
 
   final int orderId;
+  final PrescriptionPdfDocumentLoader? pdfDocumentLoader;
+  final PrescriptionPdfViewerBuilder? pdfViewerBuilder;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -32,8 +51,12 @@ class PharmacyOrderScreen extends StatelessWidget {
             roles: const {'pharmacy_admin'},
             builder: (context) => AsyncSection<OrderDetail>(
               load: () => PharmacyAdminApi.order(orderId),
-              builder: (context, order, reload) =>
-                  _Body(order: order, reload: reload),
+              builder: (context, order, reload) => _Body(
+                order: order,
+                reload: reload,
+                pdfDocumentLoader: pdfDocumentLoader,
+                pdfViewerBuilder: pdfViewerBuilder,
+              ),
             ),
           ),
         ),
@@ -52,11 +75,24 @@ String _actionLabel(BuildContext context, String status) => switch (status) {
   _ => status,
 };
 
+bool _isPdfPrescription(PrescriptionInfo prescription) =>
+    prescription.mimeType.trim().toLowerCase() == 'application/pdf';
+
+bool _canPreviewPrescription(PrescriptionInfo prescription) =>
+    prescription.isImage || _isPdfPrescription(prescription);
+
 class _Body extends StatefulWidget {
-  const _Body({required this.order, required this.reload});
+  const _Body({
+    required this.order,
+    required this.reload,
+    required this.pdfDocumentLoader,
+    required this.pdfViewerBuilder,
+  });
 
   final OrderDetail order;
   final Future<void> Function() reload;
+  final PrescriptionPdfDocumentLoader? pdfDocumentLoader;
+  final PrescriptionPdfViewerBuilder? pdfViewerBuilder;
 
   @override
   State<_Body> createState() => _BodyState();
@@ -127,7 +163,19 @@ class _BodyState extends State<_Body> {
     );
   }
 
-  Future<void> _view(PrescriptionInfo prescription) => showDialog<void>(
+  Future<void> _view(PrescriptionInfo prescription) =>
+      _isPdfPrescription(prescription)
+      ? showDialog<void>(
+          context: context,
+          builder: (_) => _PdfPrescriptionDialog(
+            prescription: prescription,
+            documentLoader: widget.pdfDocumentLoader ?? PdfDocument.openData,
+            viewerBuilder: widget.pdfViewerBuilder,
+          ),
+        )
+      : _viewImage(prescription);
+
+  Future<void> _viewImage(PrescriptionInfo prescription) => showDialog<void>(
     context: context,
     builder: (dialogContext) => Dialog(
       child: ConstrainedBox(
@@ -151,7 +199,16 @@ class _BodyState extends State<_Body> {
                     if (snapshot.hasError)
                       return Text(errorText(context, snapshot.error!));
                     return InteractiveViewer(
-                      child: Image.memory(snapshot.data!),
+                      child: Image.memory(
+                        snapshot.data!,
+                        errorBuilder: (context, error, stackTrace) => Text(
+                          context.tr(
+                            'تعذر عرض ملف الصورة. قد يكون الملف تالفًا.',
+                            'The image could not be displayed. The file may be damaged.',
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
                     );
                   },
                 ),
@@ -351,11 +408,13 @@ class _BodyState extends State<_Body> {
                         spacing: ShifaSpacing.sm,
                         runSpacing: ShifaSpacing.xs,
                         children: [
-                          if (p.isImage)
+                          if (_canPreviewPrescription(p))
                             OutlinedButton.icon(
                               onPressed: () => _view(p),
-                              icon: const Icon(
-                                Icons.visibility_outlined,
+                              icon: Icon(
+                                _isPdfPrescription(p)
+                                    ? Icons.picture_as_pdf_outlined
+                                    : Icons.visibility_outlined,
                                 size: 18,
                               ),
                               label: Text(context.tr('عرض', 'View')),
@@ -381,6 +440,21 @@ class _BodyState extends State<_Body> {
                           ],
                         ],
                       ),
+                      if (!_canPreviewPrescription(p))
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(
+                            top: ShifaSpacing.xs,
+                          ),
+                          child: Text(
+                            context.tr(
+                              'صيغة ملف الوصفة غير مدعومة للعرض.',
+                              'This prescription file format cannot be previewed.',
+                            ),
+                            style: const TextStyle(
+                              color: ShifaColors.textSecondary,
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -457,6 +531,223 @@ class _BodyState extends State<_Body> {
         ),
     ],
   );
+}
+
+class _PdfPrescriptionDialog extends StatefulWidget {
+  const _PdfPrescriptionDialog({
+    required this.prescription,
+    required this.documentLoader,
+    required this.viewerBuilder,
+  });
+
+  final PrescriptionInfo prescription;
+  final PrescriptionPdfDocumentLoader documentLoader;
+  final PrescriptionPdfViewerBuilder? viewerBuilder;
+
+  @override
+  State<_PdfPrescriptionDialog> createState() => _PdfPrescriptionDialogState();
+}
+
+class _PdfPrescriptionDialogState extends State<_PdfPrescriptionDialog> {
+  late final Future<Uint8List> _fileFuture;
+  Future<PdfDocument>? _documentFuture;
+  PdfDocument? _document;
+  PdfControllerPinch? _controller;
+  bool _disposed = false;
+  bool _documentCloseStarted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fileFuture = OrdersApi.prescriptionFile(widget.prescription.id);
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _controller?.dispose();
+    _controller = null;
+    final document = _document;
+    if (document != null) {
+      unawaited(_closeDocument(document).catchError((_) {}));
+    } else if (_documentFuture case final pending?) {
+      unawaited(
+        pending.then<void>(
+          _closeDocument,
+          onError: (Object _, StackTrace _) {},
+        ),
+      );
+    }
+    super.dispose();
+  }
+
+  Future<PdfDocument> _openDocument(Uint8List bytes) =>
+      _documentFuture ??= _openDocumentOnce(bytes);
+
+  Future<PdfDocument> _openDocumentOnce(Uint8List bytes) async {
+    final document = await widget.documentLoader(bytes);
+    if (_disposed) {
+      await _closeDocument(document);
+      throw StateError('The prescription viewer was closed while loading.');
+    }
+    _document = document;
+    return document;
+  }
+
+  Future<void> _closeDocument(PdfDocument document) async {
+    if (_documentCloseStarted) return;
+    _documentCloseStarted = true;
+    if (!document.isClosed) await document.close();
+  }
+
+  bool _hasPdfHeader(Uint8List bytes) {
+    if (bytes.length < 5) return false;
+    final lastOffset = bytes.length - 5 < 1024 ? bytes.length - 5 : 1024;
+    for (var i = 0; i <= lastOffset; i++) {
+      if (bytes[i] == 0x25 &&
+          bytes[i + 1] == 0x50 &&
+          bytes[i + 2] == 0x44 &&
+          bytes[i + 3] == 0x46 &&
+          bytes[i + 4] == 0x2d) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Widget _message(BuildContext context, String message) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(ShifaSpacing.lg),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.error_outline, color: ShifaColors.error, size: 32),
+          const SizedBox(height: ShifaSpacing.sm),
+          Text(
+            message,
+            key: const Key('prescription-file-error-message'),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _buildPdf(BuildContext context, Uint8List bytes) {
+    if (!_hasPdfHeader(bytes)) {
+      return _message(
+        context,
+        context.tr(
+          'ملف PDF غير صالح أو تالف.',
+          'The PDF file is invalid or damaged.',
+        ),
+      );
+    }
+
+    return FutureBuilder<PdfDocument>(
+      future: _openDocument(bytes),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError) {
+          return _message(
+            context,
+            context.tr(
+              'تعذر فتح ملف PDF. تحقق من سلامة الملف وحاول مرة أخرى.',
+              'The PDF could not be opened. Check that the file is valid and try again.',
+            ),
+          );
+        }
+        final document = snapshot.data;
+        if (document == null || _disposed) return const SizedBox.shrink();
+
+        _controller ??= PdfControllerPinch(
+          document: Future<PdfDocument>.value(document),
+        );
+        final viewerBuilder = widget.viewerBuilder;
+        if (viewerBuilder != null) {
+          return viewerBuilder(context, _controller!);
+        }
+        return PdfViewPinch(
+          key: const Key('prescription-pdf-viewer'),
+          controller: _controller!,
+          builders: PdfViewPinchBuilders<DefaultBuilderOptions>(
+            options: const DefaultBuilderOptions(),
+            documentLoaderBuilder: (_) =>
+                const Center(child: CircularProgressIndicator()),
+            pageLoaderBuilder: (_) =>
+                const Center(child: CircularProgressIndicator()),
+            errorBuilder: (context, error) => _message(
+              context,
+              context.tr(
+                'تعذر عرض صفحات ملف PDF.',
+                'The PDF pages could not be displayed.',
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.82;
+    return Dialog(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 560, maxHeight: maxHeight),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.max,
+            children: [
+              Text(
+                widget.prescription.originalName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: ShifaSpacing.sm),
+              Expanded(
+                child: FutureBuilder<Uint8List>(
+                  future: _fileFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (snapshot.hasError) {
+                      return _message(
+                        context,
+                        errorText(context, snapshot.error!),
+                      );
+                    }
+                    final bytes = snapshot.data;
+                    if (bytes == null || bytes.isEmpty) {
+                      return _message(
+                        context,
+                        context.tr(
+                          'ملف الوصفة فارغ.',
+                          'The prescription file is empty.',
+                        ),
+                      );
+                    }
+                    return _buildPdf(context, bytes);
+                  },
+                ),
+              ),
+              TextButton(
+                key: const Key('prescription-viewer-close'),
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(context.tr('إغلاق', 'Close')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Info extends StatelessWidget {
