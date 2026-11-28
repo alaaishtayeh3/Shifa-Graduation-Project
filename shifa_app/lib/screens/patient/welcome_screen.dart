@@ -143,17 +143,12 @@ class _Options extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 28),
-                        for (final role in AccountRole.all) ...[
-                          _RoleOption(
-                            role: role,
-                            onTap: () => Navigator.of(context)
-                                .pushReplacementNamed(
-                                  AppRoutes.login,
-                                  arguments: role.id,
-                                ),
-                          ),
-                          const SizedBox(height: 12),
-                        ],
+                        FilledButton.icon(
+                          onPressed: () => onGo(AppRoutes.login),
+                          icon: const Icon(Icons.login_rounded),
+                          label: Text(context.tr('تسجيل الدخول', 'Sign in')),
+                          style: _buttonShape(),
+                        ),
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
                           onPressed: () => onGo(AppRoutes.register),
@@ -216,79 +211,4 @@ class _Options extends StatelessWidget {
               ),
             ),
           );
-}
-
-class _RoleOption extends StatelessWidget {
-  const _RoleOption({required this.role, required this.onTap});
-
-  final AccountRole role;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    elevation: 0,
-    margin: EdgeInsets.zero,
-    color: Colors.white,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(ShifaRadii.card),
-      side: const BorderSide(color: Color(0xFFDCE7E1)),
-    ),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(ShifaRadii.card),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: ShifaColors.primary.withValues(alpha: 0.09),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: SizedBox(
-                width: 48,
-                height: 48,
-                child: Icon(role.icon, color: ShifaColors.primary),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    context.tr(role.arabicTitle, role.englishTitle),
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: shifaInk,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    role.englishTitle,
-                    style: const TextStyle(
-                      color: ShifaColors.primary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    role.englishDescription,
-                    style: const TextStyle(
-                      color: shifaMuted,
-                      fontSize: 12,
-                      height: 1.35,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 6),
-            const Icon(Icons.chevron_right_rounded, color: shifaMuted),
-          ],
-        ),
-      ),
-    ),
-  );
 }

@@ -5,6 +5,7 @@ import '../../l10n/app_locale.dart';
 import '../../models/cart_item.dart';
 import '../../models/json_helpers.dart';
 import 'cart_comparison_screen.dart';
+import 'cart_review_screen.dart';
 import '../../services/cart_store.dart';
 import '../../theme_tokens.dart';
 import '../../widgets/common_widgets.dart';
@@ -48,6 +49,27 @@ class CartScreen extends StatelessWidget {
                           .pushNamed(AppRoutes.patientMedicines),
                 )
               else ...[
+                OutlinedButton.icon(
+                  key: const ValueKey('review-entire-cart'),
+                  onPressed: () {
+                    if (previewStore != null) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              CartReviewScreen(cart: cart, previewOnly: true),
+                        ),
+                      );
+                    } else {
+                      Navigator.of(context)
+                          .pushNamed(AppRoutes.patientCartReview);
+                    }
+                  },
+                  icon: const Icon(Icons.fact_check_outlined),
+                  label: Text(
+                    context.tr('مراجعة السلة كاملة', 'Review entire cart'),
+                  ),
+                ),
+                const SizedBox(height: ShifaSpacing.sm),
                 FilledButton.icon(
                   onPressed: () {
                     if (previewOffers != null) {
@@ -81,6 +103,7 @@ class CartScreen extends StatelessWidget {
                     pharmacyArea: entry.value.first.pharmacyArea,
                     items: entry.value,
                     subtotal: cart.subtotalForPharmacy(
+                      pharmacyId: entry.key.pharmacyId,
                       pharmacyName: entry.value.first.pharmacyName,
                       pharmacyArea: entry.value.first.pharmacyArea,
                     ),
@@ -114,10 +137,12 @@ class CartScreen extends StatelessWidget {
     );
   }
 
-  Map<String, List<CartItem>> _groupByPharmacy(List<CartItem> items) {
-    final groups = <String, List<CartItem>>{};
+  Map<CartPharmacyIdentity, List<CartItem>> _groupByPharmacy(
+    List<CartItem> items,
+  ) {
+    final groups = <CartPharmacyIdentity, List<CartItem>>{};
     for (final item in items) {
-      final key = '${item.pharmacyName}\u0000${item.pharmacyArea}';
+      final key = item.pharmacyIdentity;
       groups.putIfAbsent(key, () => []).add(item);
     }
     return groups;

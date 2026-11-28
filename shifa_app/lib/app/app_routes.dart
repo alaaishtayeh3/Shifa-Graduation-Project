@@ -14,6 +14,7 @@ class AppRoutes {
   static const patientRewards = '/patient/rewards';
   static const patientAccount = '/patient/account';
   static const patientCart = '/patient/cart';
+  static const patientCartReview = '/patient/cart-review';
   static const patientCartComparison = '/patient/cart-comparison';
   static const patientCheckout = '/patient/checkout';
   static const patientOrders = '/patient/orders';

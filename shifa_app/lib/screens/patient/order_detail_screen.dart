@@ -297,17 +297,19 @@ class _ProgressCard extends StatelessWidget {
                         : ShifaColors.border,
                   ),
                   const SizedBox(width: 10),
-                  Text(
-                    orderStatusLabel(context, steps[i]),
-                    style: TextStyle(
-                      color: currentStage == null
-                          ? ShifaColors.textSecondary
-                          : i <= currentStage
-                          ? ShifaColors.textPrimary
-                          : ShifaColors.textSecondary,
-                      fontWeight: i == currentStage
-                          ? FontWeight.w800
-                          : FontWeight.w500,
+                  Expanded(
+                    child: Text(
+                      orderStatusLabel(context, steps[i]),
+                      style: TextStyle(
+                        color: currentStage == null
+                            ? ShifaColors.textSecondary
+                            : i <= currentStage
+                            ? ShifaColors.textPrimary
+                            : ShifaColors.textSecondary,
+                        fontWeight: i == currentStage
+                            ? FontWeight.w800
+                            : FontWeight.w500,
+                      ),
                     ),
                   ),
                 ],

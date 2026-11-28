@@ -147,6 +147,7 @@ class _CheckoutFormState extends State<_CheckoutForm> {
         ],
       );
       widget.cart.removePharmacy(
+        pharmacyId: widget.pharmacy.id,
         pharmacyName: widget.items.first.pharmacyName,
         pharmacyArea: widget.items.first.pharmacyArea,
       );
@@ -274,6 +275,7 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                 if (_fulfillment == 'delivery') ...[
                   const SizedBox(height: ShifaSpacing.md),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _area,
                     decoration: InputDecoration(
                       labelText: context.tr('منطقة التوصيل', 'Delivery area'),

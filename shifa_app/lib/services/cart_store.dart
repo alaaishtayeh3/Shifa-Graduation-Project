@@ -23,15 +23,19 @@ class CartStore extends ChangeNotifier {
   double get total => _items.fold(0, (sum, item) => sum + item.lineTotal);
 
   double subtotalForPharmacy({
+    int? pharmacyId,
     required String pharmacyName,
     required String pharmacyArea,
-  }) => _items
-      .where(
-        (item) =>
-            item.pharmacyName == pharmacyName &&
-            item.pharmacyArea == pharmacyArea,
-      )
-      .fold(0.0, (sum, item) => sum + item.lineTotal);
+  }) {
+    final identity = CartPharmacyIdentity(
+      pharmacyId: pharmacyId,
+      pharmacyName: pharmacyName,
+      pharmacyArea: pharmacyArea,
+    );
+    return _items
+        .where((item) => item.pharmacyIdentity == identity)
+        .fold(0.0, (sum, item) => sum + item.lineTotal);
+  }
 
   /// Returns true for a new line. Returns false for unavailable offers or when
   /// an existing medicine/pharmacy line is incremented at its saved price.
@@ -44,8 +48,11 @@ class CartStore extends ChangeNotifier {
     final index = _items.indexWhere(
       (item) =>
           item.medicine.id == medicine.id &&
-          item.pharmacyName == offer.pharmacyName &&
-          item.pharmacyArea == offer.area,
+          item.belongsToPharmacy(
+            pharmacyId: offer.pharmacyId,
+            pharmacyName: offer.pharmacyName,
+            pharmacyArea: offer.area,
+          ),
     );
 
     if (index >= 0) {
@@ -79,10 +86,18 @@ class CartStore extends ChangeNotifier {
   }
 
   /// Removes every line of one pharmacy, after its order has been placed.
-  void removePharmacy({required String pharmacyName, required String pharmacyArea}) {
+  void removePharmacy({
+    int? pharmacyId,
+    required String pharmacyName,
+    required String pharmacyArea,
+  }) {
     final before = _items.length;
     _items.removeWhere(
-      (item) => item.pharmacyName == pharmacyName && item.pharmacyArea == pharmacyArea,
+      (item) => item.belongsToPharmacy(
+        pharmacyId: pharmacyId,
+        pharmacyName: pharmacyName,
+        pharmacyArea: pharmacyArea,
+      ),
     );
     if (_items.length != before) notifyListeners();
   }
@@ -97,7 +112,6 @@ class CartStore extends ChangeNotifier {
   int _indexOf(CartItem target) => _items.indexWhere(
     (item) =>
         item.medicine.id == target.medicine.id &&
-        item.pharmacyName == target.pharmacyName &&
-        item.pharmacyArea == target.pharmacyArea,
+        item.pharmacyIdentity == target.pharmacyIdentity,
   );
 }

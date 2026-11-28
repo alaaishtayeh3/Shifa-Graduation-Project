@@ -13,6 +13,7 @@ import '../screens/patient/register_screen.dart';
 import '../screens/patient/reminders_screen.dart';
 import '../screens/patient/family_medication_organizer_screen.dart';
 import '../screens/patient/cart_screen.dart';
+import '../screens/patient/cart_review_screen.dart';
 import '../screens/patient/cart_comparison_screen.dart';
 import '../screens/patient/cart_preview_screen.dart';
 import '../screens/patient/login_screen.dart';
@@ -60,6 +61,7 @@ class AppRouter {
       AppRoutes.patientRewards => const RewardsScreen(),
       AppRoutes.patientAccount => const PatientAccountScreen(),
       AppRoutes.patientCart => const CartScreen(),
+      AppRoutes.patientCartReview => const CartReviewScreen(),
       AppRoutes.patientCartComparison =>
         settings.arguments is List<CartItem>
             ? CartComparisonScreen(items: settings.arguments! as List<CartItem>)
@@ -84,11 +86,7 @@ class AppRouter {
         settings.arguments is int
             ? PharmacyDetailScreen(pharmacyId: settings.arguments! as int)
             : const _RouteErrorScreen(message: 'لم يتم تحديد الصيدلية.'),
-      AppRoutes.login => LoginScreen(
-        selectedRole: settings.arguments is String
-            ? settings.arguments! as String
-            : 'patient',
-      ),
+      AppRoutes.login => const LoginScreen(),
       AppRoutes.register => const RegisterScreen(),
       AppRoutes.pharmacyAdminDashboard => const PharmacistDashboardScreen(),
       AppRoutes.platformAdminOverview => const PlatformAdminOverviewScreen(),

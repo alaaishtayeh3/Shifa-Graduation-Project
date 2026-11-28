@@ -1,0 +1,12 @@
+{
+  "name": "shifa-patient-inspection",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "check": "node --check playwright.config.mjs && node --check tests/patient-readonly.spec.mjs && node --check support/safety.mjs && node --check support/credentials.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}

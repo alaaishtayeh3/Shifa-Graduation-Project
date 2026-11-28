@@ -352,13 +352,16 @@ class _BasketBar extends StatelessWidget {
     listenable: CartStore.instance,
     builder: (context, _) {
       final lines = CartStore.instance.items.where(
-        (item) =>
-            item.pharmacyName == pharmacy.name &&
-            item.pharmacyArea == pharmacy.area,
+        (item) => item.belongsToPharmacy(
+          pharmacyId: pharmacy.id,
+          pharmacyName: pharmacy.name,
+          pharmacyArea: pharmacy.area,
+        ),
       );
       final units = lines.fold<int>(0, (sum, item) => sum + item.quantity);
       if (units == 0) return const SizedBox.shrink();
       final total = CartStore.instance.subtotalForPharmacy(
+        pharmacyId: pharmacy.id,
         pharmacyName: pharmacy.name,
         pharmacyArea: pharmacy.area,
       );

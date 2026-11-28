@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shifa_app/app/app_routes.dart';
-import 'package:shifa_app/models/account_role.dart';
 import 'package:shifa_app/models/user_profile.dart';
 import 'package:shifa_app/screens/patient/welcome_screen.dart';
 import 'package:shifa_app/services/auth_session.dart';
@@ -31,18 +30,25 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('offers all three account types', (tester) async {
+  testWidgets('offers one unified sign-in option without role cards', (
+    tester,
+  ) async {
     await open(tester, _session());
 
-    for (final role in AccountRole.all) {
-      expect(find.text(role.englishTitle), findsOneWidget);
-    }
+    expect(find.text('Patient Login'), findsNothing);
+    expect(find.text('Pharmacy Admin Login'), findsNothing);
+    expect(find.text('Platform Admin Login'), findsNothing);
+    expect(find.byType(FilledButton), findsOneWidget);
   });
 
-  testWidgets('lays out on a short desktop window without overflowing', (tester) async {
+  testWidgets('lays out on a short desktop window without overflowing', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(1280, 640));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(MaterialApp(home: WelcomeScreen(session: _session())));
+    await tester.pumpWidget(
+      MaterialApp(home: WelcomeScreen(session: _session())),
+    );
     await tester.pump();
 
     expect(tester.takeException(), isNull);
@@ -50,14 +56,13 @@ void main() {
     expect(find.text('مرحبًا بك في شفاء'), findsOneWidget);
   });
 
-  testWidgets('each account option opens login with its role', (tester) async {
-    for (final role in AccountRole.all) {
-      await open(tester, _session());
-      await tester.tap(find.text(role.englishTitle));
-      await tester.pumpAndSettle();
-      expect(find.text('PAGE ${AppRoutes.login}:${role.id}'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox.shrink());
-    }
+  testWidgets('the sign-in option opens the unified login page', (
+    tester,
+  ) async {
+    await open(tester, _session());
+    await tester.tap(find.byType(FilledButton).first);
+    await tester.pumpAndSettle();
+    expect(find.text('PAGE ${AppRoutes.login}'), findsOneWidget);
   });
 
   testWidgets('create account opens the register page', (tester) async {
@@ -78,9 +83,14 @@ void main() {
     expect(find.text('PAGE ${AppRoutes.patientHome}'), findsOneWidget);
   });
 
-  testWidgets('while a saved session is being checked, no buttons flash', (tester) async {
+  testWidgets('while a saved session is being checked, no buttons flash', (
+    tester,
+  ) async {
     final pending = Completer<UserProfile>();
-    final session = _session(token: 'saved', currentUser: (_) => pending.future);
+    final session = _session(
+      token: 'saved',
+      currentUser: (_) => pending.future,
+    );
     unawaited(session.restoreSession());
     await open(tester, session);
 
@@ -92,7 +102,9 @@ void main() {
     expect(find.text('PAGE ${AppRoutes.patientHome}'), findsOneWidget);
   });
 
-  testWidgets('a restored patient session skips the page and goes home', (tester) async {
+  testWidgets('a restored patient session skips the page and goes home', (
+    tester,
+  ) async {
     final session = _session(token: 'saved');
     await session.restoreSession();
     await open(tester, session);
@@ -101,17 +113,27 @@ void main() {
     expect(find.text('PAGE ${AppRoutes.patientHome}'), findsOneWidget);
   });
 
-  testWidgets('a restored pharmacy admin goes to their dashboard', (tester) async {
+  testWidgets('a restored pharmacy admin goes to their dashboard', (
+    tester,
+  ) async {
     final session = _session(token: 'saved', role: 'pharmacy_admin');
     await session.restoreSession();
     await open(tester, session);
     await tester.pumpAndSettle();
 
-    expect(find.text('PAGE ${AppRoutes.pharmacyAdminDashboard}'), findsOneWidget);
+    expect(
+      find.text('PAGE ${AppRoutes.pharmacyAdminDashboard}'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('an expired saved session shows the three options', (tester) async {
-    final session = _session(token: 'expired', currentUser: (_) async => throw StateError('401'));
+  testWidgets('an expired saved session shows the three options', (
+    tester,
+  ) async {
+    final session = _session(
+      token: 'expired',
+      currentUser: (_) async => throw StateError('401'),
+    );
     await session.restoreSession();
     await open(tester, session);
 
@@ -133,8 +155,10 @@ class _FakeApi implements AuthApi {
   final Future<UserProfile> Function(String token) _currentUser;
 
   @override
-  Future<AuthCredentials> login({required String email, required String password}) =>
-      throw UnimplementedError();
+  Future<AuthCredentials> login({
+    required String email,
+    required String password,
+  }) => throw UnimplementedError();
 
   @override
   Future<UserProfile> currentUser(String token) => _currentUser(token);

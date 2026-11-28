@@ -133,4 +133,47 @@ void main() {
       }
     },
   );
+
+  testWidgets('cart renders same-label pharmacies as separate groups by ID', (
+    tester,
+  ) async {
+    final cart = CartStore.preview([]);
+    for (final (id, name, price, pharmacyId) in [
+      ('same-a', 'First medicine', 5.0, 41),
+      ('same-b', 'Second medicine', 3.0, 41),
+      ('same-c', 'Third medicine', 11.0, 42),
+    ]) {
+      cart.addOrIncrement(
+        medicine: Medicine(
+          id: id,
+          name: name,
+          genericName: 'Ingredient',
+          strength: '10 mg',
+          category: 'Test',
+          requiresPrescription: false,
+        ),
+        offer: PharmacyOffer(
+          pharmacyId: pharmacyId,
+          pharmacyName: 'Shared pharmacy name',
+          area: 'Ramallah',
+          price: price,
+          available: true,
+        ),
+      );
+    }
+
+    await pumpScreen(
+      tester,
+      CartScreen(previewStore: cart),
+      size: const Size(1280, 1000),
+      language: 'en',
+    );
+
+    expect(find.text('Shared pharmacy name'), findsNWidgets(2));
+    expect(find.text('First medicine'), findsOneWidget);
+    expect(find.text('Second medicine'), findsOneWidget);
+    expect(find.text('Third medicine'), findsOneWidget);
+    expect(find.text('Place the order with this pharmacy'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
 }
