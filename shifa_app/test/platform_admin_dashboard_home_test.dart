@@ -16,11 +16,19 @@ void main() {
       expect(find.text('Patients'), findsOneWidget);
       expect(find.text('Pharmacies'), findsNWidgets(2));
       expect(find.text('Orders'), findsOneWidget);
+      expect(find.text('Active pharmacies (30d)'), findsOneWidget);
+      expect(find.text('LIVE DATA'), findsOneWidget);
       expect(find.text('3'), findsWidgets); // patients and pharmacies
+      expect(find.text('2'), findsWidgets); // active pharmacies
       expect(find.text('Hope Pharmacy Live'), findsOneWidget);
       expect(find.text('Recent activity'), findsOneWidget);
       expect(find.text('Recent orders'), findsOneWidget);
-      expect(find.text('Sample data for display only'), findsNWidgets(2));
+      expect(
+        find.text(
+          'Illustrative sample only; this is not live platform activity.',
+        ),
+        findsNWidgets(2),
+      );
       expect(find.textContaining('DEMO-01'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
@@ -135,6 +143,15 @@ void _platformData() {
         'orders': 18,
         'donationsToReview': 2,
         'ratings': 31,
+      },
+    )
+    ..on(
+      'GET',
+      '/platform-admin/reports/summary',
+      json: {
+        'platform': {
+          'pharmacies': {'total': 3, 'withCompletedOrders': 2},
+        },
       },
     )
     ..on(

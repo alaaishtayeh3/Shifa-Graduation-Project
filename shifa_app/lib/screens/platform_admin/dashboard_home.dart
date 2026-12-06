@@ -53,6 +53,7 @@ class PlatformAdminDashboardHome extends StatelessWidget {
               'إحصاءات مباشرة من بيانات المنصة الحالية.',
               'Live totals from the platform data currently available.',
             ),
+            trailing: const _LiveBadge(),
           ),
           const SizedBox(height: ShifaSpacing.md),
           _StatsGrid(stats: stats),
@@ -69,7 +70,7 @@ class PlatformAdminDashboardHome extends StatelessWidget {
                 icon: Icons.receipt_long_outlined,
                 child: const _OrderPreviewList(),
               );
-              if (constraints.maxWidth < 850) {
+              if (constraints.maxWidth < 920) {
                 return Column(
                   children: [
                     activity,
@@ -316,14 +317,12 @@ class _StatsGrid extends StatelessWidget {
           ? 1
           : constraints.maxWidth < 600
           ? 2
-          : constraints.maxWidth < 960
-          ? 3
-          : 4;
+          : 3;
       return GridView.count(
         crossAxisCount: columns,
         mainAxisSpacing: ShifaSpacing.sm,
         crossAxisSpacing: ShifaSpacing.sm,
-        mainAxisExtent: 116,
+        mainAxisExtent: 132,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         children: [
@@ -340,6 +339,7 @@ class _StatsGrid extends StatelessWidget {
             icon: Icons.local_pharmacy_outlined,
             color: ShifaColors.primary,
           ),
+          const _ActivePharmaciesStatCard(),
           _StatCard(
             label: context.tr('الطلبات', 'Orders'),
             value: '${stats.orders}',
@@ -399,6 +399,69 @@ class _PatientsStatCard extends StatelessWidget {
         'تعذر تحميل عدد المرضى',
         'Could not load patient count',
       ),
+    ),
+  );
+}
+
+class _ActivePharmaciesStatCard extends StatelessWidget {
+  const _ActivePharmaciesStatCard();
+
+  @override
+  Widget build(BuildContext context) => AsyncSection<ReportSummary>(
+    load: () => PlatformAdminApi.summary(lastDays(30)),
+    builder: (context, summary, _) => _StatCard(
+      label: context.tr(
+        'الصيدليات النشطة (آخر 30 يومًا)',
+        'Active pharmacies (30d)',
+      ),
+      value: '${summary.platform?.pharmaciesActive ?? 0}',
+      icon: Icons.local_pharmacy_rounded,
+      color: ShifaColors.primaryDark,
+      tooltip: context.tr(
+        'صيدليات لديها طلب مكتمل خلال آخر 30 يومًا',
+        'Pharmacies with completed orders in the last 30 days',
+      ),
+    ),
+    errorBuilder: (context, error, retry) => _StatCard(
+      label: context.tr(
+        'الصيدليات النشطة (آخر 30 يومًا)',
+        'Active pharmacies (30d)',
+      ),
+      value: '—',
+      icon: Icons.local_pharmacy_rounded,
+      color: ShifaColors.textSecondary,
+      onRetry: retry,
+      tooltip: context.tr(
+        'تعذر تحميل عدد الصيدليات النشطة',
+        'Could not load active pharmacies',
+      ),
+    ),
+  );
+}
+
+class _LiveBadge extends StatelessWidget {
+  const _LiveBadge();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsetsDirectional.fromSTEB(10, 5, 10, 5),
+    decoration: BoxDecoration(
+      color: ShifaColors.successContainer,
+      borderRadius: BorderRadius.circular(ShifaRadii.pill),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.circle, size: 8, color: ShifaColors.success),
+        const SizedBox(width: ShifaSpacing.xs),
+        Text(
+          context.tr('بيانات مباشرة', 'LIVE DATA'),
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: ShifaColors.success,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -524,14 +587,35 @@ class _PreviewPanel extends StatelessWidget {
             _DemoBadge(),
           ],
         ),
-        const SizedBox(height: ShifaSpacing.xs),
-        Text(
-          context.tr(
-            'بيانات تجريبية للعرض فقط',
-            'Sample data for display only',
+        const SizedBox(height: ShifaSpacing.sm),
+        Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 8),
+          decoration: BoxDecoration(
+            color: ShifaColors.warningContainer,
+            borderRadius: BorderRadius.circular(ShifaRadii.control),
           ),
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: ShifaColors.textSecondary),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.info_outline_rounded,
+                size: 17,
+                color: ShifaColors.warning,
+              ),
+              const SizedBox(width: ShifaSpacing.xs),
+              Expanded(
+                child: Text(
+                  context.tr(
+                    'بيانات توضيحية فقط؛ لا تمثل نشاطًا مباشرًا.',
+                    'Illustrative sample only; this is not live platform activity.',
+                  ),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: ShifaColors.warning,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: ShifaSpacing.md),
         child,
@@ -545,13 +629,13 @@ class _DemoBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsetsDirectional.fromSTEB(9, 4, 9, 4),
     decoration: BoxDecoration(
-      color: ShifaColors.infoContainer,
+      color: ShifaColors.warningContainer,
       borderRadius: BorderRadius.circular(ShifaRadii.pill),
     ),
     child: Text(
-      context.tr('تجريبي', 'DEMO'),
+      context.tr('عينة', 'SAMPLE'),
       style: const TextStyle(
-        color: ShifaColors.info,
+        color: ShifaColors.warning,
         fontSize: 10,
         fontWeight: FontWeight.w800,
       ),
@@ -721,7 +805,7 @@ class _PharmacyOverview extends StatelessWidget {
             crossAxisCount: columns,
             mainAxisSpacing: ShifaSpacing.sm,
             crossAxisSpacing: ShifaSpacing.sm,
-            mainAxisExtent: 96,
+            mainAxisExtent: 116,
           ),
           itemBuilder: (context, index) =>
               _PharmacyCard(pharmacy: pharmacies[index]),
@@ -780,6 +864,22 @@ class _PharmacyCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: ShifaColors.textSecondary),
+              ),
+              Text(
+                pharmacy.adminName == null
+                    ? context.tr('لا يوجد مدير معيّن', 'No manager assigned')
+                    : context.tr(
+                        'المدير: ${pharmacy.adminName}',
+                        'Manager: ${pharmacy.adminName}',
+                      ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: pharmacy.adminName == null
+                      ? ShifaColors.warning
+                      : ShifaColors.success,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
