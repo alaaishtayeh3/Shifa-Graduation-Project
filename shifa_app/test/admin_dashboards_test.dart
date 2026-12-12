@@ -308,6 +308,10 @@ Future<void> _pumpUntilPdfSignal(
   String stage,
 ) => _pumpUntilPdfStage(tester, () => signal.isCompleted, stage);
 
+/// Hosts a dashboard section the way the dashboard does: inside a scrolling page.
+Widget _hosted(Widget section) =>
+    Scaffold(body: SingleChildScrollView(child: section));
+
 void main() {
   group('pharmacy dashboard', () {
     testWidgets('only a pharmacy manager can open it', (tester) async {
@@ -388,7 +392,7 @@ void main() {
       tester,
     ) async {
       await signInAs('pharmacy_admin');
-      _pharmacyServer()..on(
+      _pharmacyServer().on(
         'GET',
         '/pharmacy-admin/reports/summary',
         status: 503,
@@ -409,7 +413,7 @@ void main() {
       tester,
     ) async {
       await signInAs('pharmacy_admin');
-      _pharmacyServer()..on(
+      _pharmacyServer().on(
         'GET',
         '/pharmacy-admin/alerts',
         status: 503,
@@ -946,9 +950,9 @@ void main() {
 
         expect(find.text('باراسيتامول · 500 ملغ'), findsOneWidget);
         expect(find.text('8.50 ₪'), findsOneWidget);
-        expect(find.text('الكمية: 3'), findsOneWidget);
-        expect(find.text('الكمية: غير محسوبة'), findsOneWidget);
-        expect(find.text('الانتهاء: 2027-01-01'), findsOneWidget);
+        expect(find.text('3'), findsOneWidget);
+        expect(find.text('غير محسوبة'), findsOneWidget);
+        expect(find.text('2027-01-01'), findsOneWidget);
 
         // The switch only changes availability; the other values stay as they are on the server.
         await tester.tap(find.byType(Switch).first);
@@ -1174,7 +1178,7 @@ void main() {
         return _jsonResponse({'error': 'Unexpected report route'}, status: 404);
       });
 
-      await _pumpWithoutSettling(tester, const ReportsView(platform: false));
+      await _pumpWithoutSettling(tester, _hosted(const ReportsView(platform: false)));
       expect(find.text('Pharmacy reports'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsWidgets);
 
@@ -1199,7 +1203,7 @@ void main() {
         ..on('GET', '/pharmacy-admin/reports/top-medicines', json: []);
       await pumpScreen(
         tester,
-        const ReportsView(platform: false),
+        _hosted(const ReportsView(platform: false)),
         language: 'en',
       );
       expect(find.text('Retry'), findsOneWidget);
@@ -1228,7 +1232,7 @@ void main() {
           ..on('GET', '/pharmacy-admin/reports/top-medicines', json: []);
         await pumpScreen(
           tester,
-          const ReportsView(platform: false),
+          _hosted(const ReportsView(platform: false)),
           language: 'en',
         );
 
@@ -1321,7 +1325,7 @@ void main() {
         );
       });
 
-      await _pumpWithoutSettling(tester, const DonationReviewView());
+      await _pumpWithoutSettling(tester, _hosted(const DonationReviewView()));
       expect(find.text('Donation review'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
@@ -1341,7 +1345,7 @@ void main() {
           status: 503,
           json: {'error': 'donations temporarily unavailable'},
         );
-      await pumpScreen(tester, const DonationReviewView(), language: 'en');
+      await pumpScreen(tester, _hosted(const DonationReviewView()), language: 'en');
       expect(find.text('Retry'), findsOneWidget);
 
       server.on('GET', '/donation-review', json: []);
@@ -1371,7 +1375,7 @@ void main() {
           'error': 'Unexpected donation route',
         }, status: 404);
       });
-      await pumpScreen(tester, const DonationReviewView(), language: 'en');
+      await pumpScreen(tester, _hosted(const DonationReviewView()), language: 'en');
 
       await tester.tap(find.text('Start review'));
       await tester.pump();
@@ -1406,7 +1410,7 @@ void main() {
             _pharmacyServer();
             await pumpScreen(
               tester,
-              const ReportsView(platform: false),
+              _hosted(const ReportsView(platform: false)),
               size: size,
               language: language,
             );
@@ -1416,10 +1420,10 @@ void main() {
             );
             expect(tester.takeException(), isNull);
 
-            FakeServer()..on('GET', '/donation-review', json: []);
+            FakeServer().on('GET', '/donation-review', json: []);
             await pumpScreen(
               tester,
-              const DonationReviewView(),
+              _hosted(const DonationReviewView()),
               size: size,
               language: language,
             );

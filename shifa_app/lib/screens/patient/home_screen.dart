@@ -60,7 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SizedBox(height: ShifaSpacing.sm),
-        const SectionCard(
+        SectionCard(
           padding: EdgeInsets.all(ShifaSpacing.md),
           child: _OffersPreview(),
         ),
@@ -109,7 +109,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   'تابع طلباتك وارفع الوصفات الطبية.',
                   'Follow your orders and upload prescriptions.',
                 ),
-                tint: const Color(0xFFE8F2FB),
+                tint: ShifaColors.infoContainer,
                 iconColor: const Color(0xFF5D81B9),
                 onTap: () =>
                     Navigator.of(context).pushNamed(AppRoutes.patientOrders),
@@ -121,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   'جدول جرعاتك وتنبيه قبل نفاد الدواء.',
                   'Schedule your doses and get warned before you run out.',
                 ),
-                tint: const Color(0xFFFFF3E2),
+                tint: ShifaColors.warningContainer,
                 iconColor: const Color(0xFFD99539),
                 onTap: () =>
                     Navigator.of(context).pushNamed(AppRoutes.patientReminders),
@@ -133,7 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   'معلومات عن الدواء من النشرة الرسمية.',
                   "Information from the medicine's official label.",
                 ),
-                tint: const Color(0xFFEAF6F0),
+                tint: ShifaColors.primaryContainer,
                 iconColor: shifaGreen,
                 onTap: () =>
                     Navigator.of(context).pushNamed(AppRoutes.patientAssistant),
@@ -145,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   'تصفّح الصيدليات وساعات عملها وتقييماتها.',
                   'Browse pharmacies, their hours and reviews.',
                 ),
-                tint: const Color(0xFFE8F2FB),
+                tint: ShifaColors.infoContainer,
                 iconColor: const Color(0xFF5D81B9),
                 onTap: () =>
                     Navigator.of(context)
@@ -158,7 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   'أرسل طلب تبرع وتابع حالة مراجعته.',
                   'Send a donation request and follow its review.',
                 ),
-                tint: const Color(0xFFFFF3E2),
+                tint: ShifaColors.warningContainer,
                 iconColor: const Color(0xFFD99539),
                 onTap: () =>
                     Navigator.of(context)
@@ -171,7 +171,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   'نظّم مواعيد مسجلة لكل فرد من العائلة.',
                   'Organize appointments recorded for each family member.',
                 ),
-                tint: const Color(0xFFEAF6F0),
+                tint: ShifaColors.primaryContainer,
                 iconColor: shifaGreen,
                 onTap: () =>
                     Navigator.of(context)
@@ -184,7 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   'اكسب نقاطًا من طلباتك وتبرعاتك.',
                   'Earn points from your orders and donations.',
                 ),
-                tint: const Color(0xFFF3ECFA),
+                tint: ShifaColors.infoContainer,
                 iconColor: const Color(0xFF8060A8),
                 onTap: () =>
                     Navigator.of(context).pushNamed(AppRoutes.patientRewards),
@@ -196,7 +196,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   'تنبيهات الجرعات ونفاد الدواء.',
                   'Dose and medicine supply alerts.',
                 ),
-                tint: const Color(0xFFFFF3E2),
+                tint: ShifaColors.warningContainer,
                 iconColor: const Color(0xFFD99539),
                 onTap: () =>
                     Navigator.of(context)
@@ -209,7 +209,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   'سجّل الدخول وأدر حسابك.',
                   'Sign in and manage your account.',
                 ),
-                tint: const Color(0xFFEEF2F7),
+                tint: ShifaColors.infoContainer,
                 iconColor: const Color(0xFF647B99),
                 onTap: () =>
                     Navigator.of(context).pushNamed(AppRoutes.patientAccount),
@@ -289,7 +289,7 @@ class _OffersPreviewState extends State<_OffersPreview> {
               'There are no medicines to show right now.',
             ),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: shifaMuted),
+            style: TextStyle(color: shifaMuted),
           ),
         );
       }
@@ -313,11 +313,11 @@ class _OffersPreviewState extends State<_OffersPreview> {
             itemBuilder: (context, index) {
               final medicine = medicines[index];
               return Card(
-                color: Colors.white,
+                color: ShifaColors.surface,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(17),
-                  side: const BorderSide(color: Color(0xFFE7EFEB)),
+                  side: BorderSide(color: ShifaColors.border),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(15),
@@ -326,7 +326,7 @@ class _OffersPreviewState extends State<_OffersPreview> {
                     children: [
                       Text(
                         medicine.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: shifaInk,
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
@@ -335,7 +335,7 @@ class _OffersPreviewState extends State<_OffersPreview> {
                       const SizedBox(height: 4),
                       Text(
                         medicine.strength,
-                        style: const TextStyle(color: shifaMuted, fontSize: 12),
+                        style: TextStyle(color: shifaMuted, fontSize: 12),
                       ),
                       const Spacer(),
                       Text(
@@ -343,7 +343,7 @@ class _OffersPreviewState extends State<_OffersPreview> {
                           '${medicine.offerCount} عروض',
                           '${medicine.offerCount} offers',
                         ),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: shifaDeepGreen,
                           fontWeight: FontWeight.w800,
                           fontSize: 17,
@@ -352,7 +352,7 @@ class _OffersPreviewState extends State<_OffersPreview> {
                       const SizedBox(height: 3),
                       Text(
                         medicine.genericName,
-                        style: const TextStyle(color: shifaMuted, fontSize: 11),
+                        style: TextStyle(color: shifaMuted, fontSize: 11),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -439,7 +439,7 @@ class _PharmacyPreviewState extends State<_PharmacyPreview> {
                   'لا توجد صيدليات مسجلة في هذه المنطقة بعد.',
                   'No pharmacies are registered in this area yet.',
                 ),
-                style: const TextStyle(color: shifaMuted),
+                style: TextStyle(color: shifaMuted),
               ),
             ),
           for (final pharmacy in shown)
@@ -456,9 +456,9 @@ class _PharmacyPreviewState extends State<_PharmacyPreview> {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: ShifaColors.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE7EFEB)),
+                  border: Border.all(color: ShifaColors.border),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -474,7 +474,7 @@ class _PharmacyPreviewState extends State<_PharmacyPreview> {
                         children: [
                           Text(
                             pharmacy.name,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: shifaInk,
                               fontWeight: FontWeight.w700,
                             ),
@@ -483,10 +483,7 @@ class _PharmacyPreviewState extends State<_PharmacyPreview> {
                             pharmacy.openNow == null
                                 ? pharmacy.area
                                 : '${pharmacy.area} · ${pharmacy.openNow! ? context.tr('مفتوحة الآن', 'Open now') : context.tr('مغلقة الآن', 'Closed now')}',
-                            style: const TextStyle(
-                              color: shifaMuted,
-                              fontSize: 11,
-                            ),
+                            style: TextStyle(color: shifaMuted, fontSize: 11),
                           ),
                         ],
                       ),
@@ -728,7 +725,7 @@ class _SearchPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(6),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: ShifaColors.surface,
       borderRadius: BorderRadius.circular(15),
       boxShadow: const [
         BoxShadow(
@@ -777,7 +774,7 @@ class _SearchInput extends StatelessWidget {
         'اكتب اسم الدواء أو المادة الفعالة',
         'Type the medicine or active ingredient',
       ),
-      hintStyle: const TextStyle(color: Color(0xFF85958C), fontSize: 13),
+      hintStyle: TextStyle(color: ShifaColors.textSecondary, fontSize: 13),
       border: InputBorder.none,
       contentPadding: const EdgeInsets.symmetric(vertical: 13),
     ),
@@ -794,7 +791,7 @@ class _SearchButton extends StatelessWidget {
     icon: const Icon(Icons.search_rounded, size: 19),
     label: Text(context.tr('ابحث وقارن', 'Search and compare')),
     style: FilledButton.styleFrom(
-      backgroundColor: shifaDeepGreen,
+      backgroundColor: ShifaColors.brandDeep,
       foregroundColor: Colors.white,
       minimumSize: const Size(0, 48),
       padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -847,7 +844,7 @@ class _AreaPicker extends StatelessWidget {
                 padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 12),
                 child: Text(
                   sheetContext.tr('اختر المنطقة', 'Choose the area'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: shifaDeepGreen,
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
@@ -858,7 +855,7 @@ class _AreaPicker extends StatelessWidget {
                 margin: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 10),
                 padding: const EdgeInsets.all(13),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEAF6F0),
+                  color: ShifaColors.primaryContainer,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
@@ -876,10 +873,7 @@ class _AreaPicker extends StatelessWidget {
                           'يغيّر هذا الاختيار الصيدليات المعروضة في الصفحة الرئيسية فقط، ولا يؤثر على نتائج البحث.',
                           'This only changes the pharmacies shown on the home page. It does not affect the search results.',
                         ),
-                        style: const TextStyle(
-                          color: shifaDeepGreen,
-                          height: 1.45,
-                        ),
+                        style: TextStyle(color: shifaDeepGreen, height: 1.45),
                       ),
                     ),
                   ],
@@ -889,7 +883,7 @@ class _AreaPicker extends StatelessWidget {
                 leading: const Icon(Icons.public_rounded, color: shifaGreen),
                 title: Text(sheetContext.tr('كل المناطق', 'All areas')),
                 selected: selectedArea == null,
-                selectedTileColor: const Color(0xFFEAF6F0),
+                selectedTileColor: ShifaColors.primaryContainer,
                 onTap: () => Navigator.of(sheetContext).pop(''),
               ),
               for (final area in _areas)
@@ -900,7 +894,7 @@ class _AreaPicker extends StatelessWidget {
                   ),
                   title: Text(area),
                   selected: selectedArea == area,
-                  selectedTileColor: const Color(0xFFEAF6F0),
+                  selectedTileColor: ShifaColors.primaryContainer,
                   trailing: selectedArea == area
                       ? const Icon(
                           Icons.check_circle_rounded,
@@ -971,7 +965,7 @@ class _CartEntry extends StatelessWidget {
     style: OutlinedButton.styleFrom(
       foregroundColor: Colors.white,
       side: BorderSide(color: Colors.white.withValues(alpha: .3)),
-      backgroundColor: Colors.white.withValues(alpha: .11),
+      backgroundColor: ShifaColors.surface.withValues(alpha: .11),
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
@@ -1006,8 +1000,8 @@ class _CartCount extends StatelessWidget {
       ),
       child: Text(
         '${CartStore.instance.itemCount}',
-        style: const TextStyle(
-          color: shifaDeepGreen,
+        style: TextStyle(
+          color: ShifaColors.brandDeep,
           fontWeight: FontWeight.w800,
           fontSize: 11,
         ),
@@ -1099,7 +1093,7 @@ class _SectionHeading extends StatelessWidget {
       const SizedBox(height: 5),
       Text(
         subtitle,
-        style: const TextStyle(color: shifaMuted, fontSize: 13, height: 1.5),
+        style: TextStyle(color: shifaMuted, fontSize: 13, height: 1.5),
       ),
     ],
   );
@@ -1130,7 +1124,7 @@ class _ServiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: ShifaColors.surface,
     borderRadius: BorderRadius.circular(17),
     child: InkWell(
       onTap: service.onTap,
@@ -1139,7 +1133,7 @@ class _ServiceCard extends StatelessWidget {
         padding: EdgeInsets.all(compact ? 14 : 17),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(17),
-          border: Border.all(color: const Color(0xFFE7EFEB)),
+          border: Border.all(color: ShifaColors.border),
         ),
         child: Row(
           children: [
@@ -1160,7 +1154,7 @@ class _ServiceCard extends StatelessWidget {
                 children: [
                   Text(
                     service.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: shifaInk,
                       fontWeight: FontWeight.w800,
                       fontSize: 14,
@@ -1169,7 +1163,7 @@ class _ServiceCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     service.subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: shifaMuted,
                       fontSize: 11,
                       height: 1.4,
@@ -1179,9 +1173,9 @@ class _ServiceCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 5),
-            const Icon(
+            Icon(
               Icons.arrow_back_ios_new_rounded,
-              color: Color(0xFFAAB8B0),
+              color: ShifaColors.textSecondary,
               size: 13,
             ),
           ],
@@ -1261,7 +1255,7 @@ class _StepCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(13),
     decoration: BoxDecoration(
-      color: const Color(0xFFF1F7F3),
+      color: ShifaColors.primaryContainer,
       borderRadius: BorderRadius.circular(15),
     ),
     child: Row(
@@ -1270,7 +1264,7 @@ class _StepCard extends StatelessWidget {
           width: 37,
           height: 37,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: ShifaColors.surface,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(icon, color: shifaGreen, size: 20),
@@ -1283,7 +1277,7 @@ class _StepCard extends StatelessWidget {
             children: [
               Text(
                 '$number. $title',
-                style: const TextStyle(
+                style: TextStyle(
                   color: shifaInk,
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
@@ -1292,11 +1286,7 @@ class _StepCard extends StatelessWidget {
               const SizedBox(height: 3),
               Text(
                 subtitle,
-                style: const TextStyle(
-                  color: shifaMuted,
-                  fontSize: 11,
-                  height: 1.35,
-                ),
+                style: TextStyle(color: shifaMuted, fontSize: 11, height: 1.35),
               ),
             ],
           ),
@@ -1313,18 +1303,14 @@ class _SampleDataNotice extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFF8E9),
+      color: ShifaColors.warningContainer,
       borderRadius: BorderRadius.circular(15),
-      border: Border.all(color: const Color(0xFFF2E6C8)),
+      border: Border.all(color: ShifaColors.border),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(
-          Icons.info_outline_rounded,
-          color: Color(0xFFAA7A20),
-          size: 20,
-        ),
+        Icon(Icons.info_outline_rounded, color: ShifaColors.warning, size: 20),
         const SizedBox(width: 9),
         Expanded(
           child: Text(
@@ -1332,8 +1318,8 @@ class _SampleDataNotice extends StatelessWidget {
               'الأسعار والتوفر تحدّدها كل صيدلية وقد تتغير. تحقّق من الصيدلية مباشرة قبل اتخاذ أي قرار صحي، واستشر الطبيب أو الصيدلي.',
               'Prices and availability are set by each pharmacy and may change. Check with the pharmacy directly before any health decision, and ask your doctor or pharmacist.',
             ),
-            style: const TextStyle(
-              color: Color(0xFF78643D),
+            style: TextStyle(
+              color: ShifaColors.warning,
               height: 1.5,
               fontSize: 12,
             ),

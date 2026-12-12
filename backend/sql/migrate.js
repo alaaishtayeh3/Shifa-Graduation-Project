@@ -28,6 +28,13 @@ const COLUMNS = [
   ['pharmacy_medicines', 'quantity', 'INT NULL'],
   ['pharmacy_medicines', 'low_stock_threshold', 'INT NOT NULL DEFAULT 5'],
   ['pharmacy_medicines', 'expiry_date', 'DATE NULL'],
+  // Set by the platform administrator. A deleted account is scrubbed, not removed,
+  // so that past orders stay complete.
+  ['users', 'suspended_at', 'TIMESTAMP NULL'],
+  ['users', 'deleted_at', 'TIMESTAMP NULL'],
+  ['pharmacies', 'suspended_at', 'TIMESTAMP NULL'],
+  ['pharmacies', 'license_number', 'VARCHAR(60) NULL'],
+  ['orders', 'cancel_reason', 'VARCHAR(255) NULL'],
 ];
 
 async function ensureColumn(conn, table, column, definition) {

@@ -60,7 +60,7 @@ class MedicineDetailScreen extends StatelessWidget {
                   'تحقّق من تعليمات العبوة واستشر الصيدلي. الأدوية التي تتطلب وصفة تحتاج مراجعة الصيدلي قبل صرفها.',
                   'Check the package instructions and ask a pharmacist. Prescription medicines need pharmacist review before dispensing.',
                 ),
-                style: const TextStyle(color: shifaMuted, height: 1.5),
+                style: TextStyle(color: shifaMuted, height: 1.5),
               ),
               const SizedBox(height: 8),
               TextButton.icon(
@@ -168,7 +168,7 @@ class _InfoRow extends StatelessWidget {
       builder: (context, constraints) {
         final valueText = Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             color: ShifaColors.textPrimary,
             fontWeight: FontWeight.w600,
           ),
@@ -177,10 +177,7 @@ class _InfoRow extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                label,
-                style: const TextStyle(color: ShifaColors.textSecondary),
-              ),
+              Text(label, style: TextStyle(color: ShifaColors.textSecondary)),
               const SizedBox(height: ShifaSpacing.xxs),
               valueText,
             ],
@@ -193,7 +190,7 @@ class _InfoRow extends StatelessWidget {
               width: 150,
               child: Text(
                 label,
-                style: const TextStyle(color: ShifaColors.textSecondary),
+                style: TextStyle(color: ShifaColors.textSecondary),
               ),
             ),
             Expanded(child: valueText),
@@ -222,11 +219,11 @@ class _MedicineOfferCard extends StatelessWidget {
             Container(
               width: 44,
               height: 44,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: ShifaColors.primaryContainer,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.local_pharmacy_outlined,
                 color: ShifaColors.primaryDark,
               ),
@@ -283,6 +280,9 @@ class _MedicineOfferCard extends StatelessWidget {
             ),
             const SizedBox(width: ShifaSpacing.xs),
             IconButton.filledTonal(
+              style: IconButton.styleFrom(
+                minimumSize: const Size.square(ShifaSizes.touchTarget),
+              ),
               tooltip: offer.available == null
                   ? context.tr('التوفر غير معروف', 'Availability unknown')
                   : offer.price == null

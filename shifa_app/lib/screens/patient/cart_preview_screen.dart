@@ -108,10 +108,10 @@ class CartPreviewScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFEAF6F0),
+                color: ShifaColors.primaryContainer,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Text(
+              child: Text(
                 'هذه معاينة محلية منفصلة. الأدوية والأسعار والصيدليات المعروضة أمثلة تجريبية وليست بيانات حقيقية.',
                 style: TextStyle(color: shifaDeepGreen, height: 1.5),
               ),
@@ -201,12 +201,12 @@ class _PreviewAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    color: Colors.white,
+    color: ShifaColors.surface,
     elevation: 0,
     margin: const EdgeInsets.only(bottom: 10),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
-      side: const BorderSide(color: Color(0xFFE9F0EC)),
+      side: BorderSide(color: ShifaColors.border),
     ),
     child: ListTile(
       leading: Icon(icon, color: shifaGreen),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_locale.dart';
 import 'json_helpers.dart';
+import '../theme_tokens.dart';
 
 /// One medicine in a pharmacy's stock.
 class InventoryItem {
@@ -24,7 +25,9 @@ class InventoryItem {
     strength: asString(json['strength']),
     price: asDouble(json['price']),
     available: json['available'] == true,
-    quantity: json['quantity'] is num ? (json['quantity'] as num).toInt() : null,
+    quantity: json['quantity'] is num
+        ? (json['quantity'] as num).toInt()
+        : null,
     lowStockThreshold: asInt(json['lowStockThreshold'], 5),
     expiryDate: asStringOrNull(json['expiryDate']),
   );
@@ -60,9 +63,13 @@ class StockAlert {
     name: asString(json['name']),
     type: asString(json['type']),
     severity: asString(json['severity']),
-    quantity: json['quantity'] is num ? (json['quantity'] as num).toInt() : null,
+    quantity: json['quantity'] is num
+        ? (json['quantity'] as num).toInt()
+        : null,
     expiryDate: asStringOrNull(json['expiryDate']),
-    daysLeft: json['daysLeft'] is num ? (json['daysLeft'] as num).toInt() : null,
+    daysLeft: json['daysLeft'] is num
+        ? (json['daysLeft'] as num).toInt()
+        : null,
   );
 
   final int medicineId;
@@ -75,19 +82,33 @@ class StockAlert {
   final String? expiryDate;
   final int? daysLeft;
 
-  Color get color => severity == 'urgent' ? const Color(0xFFB3463A) : const Color(0xFF9B5727);
+  Color get color =>
+      severity == 'urgent' ? ShifaColors.error : ShifaColors.warning;
 
   String message(BuildContext context) => switch (type) {
-    'expired' => context.tr('$name منتهي الصلاحية منذ ${-(daysLeft ?? 0)} يوم.', '$name expired ${-(daysLeft ?? 0)} day(s) ago.'),
+    'expired' => context.tr(
+      '$name منتهي الصلاحية منذ ${-(daysLeft ?? 0)} يوم.',
+      '$name expired ${-(daysLeft ?? 0)} day(s) ago.',
+    ),
     'out_of_stock' => context.tr('$name نفدت كميته.', '$name is out of stock.'),
-    'expiring_soon' => context.tr('$name تنتهي صلاحيته بعد $daysLeft يوم.', '$name expires in $daysLeft day(s).'),
-    'low_stock' => context.tr('$name قليل: بقي $quantity.', '$name is running low: $quantity left.'),
+    'expiring_soon' => context.tr(
+      '$name تنتهي صلاحيته بعد $daysLeft يوم.',
+      '$name expires in $daysLeft day(s).',
+    ),
+    'low_stock' => context.tr(
+      '$name قليل: بقي $quantity.',
+      '$name is running low: $quantity left.',
+    ),
     _ => name,
   };
 }
 
 class PharmacyAlerts {
-  const PharmacyAlerts({required this.pendingOrders, required this.prescriptionsToReview, required this.alerts});
+  const PharmacyAlerts({
+    required this.pendingOrders,
+    required this.prescriptionsToReview,
+    required this.alerts,
+  });
 
   factory PharmacyAlerts.fromJson(Map<String, dynamic> json) {
     final summary = json['summary'] is Map<String, dynamic>
@@ -154,10 +175,14 @@ class ReportSummary {
       deliveryOrders: asInt(delivery['orders']),
       deliveryRevenue: asDouble(delivery['revenue']),
       ratingCount: asInt(ratings['count']),
-      ratingAverage: ratings['average'] is num ? (ratings['average'] as num).toDouble() : null,
+      ratingAverage: ratings['average'] is num
+          ? (ratings['average'] as num).toDouble()
+          : null,
       prescriptionsApproved: asInt(prescriptions['approved']),
       prescriptionsRejected: asInt(prescriptions['rejected']),
-      platform: json['platform'] is Map<String, dynamic> ? PlatformSection.fromJson(json['platform'] as Map<String, dynamic>) : null,
+      platform: json['platform'] is Map<String, dynamic>
+          ? PlatformSection.fromJson(json['platform'] as Map<String, dynamic>)
+          : null,
     );
   }
 
@@ -208,12 +233,17 @@ class PlatformSection {
     return PlatformSection(
       usersTotal: asInt(users['total']),
       usersNew: asInt(users['new']),
-      usersByRole: {for (final e in section(users['byRole']).entries) e.key: asInt(e.value)},
+      usersByRole: {
+        for (final e in section(users['byRole']).entries) e.key: asInt(e.value),
+      },
       pharmaciesTotal: asInt(pharmacies['total']),
       pharmaciesActive: asInt(pharmacies['withCompletedOrders']),
       medicinesInCatalog: asInt(json['medicinesInCatalog']),
       donationsSubmitted: asInt(donations['submitted']),
-      donationsByStatus: {for (final e in section(donations['byStatus']).entries) e.key: asInt(e.value)},
+      donationsByStatus: {
+        for (final e in section(donations['byStatus']).entries)
+          e.key: asInt(e.value),
+      },
     );
   }
 
@@ -228,7 +258,12 @@ class PlatformSection {
 }
 
 class SalesDay {
-  const SalesDay({required this.date, required this.orders, required this.completed, required this.revenue});
+  const SalesDay({
+    required this.date,
+    required this.orders,
+    required this.completed,
+    required this.revenue,
+  });
 
   factory SalesDay.fromJson(Map<String, dynamic> json) => SalesDay(
     date: asString(json['date']),
@@ -287,7 +322,9 @@ class TopPharmacy {
     area: asString(json['area']),
     completedOrders: asInt(json['completedOrders']),
     revenue: asDouble(json['revenue']),
-    averageRating: json['averageRating'] is num ? (json['averageRating'] as num).toDouble() : null,
+    averageRating: json['averageRating'] is num
+        ? (json['averageRating'] as num).toDouble()
+        : null,
     ratingCount: asInt(json['ratingCount']),
   );
 
@@ -309,6 +346,8 @@ class PlatformStats {
     required this.orders,
     required this.donationsToReview,
     required this.ratings,
+    this.pendingApplications = 0,
+    this.openComplaints = 0,
   });
 
   factory PlatformStats.fromJson(Map<String, dynamic> json) => PlatformStats(
@@ -319,6 +358,8 @@ class PlatformStats {
     orders: asInt(json['orders']),
     donationsToReview: asInt(json['donationsToReview']),
     ratings: asInt(json['ratings']),
+    pendingApplications: asInt(json['pendingApplications']),
+    openComplaints: asInt(json['openComplaints']),
   );
 
   final int users;
@@ -328,22 +369,39 @@ class PlatformStats {
   final int orders;
   final int donationsToReview;
   final int ratings;
+  final int pendingApplications;
+  final int openComplaints;
 }
 
 class AdminUser {
-  const AdminUser({required this.id, required this.name, required this.email, required this.role});
+  const AdminUser({
+    required this.id,
+    required this.name,
+    required this.email,
+    required this.role,
+    this.createdAt,
+    this.suspended = false,
+  });
 
   factory AdminUser.fromJson(Map<String, dynamic> json) => AdminUser(
     id: asInt(json['id']),
     name: asString(json['name']),
     email: asString(json['email']),
     role: asString(json['role']),
+    createdAt: asDateTime(json['createdAt']),
+    suspended: json['suspended'] == true,
   );
 
   final int id;
   final String name;
   final String email;
   final String role;
+
+  /// When the account was created.
+  final DateTime? createdAt;
+
+  /// A suspended account cannot sign in.
+  final bool suspended;
 }
 
 class AdminPharmacy {
@@ -354,15 +412,25 @@ class AdminPharmacy {
     this.adminUserId,
     this.adminName,
     this.adminEmail,
+    this.address,
+    this.phone,
+    this.licenseNumber,
+    this.suspended = false,
   });
 
   factory AdminPharmacy.fromJson(Map<String, dynamic> json) => AdminPharmacy(
     id: asInt(json['id']),
     name: asString(json['name']),
     area: asString(json['area']),
-    adminUserId: json['adminUserId'] is num ? (json['adminUserId'] as num).toInt() : null,
+    adminUserId: json['adminUserId'] is num
+        ? (json['adminUserId'] as num).toInt()
+        : null,
     adminName: asStringOrNull(json['adminName']),
     adminEmail: asStringOrNull(json['adminEmail']),
+    address: asStringOrNull(json['address']),
+    phone: asStringOrNull(json['phone']),
+    licenseNumber: asStringOrNull(json['licenseNumber']),
+    suspended: json['suspended'] == true,
   );
 
   final int id;
@@ -371,6 +439,12 @@ class AdminPharmacy {
   final int? adminUserId;
   final String? adminName;
   final String? adminEmail;
+  final String? address;
+  final String? phone;
+  final String? licenseNumber;
+
+  /// Hidden from patients and taking no new orders.
+  final bool suspended;
 }
 
 String roleLabel(BuildContext context, String role) => switch (role) {

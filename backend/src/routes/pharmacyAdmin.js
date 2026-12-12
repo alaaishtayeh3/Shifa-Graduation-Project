@@ -31,11 +31,12 @@ router.use(async (req, res, next) => {
 router.use('/orders', require('./pharmacyOrders'));
 router.use('/alerts', require('./pharmacyAlerts'));
 router.use('/reports', require('./reports')('pharmacy'));
+router.use('/', require('./pharmacyCatalog'));
 
 // GET /api/pharmacy-admin/pharmacy
 router.get('/pharmacy', async (req, res, next) => {
   try {
-    res.json(await loadPharmacy(req.pharmacy.id));
+    res.json(await loadPharmacy(req.pharmacy.id, { includeSuspended: true }));
   } catch (err) {
     next(err);
   }
@@ -95,7 +96,7 @@ router.put('/pharmacy', async (req, res, next) => {
       `UPDATE pharmacies SET ${columns.map((c) => `\`${c}\` = ?`).join(', ')} WHERE id = ?`,
       [...columns.map((c) => updates[c]), req.pharmacy.id],
     );
-    res.json(await loadPharmacy(req.pharmacy.id));
+    res.json(await loadPharmacy(req.pharmacy.id, { includeSuspended: true }));
   } catch (err) {
     next(err);
   }
@@ -141,7 +142,7 @@ router.put('/hours', async (req, res, next) => {
     } finally {
       conn.release();
     }
-    res.json(await loadPharmacy(req.pharmacy.id));
+    res.json(await loadPharmacy(req.pharmacy.id, { includeSuspended: true }));
   } catch (err) {
     next(err);
   }
@@ -184,7 +185,7 @@ router.put('/delivery-zones', async (req, res, next) => {
     } finally {
       conn.release();
     }
-    res.json(await loadPharmacy(req.pharmacy.id));
+    res.json(await loadPharmacy(req.pharmacy.id, { includeSuspended: true }));
   } catch (err) {
     next(err);
   }

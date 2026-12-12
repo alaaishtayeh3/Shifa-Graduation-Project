@@ -9,6 +9,7 @@ import '../../services/patient_api.dart';
 import '../../theme_tokens.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/navigation/patient_shell.dart';
+import 'support_screen.dart';
 
 /// One order: progress, items, prescription upload, cancel and rating.
 class OrderDetailScreen extends StatelessWidget {
@@ -184,6 +185,13 @@ class _OrderBodyState extends State<_OrderBody> {
             minimumSize: const Size.fromHeight(ShifaSizes.touchTarget),
           ),
         ),
+      TextButton.icon(
+        onPressed: () => sendComplaintDialog(context, orderId: order.id),
+        icon: const Icon(Icons.support_agent_rounded),
+        label: Text(
+          context.tr('شكوى على هذا الطلب', 'Complain about this order'),
+        ),
+      ),
     ],
   );
 }
@@ -445,6 +453,13 @@ class _InfoCard extends StatelessWidget {
             context.tr('ملاحظات', 'Notes'),
             order.notes!,
           ),
+        if (order.cancelReason != null)
+          _row(
+            context,
+            Icons.cancel_outlined,
+            context.tr('سبب الإلغاء', 'Cancelled because'),
+            order.cancelReason!,
+          ),
       ],
     ),
   );
@@ -462,7 +477,7 @@ class _ItemsCard extends StatelessWidget {
       children: [
         Text(
           context.tr('الأدوية', 'Medicines'),
-          style: const TextStyle(
+          style: TextStyle(
             color: ShifaColors.textPrimary,
             fontWeight: FontWeight.w800,
           ),
@@ -479,14 +494,14 @@ class _ItemsCard extends StatelessWidget {
                     children: [
                       Text(
                         item.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: ShifaColors.textPrimary,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       Text(
                         '${item.strength} · ${shekel(item.unitPrice)} × ${item.quantity}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: ShifaColors.textSecondary,
                           fontSize: 12.5,
                         ),
@@ -496,7 +511,7 @@ class _ItemsCard extends StatelessWidget {
                 ),
                 Text(
                   shekel(item.lineTotal),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: ShifaColors.textPrimary,
                     fontWeight: FontWeight.w700,
                   ),
@@ -513,7 +528,7 @@ class _ItemsCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     context.tr('رسوم التوصيل', 'Delivery fee'),
-                    style: const TextStyle(color: ShifaColors.textSecondary),
+                    style: TextStyle(color: ShifaColors.textSecondary),
                   ),
                 ),
                 Text(shekel(order.deliveryFee)),
@@ -527,7 +542,7 @@ class _ItemsCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   context.tr('الإجمالي', 'Total'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: ShifaColors.primaryDark,
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
@@ -536,7 +551,7 @@ class _ItemsCard extends StatelessWidget {
               ),
               Text(
                 shekel(order.total),
-                style: const TextStyle(
+                style: TextStyle(
                   color: ShifaColors.primaryDark,
                   fontWeight: FontWeight.w800,
                   fontSize: 18,
@@ -580,7 +595,7 @@ class _PrescriptionCard extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               context.tr('الوصفة الطبية', 'Prescription'),
-              style: const TextStyle(
+              style: TextStyle(
                 color: ShifaColors.textPrimary,
                 fontWeight: FontWeight.w800,
               ),
@@ -598,7 +613,7 @@ class _PrescriptionCard extends StatelessWidget {
                   'الوصفات المرفوعة لهذا الطلب:',
                   'Prescriptions uploaded for this order:',
                 ),
-          style: const TextStyle(color: ShifaColors.textSecondary, height: 1.5),
+          style: TextStyle(color: ShifaColors.textSecondary, height: 1.5),
         ),
         const SizedBox(height: 10),
         for (final prescription in order.prescriptions)
@@ -755,7 +770,7 @@ class _RatingCardState extends State<_RatingCard> {
         children: [
           Text(
             context.tr('تقييم الصيدلية', 'Rate the pharmacy'),
-            style: const TextStyle(
+            style: TextStyle(
               color: ShifaColors.textPrimary,
               fontWeight: FontWeight.w800,
             ),
@@ -768,7 +783,7 @@ class _RatingCardState extends State<_RatingCard> {
                 const SizedBox(width: 8),
                 Text(
                   context.tr('تقييمك', 'Your rating'),
-                  style: const TextStyle(color: ShifaColors.textSecondary),
+                  style: TextStyle(color: ShifaColors.textSecondary),
                 ),
               ],
             ),
@@ -798,7 +813,7 @@ class _RatingCardState extends State<_RatingCard> {
                 'كيف كانت تجربتك مع هذه الصيدلية؟',
                 'How was your experience with this pharmacy?',
               ),
-              style: const TextStyle(color: ShifaColors.textSecondary),
+              style: TextStyle(color: ShifaColors.textSecondary),
             ),
             const SizedBox(height: 8),
             Align(

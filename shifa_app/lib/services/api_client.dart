@@ -285,7 +285,11 @@ class ApiClient {
     if (statusCode == 404) {
       return 'لم نعثر على بيانات المستخدم.';
     }
-    if (statusCode == 403) return 'لا تملك صلاحية للوصول.';
+    if (statusCode == 403) {
+      return serverMessage == 'This account is suspended'
+          ? 'تم إيقاف هذا الحساب. تواصل مع إدارة المنصة.'
+          : 'لا تملك صلاحية للوصول.';
+    }
     if (statusCode == 409) return 'هذا البريد الإلكتروني مسجّل مسبقًا.';
     if (statusCode == 429) {
       return 'محاولات كثيرة. انتظر بضع دقائق ثم أعد المحاولة.';

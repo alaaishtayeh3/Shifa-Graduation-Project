@@ -23,7 +23,7 @@ class ErrorBlock extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: ShifaSpacing.xl),
     child: Column(
       children: [
-        const Icon(Icons.cloud_off_outlined, color: shifaMuted, size: 36),
+        Icon(Icons.cloud_off_outlined, color: shifaMuted, size: 36),
         const SizedBox(height: ShifaSpacing.xs),
         Text(
           message,

@@ -144,11 +144,11 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF8FBF9),
+    backgroundColor: ShifaColors.background,
     appBar: AppBar(
       title: Text(context.tr('تغيير كلمة المرور', 'Change password')),
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
+      backgroundColor: ShifaColors.surface,
+      surfaceTintColor: ShifaColors.surface,
     ),
     body: SafeArea(
       child: Align(
@@ -167,7 +167,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       'أدخل كلمة المرور الحالية واختر كلمة مرور جديدة لحسابك.',
                       'Enter your current password and choose a new password for your account.',
                     ),
-                    style: const TextStyle(color: shifaMuted, height: 1.5),
+                    style: TextStyle(color: shifaMuted, height: 1.5),
                   ),
                   const SizedBox(height: 20),
                   TextFormField(

@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/product_card.dart';
+import '../../services/platform_api.dart';
+import '../../models/platform_models.dart';
+import '../../models/pharmacy_catalog.dart';
 import '../../app/app_routes.dart';
 import '../../l10n/app_locale.dart';
 import '../../models/json_helpers.dart';
@@ -10,7 +14,7 @@ import '../../theme_tokens.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/navigation/patient_shell.dart';
 
-enum _Tab { medicines, about, hours, reviews }
+enum _Tab { medicines, about, hours, reviews, products }
 
 /// A pharmacy's own page, like a small shop of its own: its medicines and prices (order from
 /// this pharmacy only), plus its contact details, opening hours, delivery zones and reviews.
@@ -31,6 +35,7 @@ class _PharmacyDetailScreenState extends State<PharmacyDetailScreen> {
     _Tab.about => context.tr('عن الصيدلية', 'About'),
     _Tab.hours => context.tr('الدوام والتوصيل', 'Hours & delivery'),
     _Tab.reviews => context.tr('التقييمات', 'Reviews'),
+    _Tab.products => context.tr('المنتجات والخدمات', 'Products & services'),
   };
 
   @override
@@ -70,10 +75,57 @@ class _PharmacyDetailScreenState extends State<PharmacyDetailScreen> {
               ],
             ),
             _Tab.reviews => _Reviews(pharmacyId: pharmacy.id),
+            _Tab.products => _ProductsAndServices(pharmacy: pharmacy),
           },
         ],
       ),
     ),
+  );
+}
+
+/// The extra services and the health and beauty products this pharmacy published.
+class _ProductsAndServices extends StatelessWidget {
+  const _ProductsAndServices({required this.pharmacy});
+
+  final PharmacyProfile pharmacy;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (pharmacy.services.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: ShifaSpacing.md),
+          child: Wrap(
+            spacing: ShifaSpacing.xs,
+            runSpacing: ShifaSpacing.xs,
+            children: [
+              for (final key in pharmacy.services)
+                if (pharmacyServices[key] case final name?)
+                  Chip(
+                    avatar: const Icon(Icons.check_rounded, size: 17),
+                    label: Text(context.tr(name.$1, name.$2)),
+                  ),
+            ],
+          ),
+        ),
+      AsyncSection<List<Product>>(
+        load: () => PlatformApi.products(pharmacyId: pharmacy.id),
+        builder: (context, products, _) => products.isEmpty
+            ? EmptyState(
+                icon: Icons.spa_outlined,
+                title: context.tr(
+                  'لم تنشر هذه الصيدلية منتجات بعد.',
+                  'This pharmacy has not published products yet.',
+                ),
+              )
+            : Column(
+                children: [
+                  for (final product in products) ProductCard(product),
+                ],
+              ),
+      ),
+    ],
   );
 }
 
@@ -122,9 +174,9 @@ class _Banner extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: ShifaSpacing.md),
         padding: EdgeInsets.all(compact ? ShifaSpacing.md : ShifaSpacing.xl),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             colors: [
-              ShifaColors.primaryDark,
+              ShifaColors.brandDeep,
               ShifaColors.primary,
               ShifaColors.brandAccent,
             ],
@@ -146,7 +198,7 @@ class _Banner extends StatelessWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(ShifaRadii.control),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.local_pharmacy_rounded,
                     color: ShifaColors.primaryDark,
                     size: 27,
@@ -282,11 +334,11 @@ class _ShelfState extends State<_Shelf> {
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(ShifaRadii.control),
-            borderSide: const BorderSide(color: ShifaColors.border),
+            borderSide: BorderSide(color: ShifaColors.border),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(ShifaRadii.control),
-            borderSide: const BorderSide(color: ShifaColors.border),
+            borderSide: BorderSide(color: ShifaColors.border),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(ShifaRadii.control),
@@ -373,7 +425,7 @@ class _BasketBar extends StatelessWidget {
             final compact = constraints.maxWidth < ShifaBreakpoints.compact;
             final summary = Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.shopping_basket_outlined,
                   color: ShifaColors.primaryDark,
                 ),
@@ -394,7 +446,7 @@ class _BasketBar extends StatelessWidget {
             );
             final viewCart = FilledButton(
               style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(ShifaSizes.touchTarget),
+                minimumSize: const Size.square(ShifaSizes.touchTarget),
               ),
               onPressed: () =>
                   Navigator.of(context).pushNamed(AppRoutes.patientCart),
@@ -448,7 +500,7 @@ class _MedicineRow extends StatelessWidget {
                   color: ShifaColors.primaryContainer,
                   borderRadius: BorderRadius.circular(ShifaRadii.control),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.medication_outlined,
                   color: ShifaColors.primaryDark,
                 ),
@@ -504,7 +556,7 @@ class _MedicineRow extends StatelessWidget {
               if (item.available)
                 FilledButton.tonal(
                   style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(ShifaSizes.touchTarget),
+                    minimumSize: const Size.square(ShifaSizes.touchTarget),
                   ),
                   onPressed: onAdd,
                   child: Text(context.tr('أضف للسلة', 'Add to cart')),
@@ -574,7 +626,7 @@ class _Heading extends StatelessWidget {
         Container(
           width: 36,
           height: 36,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: ShifaColors.primaryContainer,
             shape: BoxShape.circle,
           ),
@@ -652,7 +704,7 @@ class _Contact extends StatelessWidget {
               const SizedBox(width: ShifaSpacing.xs),
               Text(
                 '${pharmacy.averageRating?.toStringAsFixed(1)} (${pharmacy.ratingCount})',
-                style: const TextStyle(color: shifaMuted),
+                style: TextStyle(color: shifaMuted),
               ),
             ],
           ),
@@ -681,7 +733,7 @@ class _Hours extends StatelessWidget {
               'لم تنشر الصيدلية ساعات عملها بعد.',
               'The pharmacy has not published its opening hours yet.',
             ),
-            style: const TextStyle(color: shifaMuted),
+            style: TextStyle(color: shifaMuted),
           )
         else
           for (final hours in pharmacy.hours)
@@ -704,7 +756,7 @@ class _Hours extends StatelessWidget {
                         ? context.tr('مغلقة', 'Closed')
                         : '${hours.opens} - ${hours.closes}',
                     style: TextStyle(
-                      color: hours.closed ? const Color(0xFFB3463A) : shifaInk,
+                      color: hours.closed ? ShifaColors.error : shifaInk,
                       fontWeight: FontWeight.w600,
                     ),
                     textDirection: TextDirection.ltr,
@@ -737,7 +789,7 @@ class _Zones extends StatelessWidget {
               'لا يوجد توصيل من هذه الصيدلية حاليًا.',
               'This pharmacy does not deliver at the moment.',
             ),
-            style: const TextStyle(color: shifaMuted),
+            style: TextStyle(color: shifaMuted),
           )
         else
           for (final DeliveryZone zone in pharmacy.deliveryZones)
@@ -751,7 +803,7 @@ class _Zones extends StatelessWidget {
                       'رسوم التوصيل ${shekel(zone.fee)}',
                       'Fee ${shekel(zone.fee)}',
                     ),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: shifaDeepGreen,
                       fontWeight: FontWeight.w700,
                     ),
@@ -784,7 +836,7 @@ class _Reviews extends StatelessWidget {
                   'لا توجد تقييمات بعد. تظهر التقييمات بعد اكتمال الطلبات.',
                   'No reviews yet. Reviews appear after orders are completed.',
                 ),
-                style: const TextStyle(color: shifaMuted, height: 1.5),
+                style: TextStyle(color: shifaMuted, height: 1.5),
               );
             }
             return Column(
@@ -794,7 +846,7 @@ class _Reviews extends StatelessWidget {
                   children: [
                     Text(
                       data.average?.toStringAsFixed(1) ?? '',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: shifaInk,
                         fontWeight: FontWeight.w800,
                         fontSize: 30,
@@ -810,10 +862,7 @@ class _Reviews extends StatelessWidget {
                             '${data.count} تقييم',
                             '${data.count} review(s)',
                           ),
-                          style: const TextStyle(
-                            color: shifaMuted,
-                            fontSize: 12.5,
-                          ),
+                          style: TextStyle(color: shifaMuted, fontSize: 12.5),
                         ),
                       ],
                     ),
@@ -829,7 +878,7 @@ class _Reviews extends StatelessWidget {
                         const Icon(
                           Icons.star_rounded,
                           size: 14,
-                          color: Color(0xFFE0A526),
+                          color: ShifaColors.rating,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
@@ -840,8 +889,8 @@ class _Reviews extends StatelessWidget {
                                   ? 0
                                   : (data.breakdown[stars] ?? 0) / data.count,
                               minHeight: 7,
-                              color: const Color(0xFFE0A526),
-                              backgroundColor: const Color(0xFFF1F4F2),
+                              color: ShifaColors.rating,
+                              backgroundColor: ShifaColors.borderSubtle,
                             ),
                           ),
                         ),
@@ -878,10 +927,7 @@ class _Reviews extends StatelessWidget {
                             const SizedBox(width: 8),
                             Text(
                               formatDate(review.createdAt),
-                              style: const TextStyle(
-                                color: shifaMuted,
-                                fontSize: 12,
-                              ),
+                              style: TextStyle(color: shifaMuted, fontSize: 12),
                             ),
                           ],
                         ),

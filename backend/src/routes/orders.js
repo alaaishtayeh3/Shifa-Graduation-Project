@@ -5,6 +5,7 @@ const pool = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { prescriptionUpload } = require('../middleware/upload');
 const { loadOrder } = require('../services/orders');
+const { loadSettings } = require('../services/settings');
 const { palestineNow } = require('../services/time');
 
 const router = Router();
@@ -57,12 +58,25 @@ router.post('/', async (req, res, next) => {
     quantities.set(medicineId, (quantities.get(medicineId) || 0) + quantity);
   }
 
+  try {
+    const settings = await loadSettings();
+    if (settings.maintenanceMode) {
+      return res.status(409).json({ error: 'The platform is under maintenance and takes no new orders now' });
+    }
+    if (fulfillment === 'delivery' && !settings.deliveryEnabled) {
+      return res.status(400).json({ error: 'Delivery is paused on the platform; choose pickup' });
+    }
+  } catch (err) {
+    return next(err);
+  }
+
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
 
     const [pharmacy] = await conn.query(
-      'SELECT id, delivery_available AS deliveryAvailable FROM pharmacies WHERE id = ?',
+      `SELECT id, delivery_available AS deliveryAvailable FROM pharmacies
+        WHERE id = ? AND suspended_at IS NULL`,
       [pharmacyId],
     );
     if (!pharmacy.length) {
@@ -200,7 +214,13 @@ router.post('/:id/cancel', async (req, res, next) => {
         .status(409)
         .json({ error: `An order that is ${order.status} cannot be cancelled` });
     }
-    await pool.query("UPDATE orders SET status = 'cancelled' WHERE id = ?", [order.id]);
+    const [changed] = await pool.query(
+      "UPDATE orders SET status = 'cancelled' WHERE id = ? AND status IN (?)",
+      [order.id, CANCELLABLE],
+    );
+    if (!changed.affectedRows) {
+      return res.status(409).json({ error: 'The order changed, please reload it' });
+    }
     res.json(await loadOrder(order.id));
   } catch (err) {
     next(err);

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_routes.dart';
 import '../../l10n/app_locale.dart';
+import '../../services/app_theme.dart';
 import '../../theme_tokens.dart';
+import '../admin/admin_shell.dart' show AdminColors;
 import '../common_widgets.dart';
 
 class PatientShell extends StatelessWidget {
@@ -92,12 +94,33 @@ class PatientShell extends StatelessWidget {
       Icons.notifications_none_rounded,
       AppRoutes.patientNotifications,
     ),
+    _PatientDestination(
+      'الإرشادات',
+      'Guidelines',
+      Icons.menu_book_outlined,
+      AppRoutes.patientGuidelines,
+    ),
+    _PatientDestination(
+      'منتجات صحية وتجميلية',
+      'Health and beauty',
+      Icons.spa_outlined,
+      AppRoutes.patientHealthProducts,
+    ),
+  ];
+
+  /// How the sidebar groups the destinations: heading and their numbers.
+  static const _groups = <(String, String, List<int>)>[
+    ('تصفّح', 'Browse', [0, 1, 2, 13]),
+    ('طلباتك', 'Your orders', [7, 8]),
+    ('صحتك', 'Your health', [9, 4, 10, 12]),
+    ('المجتمع', 'Community', [3, 5]),
+    ('حسابك', 'Your account', [11, 6]),
   ];
 
   static const _mobileDestinations = [0, 1, 2, 7];
 
   // What the "More" sheet on phones lists (everything not in the bottom bar).
-  static const _moreDestinations = [8, 9, 10, 11, 3, 4, 5, 6];
+  static const _moreDestinations = [8, 9, 10, 11, 12, 13, 3, 4, 5, 6];
 
   int get _compactSelectedIndex {
     final primaryIndex = _mobileDestinations.indexOf(selectedIndex);
@@ -122,35 +145,50 @@ class PatientShell extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 10),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  context.tr('المزيد من الخدمات', 'More services'),
-                  style: const TextStyle(
-                    color: shifaDeepGreen,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 10),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    context.tr('المزيد من الخدمات', 'More services'),
+                    style: TextStyle(
+                      color: shifaDeepGreen,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
-            ),
-            for (final index in _moreDestinations)
-              ListTile(
-                leading: Icon(_destinations[index].icon, color: shifaGreen),
-                title: Text(_destinations[index].label(context)),
-                selected: selectedIndex == index,
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _navigate(context, index);
-                },
+              for (final index in _moreDestinations)
+                ListTile(
+                  leading: Icon(_destinations[index].icon, color: shifaGreen),
+                  title: Text(_destinations[index].label(context)),
+                  selected: selectedIndex == index,
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _navigate(context, index);
+                  },
+                ),
+              ListenableBuilder(
+                listenable: AppTheme.instance,
+                builder: (context, _) => SwitchListTile(
+                  secondary: const Icon(
+                    Icons.dark_mode_outlined,
+                    color: ShifaColors.primary,
+                  ),
+                  title: Text(context.tr('الوضع الداكن', 'Dark mode')),
+                  value: AppTheme.instance.isDark,
+                  onChanged: AppTheme.instance.setDark,
+                ),
               ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -179,10 +217,8 @@ class PatientShell extends StatelessWidget {
         minWidth: 76,
         selectedIndex: _compactSelectedIndex,
         labelType: NavigationRailLabelType.selected,
-        selectedIconTheme: const IconThemeData(color: ShifaColors.primaryDark),
-        unselectedIconTheme: const IconThemeData(
-          color: ShifaColors.textSecondary,
-        ),
+        selectedIconTheme: IconThemeData(color: ShifaColors.primaryDark),
+        unselectedIconTheme: IconThemeData(color: ShifaColors.textSecondary),
         onDestinationSelected: (index) =>
             _selectCompactDestination(context, index),
         leading: Padding(
@@ -196,30 +232,30 @@ class PatientShell extends StatelessWidget {
         destinations: [
           NavigationRailDestination(
             icon: const Icon(Icons.home_outlined),
-            label: Text(context.tr('Ø§Ù„Ø±Ø¦ÙŠØ³ÙŠØ©', 'Home')),
+            label: Text(context.tr('الرئيسية', 'Home')),
           ),
           NavigationRailDestination(
             icon: const Icon(Icons.medication_outlined),
-            label: Text(context.tr('Ø§Ù„Ø£Ø¯ÙˆÙŠØ©', 'Medicines')),
+            label: Text(context.tr('الأدوية', 'Medicines')),
           ),
           NavigationRailDestination(
             icon: const Icon(Icons.local_pharmacy_outlined),
-            label: Text(context.tr('Ø§Ù„ØµÙŠØ¯Ù„ÙŠØ§Øª', 'Pharmacies')),
+            label: Text(context.tr('الصيدليات', 'Pharmacies')),
           ),
           NavigationRailDestination(
             icon: const Icon(Icons.shopping_basket_outlined),
-            label: Text(context.tr('Ø³Ù„Ø© Ø§Ù„Ù…Ø´ØªØ±ÙŠØ§Øª', 'Cart')),
+            label: Text(context.tr('سلة المشتريات', 'Cart')),
           ),
           NavigationRailDestination(
             icon: const Icon(Icons.more_horiz_rounded),
-            label: Text(context.tr('Ø§Ù„Ù…Ø²ÙŠØ¯', 'More')),
+            label: Text(context.tr('المزيد', 'More')),
           ),
         ],
       ),
     ),
   );
 
-  Widget _brand() => Row(
+  Widget _brand({bool onDark = false}) => Row(
     children: [
       Container(
         width: 38,
@@ -235,14 +271,21 @@ class PatientShell extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 9),
-      const Column(
+      Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('شفاء', style: TextStyle(color: shifaDeepGreen, height: 1.1)),
+          Text(
+            'شفاء',
+            style: TextStyle(
+              color: onDark ? Colors.white : shifaDeepGreen,
+              fontWeight: FontWeight.w800,
+              height: 1.1,
+            ),
+          ),
           Text(
             'SHIFA',
             style: TextStyle(
-              color: shifaMuted,
+              color: onDark ? AdminColors.sidebarMuted : shifaMuted,
               fontSize: 9,
               letterSpacing: 1.6,
             ),
@@ -253,64 +296,74 @@ class PatientShell extends StatelessWidget {
   );
 
   Widget _sidebar(BuildContext context) => SizedBox(
-    width: 260,
-    child: ColoredBox(
-      color: Colors.white,
+    width: 256,
+    child: Material(
+      color: AdminColors.sidebar,
       child: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(20, 22, 20, 24),
-              child: _brand(),
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 16, 10),
+              child: _brand(onDark: true),
             ),
-            const Divider(height: 1, color: Color(0xFFE8EFEB)),
             // Scrolls on short windows so the list never overflows the sidebar.
             Expanded(
               child: ListView(
-                padding: EdgeInsets.zero,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
                 children: [
-                  Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      18,
-                      19,
-                      18,
-                      8,
-                    ),
-                    child: Text(
-                      context.tr('مساحة المستخدم', 'Your space'),
-                      style: TextStyle(
-                        color: shifaMuted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  for (var index = 0; index < _destinations.length; index++)
+                  for (final (arabic, english, indexes) in _groups) ...[
                     Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 2,
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        12,
+                        8,
+                        12,
+                        2,
                       ),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: ListTile(
-                          leading: Icon(_destinations[index].icon),
-                          title: Text(_destinations[index].label(context)),
-                          selected: selectedIndex == index,
-                          selectedColor: shifaDeepGreen,
-                          selectedTileColor: const Color(0xFFEAF6F0),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          onTap: () => _navigate(context, index),
+                      child: Text(
+                        context.tr(arabic, english),
+                        style: const TextStyle(
+                          color: AdminColors.sidebarMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
+                    for (final index in indexes)
+                      ListTile(
+                        dense: true,
+                        visualDensity: const VisualDensity(vertical: -4),
+                        leading: Icon(_destinations[index].icon, size: 20),
+                        title: Text(_destinations[index].label(context)),
+                        selected: selectedIndex == index,
+                        iconColor: AdminColors.sidebarText,
+                        textColor: AdminColors.sidebarText,
+                        selectedColor: AdminColors.sidebarAccent,
+                        selectedTileColor: AdminColors.sidebarHover,
+                        hoverColor: AdminColors.sidebarHover,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        onTap: () => _navigate(context, index),
+                      ),
+                  ],
                 ],
               ),
             ),
-            const Padding(padding: EdgeInsets.all(8), child: LanguageToggle()),
+            const Divider(height: 1, color: AdminColors.sidebarHover),
+            Padding(
+              padding: const EdgeInsets.all(6),
+              child: Theme(
+                data: Theme.of(context).copyWith(
+                  textButtonTheme: TextButtonThemeData(
+                    style: TextButton.styleFrom(
+                      foregroundColor: AdminColors.sidebarText,
+                    ),
+                  ),
+                ),
+                child: const LanguageToggle(),
+              ),
+            ),
           ],
         ),
       ),
@@ -329,31 +382,29 @@ class PatientShell extends StatelessWidget {
             children: [
               if (tablet) ...[
                 _tabletRail(context),
-                const VerticalDivider(width: 1, color: ShifaColors.border),
+                VerticalDivider(width: 1, color: ShifaColors.border),
               ] else ...[
                 _sidebar(context),
-                const VerticalDivider(width: 1, color: ShifaColors.border),
+                VerticalDivider(width: 1, color: ShifaColors.border),
               ],
               Expanded(
                 child: Column(
                   children: [
                     AppBar(
                       title: Text(title),
-                      backgroundColor: Colors.white,
-                      surfaceTintColor: Colors.white,
+                      backgroundColor: ShifaColors.surface,
+                      surfaceTintColor: ShifaColors.surface,
                       actions: [
                         IconButton(
-                          tooltip: context.tr(
-                            'Ø§Ù„ØªÙ†Ø¨ÙŠÙ‡Ø§Øª',
-                            'Notifications',
-                          ),
+                          tooltip: context.tr('التنبيهات', 'Notifications'),
                           onPressed: () => _navigate(context, 11),
                           icon: const Icon(Icons.notifications_none_rounded),
                         ),
+                        const ThemeToggle(),
                         if (tablet) ...[
                           const LanguageToggle(compact: true),
                           IconButton(
-                            tooltip: context.tr('Ø­Ø³Ø§Ø¨ÙŠ', 'My account'),
+                            tooltip: context.tr('حسابي', 'My account'),
                             onPressed: () => Navigator.of(context)
                                 .pushReplacementNamed(AppRoutes.patientAccount),
                             icon: const Icon(Icons.person_outline_rounded),
@@ -378,7 +429,7 @@ class PatientShell extends StatelessWidget {
           title: _brand(),
           actions: [
             IconButton(
-              tooltip: context.tr('Ø§Ù„ØªÙ†Ø¨ÙŠÙ‡Ø§Øª', 'Notifications'),
+              tooltip: context.tr('التنبيهات', 'Notifications'),
               onPressed: () => _navigate(context, 11),
               icon: const Icon(Icons.notifications_none_rounded),
             ),
@@ -391,9 +442,9 @@ class PatientShell extends StatelessWidget {
               icon: const Icon(Icons.person_outline_rounded),
             ),
           ],
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.white,
-          bottom: const PreferredSize(
+          backgroundColor: ShifaColors.surface,
+          surfaceTintColor: ShifaColors.surface,
+          bottom: PreferredSize(
             preferredSize: Size.fromHeight(1),
             child: Divider(height: 1, color: ShifaColors.border),
           ),

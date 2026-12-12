@@ -52,7 +52,7 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'para');
     await tester.pump();
     expect(find.byTooltip('Clear search'), findsOneWidget);
-    tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pumpAndSettle();
 
     expect(server.requests.last.url.queryParameters['search'], 'para');

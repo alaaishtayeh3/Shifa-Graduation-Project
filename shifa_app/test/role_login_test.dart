@@ -31,6 +31,35 @@ void main() {
     expect(find.text('Platform Admin Login'), findsNothing);
   });
 
+  testWidgets('the staff entrance offers no social sign-in or registration', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LoginScreen(
+          session: _session('platform_admin', _Storage()),
+          staff: true,
+        ),
+        onGenerateRoute: (settings) => MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => Scaffold(body: Text('PAGE ${settings.name}')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextFormField), findsNWidgets(2));
+    expect(find.text('Google'), findsNothing);
+    expect(find.text('Create one'), findsNothing);
+    await _submit(tester);
+    expect(
+      find.text('PAGE ${AccountRole.platformAdmin.dashboardRoute}'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('keeps invalid credentials on the login screen', (tester) async {
     final storage = _Storage();
     final session = _session(

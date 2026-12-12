@@ -175,11 +175,11 @@ class _OfferCard extends StatelessWidget {
             Container(
               width: 44,
               height: 44,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: ShifaColors.primaryContainer,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.local_pharmacy_outlined,
                 color: ShifaColors.primaryDark,
               ),
@@ -197,10 +197,23 @@ class _OfferCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: ShifaSpacing.xxs),
-                  Text(
-                    context.tr('المنطقة: ${offer.area}', 'Area: ${offer.area}'),
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: ShifaColors.textSecondary),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.place_outlined,
+                        size: 14,
+                        color: ShifaColors.textSecondary,
+                      ),
+                      const SizedBox(width: ShifaSpacing.xxs),
+                      Flexible(
+                        child: Text(
+                          offer.area,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: ShifaColors.textSecondary),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -235,8 +248,6 @@ class _OfferCard extends StatelessWidget {
           label: Text(
             offer.available == null
                 ? context.tr('التوفر غير معروف', 'Availability unknown')
-                : offer.available! && offer.price == null
-                ? context.tr('السعر غير معروف', 'Price unknown')
                 : offer.available!
                 ? context.tr('أضف للسلة', 'Add to cart')
                 : context.tr('غير متوفر', 'Unavailable'),
@@ -253,7 +264,11 @@ class _OfferCard extends StatelessWidget {
                   const SizedBox(height: ShifaSpacing.sm),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [status, price],
+                    children: [
+                      status,
+                      const SizedBox(width: ShifaSpacing.xs),
+                      Flexible(child: price),
+                    ],
                   ),
                   const SizedBox(height: ShifaSpacing.sm),
                   addButton,

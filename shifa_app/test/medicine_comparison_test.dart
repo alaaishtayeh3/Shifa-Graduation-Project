@@ -66,7 +66,7 @@ void main() {
     expect(find.text('Available'), findsOneWidget);
     expect(find.text('12.50 ₪'), findsOneWidget);
     expect(find.text('Care Pharmacy'), findsOneWidget);
-    expect(find.text('Unavailable'), findsOneWidget);
+    expect(find.text('Unavailable'), findsNWidgets(2));
     expect(find.text('13.00 ₪'), findsOneWidget);
     expect(server.calls('GET', '/medicines/5/offers'), hasLength(1));
 
@@ -103,7 +103,7 @@ void main() {
     );
     await pumpScreen(
       tester,
-      const MedicineComparisonScreen(medicine: _medicine),
+      MedicineComparisonScreen(key: UniqueKey(), medicine: _medicine),
       language: 'en',
     );
     expect(

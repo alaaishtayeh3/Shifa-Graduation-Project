@@ -2,11 +2,15 @@ const { Router } = require('express');
 
 const pool = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { record } = require('../services/audit');
 
 const router = Router();
 
 router.use(requireAuth, requireRole('platform_admin'));
 router.use('/reports', require('./reports')('platform'));
+for (const section of ['accounts', 'catalog', 'orders', 'content', 'support', 'system']) {
+  router.use('/', require(`./admin/${section}`));
+}
 
 const ROLES = ['patient', 'pharmacy_admin', 'platform_admin'];
 
@@ -14,13 +18,15 @@ const ROLES = ['patient', 'pharmacy_admin', 'platform_admin'];
 router.get('/stats', async (req, res, next) => {
   try {
     const [[stats]] = await pool.query(
-      `SELECT (SELECT COUNT(*) FROM users) AS users,
+      `SELECT (SELECT COUNT(*) FROM users WHERE deleted_at IS NULL) AS users,
               (SELECT COUNT(*) FROM pharmacies) AS pharmacies,
               (SELECT COUNT(*) FROM medicines) AS medicines,
               (SELECT COUNT(*) FROM pharmacy_medicines WHERE available) AS availableOffers,
               (SELECT COUNT(*) FROM orders) AS orders,
               (SELECT COUNT(*) FROM donations WHERE status = 'pending_review') AS donationsToReview,
-              (SELECT COUNT(*) FROM ratings) AS ratings`,
+              (SELECT COUNT(*) FROM ratings) AS ratings,
+              (SELECT COUNT(*) FROM pharmacy_applications WHERE status = 'pending') AS pendingApplications,
+              (SELECT COUNT(*) FROM complaints WHERE status <> 'closed') AS openComplaints`,
     );
     res.json(stats);
   } catch (err) {
@@ -32,9 +38,10 @@ router.get('/stats', async (req, res, next) => {
 router.get('/users', async (req, res, next) => {
   try {
     const [rows] = await pool.query(
-      'SELECT id, name, email, role, created_at AS createdAt FROM users ORDER BY id',
+      `SELECT id, name, email, role, created_at AS createdAt, suspended_at IS NOT NULL AS suspended
+         FROM users WHERE deleted_at IS NULL ORDER BY id`,
     );
-    res.json(rows);
+    res.json(rows.map((r) => ({ ...r, suspended: !!r.suspended })));
   } catch (err) {
     next(err);
   }
@@ -58,7 +65,10 @@ router.patch('/users/:id/role', async (req, res, next) => {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
-    const [users] = await conn.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [userId]);
+    const [users] = await conn.query(
+      'SELECT id, email FROM users WHERE id = ? AND deleted_at IS NULL FOR UPDATE',
+      [userId],
+    );
     if (!users.length) {
       await conn.rollback();
       return res.status(404).json({ error: 'User not found' });
@@ -66,6 +76,7 @@ router.patch('/users/:id/role', async (req, res, next) => {
     // A manager changing to another role is unassigned in the same transaction.
     await conn.query('UPDATE pharmacies SET admin_user_id = NULL WHERE admin_user_id = ?', [userId]);
     await conn.query('UPDATE users SET role = ? WHERE id = ?', [role, userId]);
+    await record(req, { category: 'accounts', action: `role_${role}`, target: users[0].email }, conn);
     await conn.commit();
     res.json({ id: userId, role });
   } catch (err) {
@@ -79,8 +90,18 @@ router.patch('/users/:id/role', async (req, res, next) => {
 // DELETE /api/platform-admin/ratings/:id  -> remove an abusive or fake rating
 router.delete('/ratings/:id', async (req, res, next) => {
   try {
+    const [found] = await pool.query(
+      `SELECT p.name, r.stars FROM ratings r JOIN pharmacies p ON p.id = r.pharmacy_id WHERE r.id = ?`,
+      [req.params.id],
+    );
     const [r] = await pool.query('DELETE FROM ratings WHERE id = ?', [req.params.id]);
     if (!r.affectedRows) return res.status(404).json({ error: 'Rating not found' });
+    await record(req, {
+      category: 'content',
+      action: 'rating_deleted',
+      target: `${found[0].name} · ${found[0].stars}/5`,
+      deletion: true,
+    });
     res.status(204).end();
   } catch (err) {
     next(err);
@@ -91,12 +112,13 @@ router.delete('/ratings/:id', async (req, res, next) => {
 router.get('/pharmacies', async (req, res, next) => {
   try {
     const [rows] = await pool.query(
-      `SELECT p.id, p.name, p.area, p.admin_user_id AS adminUserId, u.name AS adminName,
-              u.email AS adminEmail
+      `SELECT p.id, p.name, p.area, p.address, p.phone, p.license_number AS licenseNumber,
+              p.suspended_at IS NOT NULL AS suspended, p.admin_user_id AS adminUserId,
+              u.name AS adminName, u.email AS adminEmail
          FROM pharmacies p LEFT JOIN users u ON u.id = p.admin_user_id
         ORDER BY p.name`,
     );
-    res.json(rows);
+    res.json(rows.map((r) => ({ ...r, suspended: !!r.suspended })));
   } catch (err) {
     next(err);
   }
@@ -115,12 +137,15 @@ router.post('/pharmacies', async (req, res, next) => {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
-    const [users] = await conn.query('SELECT id, role FROM users WHERE id = ? FOR UPDATE', [adminUserId]);
+    const [users] = await conn.query(
+      'SELECT id, role, suspended_at AS suspendedAt FROM users WHERE id = ? AND deleted_at IS NULL FOR UPDATE',
+      [adminUserId],
+    );
     if (!users.length) {
       await conn.rollback();
       return res.status(404).json({ error: 'Manager account not found' });
     }
-    if (users[0].role !== 'patient') {
+    if (users[0].role !== 'patient' || users[0].suspendedAt) {
       await conn.rollback();
       return res.status(409).json({ error: 'Only an unassigned patient account can be a pharmacy manager' });
     }
@@ -135,6 +160,7 @@ router.post('/pharmacies', async (req, res, next) => {
       [name.trim().slice(0, 160), area.trim().slice(0, 120), adminUserId],
     );
     await conn.query("UPDATE users SET role = 'pharmacy_admin' WHERE id = ? AND role = 'patient'", [adminUserId]);
+    await record(req, { category: 'pharmacies', action: 'pharmacy_created', target: name.trim() }, conn);
     await conn.commit();
     res.status(201).json({ id: created.insertId, name: name.trim(), area: area.trim(), adminUserId });
   } catch (err) {
@@ -162,9 +188,13 @@ router.put('/pharmacies/:id/admin', async (req, res, next) => {
       return res.status(404).json({ error: 'Pharmacy not found' });
     }
     const managerIds = [...new Set([userId, initialPharmacy[0].adminUserId].filter((id) => id !== null))].sort((a, b) => a - b);
-    const [lockedUsers] = await conn.query('SELECT id, role FROM users WHERE id IN (?) ORDER BY id FOR UPDATE', [managerIds]);
+    const [lockedUsers] = await conn.query(
+      `SELECT id, role, email, suspended_at AS suspendedAt, deleted_at AS deletedAt
+         FROM users WHERE id IN (?) ORDER BY id FOR UPDATE`,
+      [managerIds],
+    );
     const candidate = lockedUsers.find((user) => user.id === userId);
-    if (!candidate) {
+    if (!candidate || candidate.deletedAt) {
       await conn.rollback();
       return res.status(404).json({ error: 'User not found' });
     }
@@ -182,7 +212,7 @@ router.put('/pharmacies/:id/admin', async (req, res, next) => {
       await conn.commit();
       return res.json({ pharmacyId, adminUserId: userId });
     }
-    if (candidate.role !== 'patient') {
+    if (candidate.role !== 'patient' || candidate.suspendedAt) {
       await conn.rollback();
       return res.status(409).json({ error: 'Only an unassigned patient account can be assigned as manager' });
     }
@@ -196,6 +226,7 @@ router.put('/pharmacies/:id/admin', async (req, res, next) => {
       await conn.query("UPDATE users SET role = 'patient' WHERE id = ? AND role = 'pharmacy_admin'", [existingManagerId]);
     }
     await conn.query("UPDATE users SET role = 'pharmacy_admin' WHERE id = ? AND role = 'patient'", [userId]);
+    await record(req, { category: 'pharmacies', action: 'manager_assigned', target: candidate.email }, conn);
     await conn.commit();
     res.json({ pharmacyId, adminUserId: userId });
   } catch (err) {
@@ -237,6 +268,8 @@ router.delete('/pharmacies/:id/admin', async (req, res, next) => {
     await conn.query('UPDATE pharmacies SET admin_user_id = NULL WHERE id = ?', [pharmacyId]);
     if (managerId !== null) {
       await conn.query("UPDATE users SET role = 'patient' WHERE id = ? AND role = 'pharmacy_admin'", [managerId]);
+      const [[pharmacy]] = await conn.query('SELECT name FROM pharmacies WHERE id = ?', [pharmacyId]);
+      await record(req, { category: 'pharmacies', action: 'manager_removed', target: pharmacy.name }, conn);
     }
     await conn.commit();
     res.status(204).end();

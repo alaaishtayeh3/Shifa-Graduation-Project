@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
-import '../../models/patient_tools.dart';
+import '../../l10n/app_locale.dart';
+import '../../services/auth_session.dart';
+import '../../services/family_store.dart';
 import '../../theme_tokens.dart';
+import '../../widgets/common_widgets.dart';
 import '../../widgets/navigation/patient_shell.dart';
-import '../../widgets/sample_badge.dart';
 
+/// Medicine times for each family member, as copied by the user from a
+/// prescription or label. The app never suggests a medicine, a dose or a time.
 class FamilyMedicationOrganizerScreen extends StatefulWidget {
   const FamilyMedicationOrganizerScreen({super.key});
 
@@ -15,585 +19,341 @@ class FamilyMedicationOrganizerScreen extends StatefulWidget {
 
 class _FamilyMedicationOrganizerScreenState
     extends State<FamilyMedicationOrganizerScreen> {
-  final List<FamilyProfile> _members = [
-    FamilyProfile(name: 'فرد العائلة ١ (مثال)', relationship: 'بالغ (مثال)'),
-    FamilyProfile(name: 'كبير السن (مثال)', relationship: 'كبير سن (مثال)'),
-  ];
-  FamilyProfile? _selectedMember;
+  final _owner = AuthSession.instance.user?.id ?? 'guest';
+  List<FamilyMember>? _members;
+  int _selected = 0;
   bool _largeText = false;
 
   @override
   void initState() {
     super.initState();
-    _selectedMember = _members.first;
+    FamilyStore.load(_owner).then((members) {
+      if (mounted) setState(() => _members = members);
+    });
+  }
+
+  void _change(VoidCallback change) {
+    setState(change);
+    FamilyStore.save(_owner, _members!);
   }
 
   Future<void> _addMember() async {
-    final name = TextEditingController();
-    final relation = TextEditingController();
-    final result = await showDialog<FamilyProfile>(
+    final values = await showDialog<List<String>>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('إضافة ملف عائلي تجريبي'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: name,
-              autofocus: true,
-              decoration: const InputDecoration(labelText: 'اسم عرض تجريبي'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: relation,
-              decoration: const InputDecoration(
-                labelText: 'صلة القرابة (اختياري)',
-              ),
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'استخدم بيانات خيالية فقط؛ لا تُدخل أسماء أو معلومات صحية حقيقية في هذه المعاينة.',
-              style: TextStyle(color: shifaMuted, fontSize: 12, height: 1.5),
-            ),
-          ],
+      builder: (_) => _FieldsDialog(
+        title: context.tr('إضافة فرد من العائلة', 'Add a family member'),
+        labels: [
+          context.tr('الاسم', 'Name'),
+          context.tr('صلة القرابة (اختياري)', 'Relationship (optional)'),
+        ],
+        required: const [0],
+      ),
+    );
+    if (values == null || !mounted) return;
+    _change(() {
+      _members!.add(FamilyMember(name: values[0], relationship: values[1]));
+      _selected = _members!.length - 1;
+    });
+  }
+
+  Future<void> _addPlan(FamilyMember member) async {
+    final values = await showDialog<List<String>>(
+      context: context,
+      builder: (_) => _FieldsDialog(
+        title: context.tr(
+          'إضافة موعد: ${member.name}',
+          'Add a time: ${member.name}',
+        ),
+        labels: [
+          context.tr('اسم الدواء', 'Medicine name'),
+          context.tr('الموعد كما هو مكتوب', 'Time, as written'),
+          context.tr('التعليمات (اختياري)', 'Instructions (optional)'),
+          context.tr('المصدر (وصفة أو ملصق)', 'Source (prescription or label)'),
+        ],
+        required: const [0, 1, 3],
+        note: context.tr(
+          'انقل المعلومات من الوصفة أو ملصق الصيدلية كما هي.',
+          'Copy these exactly from the prescription or pharmacy label.',
+        ),
+      ),
+    );
+    if (values == null || !mounted) return;
+    _change(
+      () => member.plans.add(
+        FamilyPlan(
+          medicineName: values[0],
+          time: values[1],
+          instructions: values[2],
+          source: values[3],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _removeMember(FamilyMember member) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(
+          context.tr('حذف ${member.name}؟', 'Delete ${member.name}?'),
+        ),
+        content: Text(
+          context.tr(
+            'ستُحذف مواعيده وسجله من هذا الجهاز.',
+            'Their times and history will be removed from this device.',
+          ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('إلغاء'),
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(context.tr('تراجع', 'Cancel')),
           ),
           FilledButton(
-            onPressed: () {
-              if (name.text.trim().isEmpty) return;
-              Navigator.pop(
-                dialogContext,
-                FamilyProfile(
-                  name: name.text.trim(),
-                  relationship: relation.text.trim().isEmpty
-                      ? 'فرد عائلة'
-                      : relation.text.trim(),
-                ),
-              );
-            },
-            child: const Text('إضافة للمعاينة'),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(context.tr('حذف', 'Delete')),
           ),
         ],
       ),
     );
-    name.dispose();
-    relation.dispose();
-    if (result != null && mounted) {
-      setState(() {
-        _members.add(result);
-        _selectedMember = result;
-      });
-    }
+    if (sure != true || !mounted) return;
+    _change(() {
+      _members!.remove(member);
+      _selected = 0;
+    });
   }
 
-  Future<void> _addMedicationPlan(FamilyProfile member) async {
-    final medicine = TextEditingController();
-    final time = TextEditingController();
-    final instructions = TextEditingController();
-    final source = TextEditingController();
-    final result = await showDialog<MedicationPlan>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('إضافة موعد مسجل — ${member.name}'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+  static String _two(int n) => n.toString().padLeft(2, '0');
+
+  static String _when(DateTime t) =>
+      '${t.year}-${_two(t.month)}-${_two(t.day)} ${_two(t.hour)}:${_two(t.minute)}';
+
+  @override
+  Widget build(BuildContext context) => PatientShell(
+    title: context.tr('منظّم أدوية العائلة', 'Family organizer'),
+    selectedIndex: 4,
+    child: MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(_largeText ? 1.25 : 1)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PageHeading(
+            title: context.tr(
+              'منظّم أدوية العائلة',
+              'Family medication organizer',
+            ),
+            subtitle: context.tr(
+              'مواعيد منفصلة لكل فرد، تنقلها من الوصفة أو الملصق.',
+              'Separate times for each person, copied from their prescription or label.',
+            ),
+          ),
+          SectionCard(
+            child: Text(
+              context.tr(
+                'تُحفظ هذه البيانات على هذا الجهاز فقط، ولا تُرسل إلى الخادم. لا تستخدمه على جهاز مشترك مع غرباء.',
+                'This data is saved on this device only and is not sent to the server. Do not use it on a device shared with strangers.',
+              ),
+            ),
+          ),
+          Wrap(
+            spacing: ShifaSpacing.xs,
+            runSpacing: ShifaSpacing.xs,
             children: [
-              TextField(
-                controller: medicine,
-                decoration: const InputDecoration(
-                  labelText: 'اسم الدواء كما في المصدر',
+              for (var i = 0; i < (_members?.length ?? 0); i++)
+                ChoiceChip(
+                  label: Text(
+                    [
+                      _members![i].name,
+                      if (_members![i].relationship.isNotEmpty)
+                        _members![i].relationship,
+                    ].join(' · '),
+                  ),
+                  selected: i == _selected,
+                  selectedColor: ShifaColors.selectedSurface,
+                  onSelected: (_) => setState(() => _selected = i),
                 ),
+              ActionChip(
+                avatar: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                label: Text(context.tr('إضافة فرد', 'Add person')),
+                onPressed: _members == null ? null : _addMember,
               ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: time,
-                decoration: const InputDecoration(
-                  labelText: 'الموعد كما هو مسجل',
-                  hintText: 'أدخله من الوصفة أو الملصق',
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: instructions,
-                maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'التعليمات المسجلة',
-                  hintText: 'انقلها حرفيًا من مصدر موثوق',
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: source,
-                decoration: const InputDecoration(
-                  labelText: 'المصدر الموثوق',
-                  hintText: 'مثال: وصفة طبية أو ملصق الصيدلية',
-                ),
-              ),
-              const SizedBox(height: 10),
-              const Text(
-                'لا تدخل جرعة أو موعدًا مقترحًا من التطبيق. تُعرض هذه البيانات محليًا في المعاينة فقط.',
-                style: TextStyle(color: shifaMuted, fontSize: 12, height: 1.5),
+              FilterChip(
+                avatar: const Icon(Icons.text_fields_rounded, size: 18),
+                label: Text(context.tr('خط كبير', 'Large text')),
+                selected: _largeText,
+                onSelected: (value) => setState(() => _largeText = value),
               ),
             ],
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (medicine.text.trim().isEmpty ||
-                  time.text.trim().isEmpty ||
-                  source.text.trim().isEmpty) {
-                return;
-              }
-              Navigator.pop(
-                dialogContext,
-                MedicationPlan(
-                  medicineName: medicine.text.trim(),
-                  time: time.text.trim(),
-                  instructions: instructions.text.trim(),
-                  source: source.text.trim(),
-                ),
-              );
-            },
-            child: const Text('إضافة الموعد'),
-          ),
+          const SizedBox(height: ShifaSpacing.md),
+          if (_members == null)
+            const Center(child: CircularProgressIndicator())
+          else if (_members!.isEmpty)
+            EmptyState(
+              icon: Icons.family_restroom_rounded,
+              title: context.tr('لم تضف أحدًا بعد.', 'Nobody added yet.'),
+              actionLabel: context.tr('إضافة أول فرد', 'Add the first person'),
+              onAction: _addMember,
+            )
+          else
+            ..._schedule(context, _members![_selected]),
         ],
       ),
-    );
-    medicine.dispose();
-    time.dispose();
-    instructions.dispose();
-    source.dispose();
-    if (result != null && mounted) {
-      setState(() => member.medicationPlans.add(result));
-    }
-  }
+    ),
+  );
 
-  void _simulateReminder(FamilyProfile member, MedicationPlan plan) {
-    setState(() {
-      plan.reminderSentInDemo = true;
-      member.log.insert(
-        0,
-        MedicationLogEntry(
-          medicineName: plan.medicineName,
-          kind: MedicationLogKind.simulatedReminderSent,
-          createdAt: DateTime.now(),
+  List<Widget> _schedule(BuildContext context, FamilyMember member) => [
+    Row(
+      children: [
+        Expanded(
+          child: Text(
+            context.tr('جدول ${member.name}', "${member.name}'s schedule"),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
         ),
-      );
-    });
-  }
-
-  void _confirmReminder(FamilyProfile member, MedicationPlan plan) {
-    setState(() {
-      plan.userConfirmedInDemo = true;
-      member.log.insert(
-        0,
-        MedicationLogEntry(
-          medicineName: plan.medicineName,
-          kind: MedicationLogKind.userConfirmation,
-          createdAt: DateTime.now(),
+        IconButton(
+          tooltip: context.tr('حذف هذا الفرد', 'Delete this person'),
+          onPressed: () => _removeMember(member),
+          icon: const Icon(Icons.delete_outline_rounded),
         ),
-      );
-    });
-  }
-
-  String _timeLabel(DateTime date) =>
-      '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-
-  @override
-  Widget build(BuildContext context) {
-    final member = _selectedMember!;
-    return PatientShell(
-      title: 'منظّم أدوية العائلة',
-      selectedIndex: 4,
-      child: MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(_largeText ? 1.2 : 1)),
+        IconButton.filledTonal(
+          tooltip: context.tr('إضافة موعد', 'Add a time'),
+          onPressed: () => _addPlan(member),
+          icon: const Icon(Icons.add_rounded),
+        ),
+      ],
+    ),
+    const SizedBox(height: ShifaSpacing.sm),
+    if (member.plans.isEmpty)
+      SectionCard(
+        child: Text(context.tr('لا توجد مواعيد بعد.', 'No times yet.')),
+      ),
+    for (final plan in member.plans)
+      SectionCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final compact = constraints.maxWidth < 570;
-                final heading = Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'منظّم أدوية العائلة',
-                      style: Theme.of(context).textTheme.headlineMedium
-                          ?.copyWith(
-                            color: shifaInk,
-                            fontWeight: FontWeight.w800,
-                          ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'جداول منفصلة، ببيانات تدخلها من مصدر موثوق.',
-                      style: TextStyle(color: shifaMuted),
-                    ),
-                  ],
-                );
-                final seniorButton = OutlinedButton.icon(
-                  onPressed: () => setState(() => _largeText = !_largeText),
-                  icon: const Icon(Icons.text_fields_rounded),
-                  label: Text(
-                    _largeText ? 'إيقاف الخط الكبير' : 'وضع كبار السن',
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 52),
-                  ),
-                );
-                return compact
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          heading,
-                          const SizedBox(height: 12),
-                          seniorButton,
-                        ],
-                      )
-                    : Row(
-                        children: [
-                          Expanded(child: heading),
-                          const SizedBox(width: 12),
-                          seniorButton,
-                        ],
-                      );
-              },
-            ),
-            const SizedBox(height: 13),
-            const SampleBadge(),
-            const SizedBox(height: 12),
-            const _PrivacyNotice(),
-            const SizedBox(height: 18),
             Row(
               children: [
                 Expanded(
                   child: Text(
-                    'أفراد العائلة',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: shifaInk,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    '${plan.medicineName} · ${plan.time}',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ),
-                OutlinedButton.icon(
-                  onPressed: _addMember,
-                  icon: const Icon(Icons.person_add_alt_1_rounded),
-                  label: const Text('إضافة فرد'),
+                IconButton(
+                  tooltip: context.tr('حذف الموعد', 'Remove this time'),
+                  onPressed: () => _change(() => member.plans.remove(plan)),
+                  icon: const Icon(Icons.close_rounded),
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 48,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _members.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (context, index) {
-                  final item = _members[index];
-                  return ChoiceChip(
-                    label: Text('${item.name} · ${item.relationship}'),
-                    selected: identical(item, member),
-                    onSelected: (_) => setState(() => _selectedMember = item),
-                    selectedColor: const Color(0xFFDCEFE5),
-                    labelStyle: TextStyle(
-                      color: identical(item, member)
-                          ? shifaDeepGreen
-                          : shifaMuted,
-                    ),
-                  );
-                },
+            if (plan.instructions.isNotEmpty) Text(plan.instructions),
+            Text(
+              '${context.tr('المصدر', 'Source')}: ${plan.source}',
+              style: TextStyle(color: ShifaColors.textSecondary),
+            ),
+            const SizedBox(height: ShifaSpacing.sm),
+            FilledButton.tonalIcon(
+              onPressed: () => _change(
+                () => member.doses.insert(
+                  0,
+                  FamilyDose(
+                    medicineName: plan.medicineName,
+                    takenAt: DateTime.now(),
+                  ),
+                ),
               ),
+              icon: const Icon(Icons.check_circle_outline_rounded),
+              label: Text(context.tr('تم أخذه الآن', 'Taken now')),
             ),
-            const SizedBox(height: 18),
-            _MemberSchedule(
-              member: member,
-              largeText: _largeText,
-              timeLabel: _timeLabel,
-              onAddPlan: () => _addMedicationPlan(member),
-              onSendReminder: (plan) => _simulateReminder(member, plan),
-              onConfirm: (plan) => _confirmReminder(member, plan),
-            ),
-            const SizedBox(height: 18),
-            _ReminderHistory(member: member, timeLabel: _timeLabel),
-            const SizedBox(height: 14),
-            const _FutureOptions(),
           ],
         ),
       ),
-    );
-  }
+    if (member.doses.isNotEmpty) ...[
+      Text(
+        context.tr('السجل', 'History'),
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      for (final dose in member.doses.take(10))
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.done_rounded, color: ShifaColors.success),
+          title: Text(dose.medicineName),
+          subtitle: Text(_when(dose.takenAt)),
+        ),
+    ],
+  ];
 }
 
-class _MemberSchedule extends StatelessWidget {
-  const _MemberSchedule({
-    required this.member,
-    required this.largeText,
-    required this.timeLabel,
-    required this.onAddPlan,
-    required this.onSendReminder,
-    required this.onConfirm,
+/// A small form. Pops the trimmed values, or null when cancelled.
+class _FieldsDialog extends StatefulWidget {
+  const _FieldsDialog({
+    required this.title,
+    required this.labels,
+    required this.required,
+    this.note,
   });
 
-  final FamilyProfile member;
-  final bool largeText;
-  final String Function(DateTime) timeLabel;
-  final VoidCallback onAddPlan;
-  final ValueChanged<MedicationPlan> onSendReminder;
-  final ValueChanged<MedicationPlan> onConfirm;
+  final String title;
+  final List<String> labels;
+  final List<int> required;
+  final String? note;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Row(
+  State<_FieldsDialog> createState() => _FieldsDialogState();
+}
+
+class _FieldsDialogState extends State<_FieldsDialog> {
+  late final _fields = [
+    for (var i = 0; i < widget.labels.length; i++) TextEditingController(),
+  ];
+
+  @override
+  void dispose() {
+    for (final field in _fields) {
+      field.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.title),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Text(
-              'جدول ${member.name}',
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(color: shifaInk, fontWeight: FontWeight.w800),
+          for (var i = 0; i < widget.labels.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: ShifaSpacing.sm),
+              child: TextField(
+                controller: _fields[i],
+                autofocus: i == 0,
+                decoration: InputDecoration(labelText: widget.labels[i]),
+              ),
             ),
-          ),
-          IconButton.filledTonal(
-            onPressed: onAddPlan,
-            tooltip: 'إضافة موعد',
-            icon: const Icon(Icons.add_rounded),
-          ),
+          if (widget.note != null)
+            Text(
+              widget.note!,
+              style: TextStyle(color: ShifaColors.textSecondary),
+            ),
         ],
       ),
-      const SizedBox(height: 10),
-      if (member.medicationPlans.isEmpty)
-        const Card(
-          color: Colors.white,
-          child: Padding(
-            padding: EdgeInsets.all(20),
-            child: Text(
-              'لا توجد مواعيد دواء مسجلة لهذا الفرد. أضف فقط المعلومات المنقولة من وصفة أو مصدر موثوق.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: shifaMuted, height: 1.6),
-            ),
-          ),
-        )
-      else
-        for (final plan in member.medicationPlans)
-          Card(
-            color: Colors.white,
-            elevation: 0,
-            margin: const EdgeInsets.only(bottom: 10),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(17),
-              side: const BorderSide(color: Color(0xFFE9F0EC)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(15),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(Icons.medication_outlined, color: shifaGreen),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              plan.medicineName,
-                              style: TextStyle(
-                                color: shifaInk,
-                                fontSize: largeText ? 20 : 17,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              'الموعد المسجل: ${plan.time}',
-                              style: TextStyle(
-                                color: shifaDeepGreen,
-                                fontSize: largeText ? 17 : 14,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (plan.instructions.isNotEmpty) ...[
-                    const SizedBox(height: 9),
-                    Text(
-                      'التعليمات المسجلة: ${plan.instructions}',
-                      style: const TextStyle(color: shifaMuted, height: 1.5),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  Text(
-                    'المصدر: ${plan.source}',
-                    style: const TextStyle(color: shifaMuted, fontSize: 12),
-                  ),
-                  const SizedBox(height: 12),
-                  if (!plan.reminderSentInDemo)
-                    OutlinedButton.icon(
-                      onPressed: () => onSendReminder(plan),
-                      icon: const Icon(Icons.notifications_outlined),
-                      label: const Text('محاكاة إرسال تذكير'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: Size.fromHeight(largeText ? 58 : 48),
-                      ),
-                    )
-                  else if (!plan.userConfirmedInDemo)
-                    FilledButton.tonalIcon(
-                      onPressed: () => onConfirm(plan),
-                      icon: const Icon(Icons.check_circle_outline_rounded),
-                      label: const Text('تأكيد المستخدم (تجريبي)'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: Size.fromHeight(largeText ? 58 : 48),
-                      ),
-                    )
-                  else
-                    const Chip(
-                      label: Text('تم تأكيد المستخدم في هذه المعاينة'),
-                      avatar: Icon(Icons.check_circle_outline, size: 18),
-                    ),
-                ],
-              ),
-            ),
-          ),
-      const SizedBox(height: 6),
-      const Text(
-        'المواعيد هنا مدخلة من المستخدم للمعاينة. لا تُنشأ توصيات أو جرعات طبية.',
-        style: TextStyle(color: shifaMuted, fontSize: 12, height: 1.5),
-      ),
-    ],
-  );
-}
-
-class _ReminderHistory extends StatelessWidget {
-  const _ReminderHistory({required this.member, required this.timeLabel});
-  final FamilyProfile member;
-  final String Function(DateTime) timeLabel;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(
-        'التذكيرات والسجل',
-        style: Theme.of(context).textTheme.titleLarge
-            ?.copyWith(color: shifaInk, fontWeight: FontWeight.w800),
-      ),
-      const SizedBox(height: 9),
-      if (member.medicationPlans.isNotEmpty)
-        Card(
-          color: const Color(0xFFEAF6F0),
-          elevation: 0,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Text(
-              'المواعيد المسجلة القادمة (للمعاينة): ${member.medicationPlans.map((plan) => '${plan.medicineName} — ${plan.time}').join(' · ')}',
-              style: const TextStyle(
-                color: shifaDeepGreen,
-                height: 1.55,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ),
-      if (member.log.isEmpty)
-        const Text(
-          'لا يوجد سجل بعد. ستظهر هنا أحداث المحاكاة مع تمييز الإرسال عن تأكيد المستخدم.',
-          style: TextStyle(color: shifaMuted, height: 1.55),
-        )
-      else
-        for (final entry in member.log)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(
-              entry.kind == MedicationLogKind.simulatedReminderSent
-                  ? Icons.notifications_active_outlined
-                  : Icons.verified_user_outlined,
-              color: entry.kind == MedicationLogKind.simulatedReminderSent
-                  ? const Color(0xFF5576A8)
-                  : shifaGreen,
-            ),
-            title: Text(
-              entry.kind == MedicationLogKind.simulatedReminderSent
-                  ? 'تذكير مرسل (محاكاة)'
-                  : 'تأكيد المستخدم (تجريبي)',
-              style: const TextStyle(
-                color: shifaInk,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            subtitle: Text(
-              '${entry.medicineName} · ${timeLabel(entry.createdAt)} · لا يمثل إشعارًا فعليًا',
-              style: const TextStyle(color: shifaMuted, fontSize: 12),
-            ),
-          ),
-    ],
-  );
-}
-
-class _PrivacyNotice extends StatelessWidget {
-  const _PrivacyNotice();
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFFF8E9),
-      borderRadius: BorderRadius.circular(15),
     ),
-    child: const Text(
-      'بيانات العائلة والصحة حساسة. استخدم بيانات خيالية هنا؛ لا يوجد تخزين دائم أو مزامنة أو إدارة صلاحيات، ويجب حماية ملفات الأطفال وكبار السن بعناية عند بناء الخدمة الفعلية.',
-      style: TextStyle(color: Color(0xFF78643D), height: 1.55, fontSize: 12),
-    ),
-  );
-}
-
-class _FutureOptions extends StatelessWidget {
-  const _FutureOptions();
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      const SwitchListTile.adaptive(
-        value: false,
-        onChanged: null,
-        contentPadding: EdgeInsets.zero,
-        title: Text('التذكير الصوتي'),
-        subtitle: Text('خيار مستقبلي — غير مفعّل في هذه المعاينة.'),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(context.tr('تراجع', 'Cancel')),
       ),
-      Container(
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF1F6F3),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: const Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.info_outline_rounded, color: shifaGreen, size: 20),
-            SizedBox(width: 9),
-            Expanded(
-              child: Text(
-                'تنبيه قرب نفاد الدواء غير مفعّل. يمكن حسابه مستقبلًا فقط عند توفر كمية ومعدل استهلاك موثوقين ومسجلين.',
-                style: TextStyle(color: shifaMuted, height: 1.5, fontSize: 12),
-              ),
-            ),
-          ],
-        ),
+      FilledButton(
+        onPressed: () {
+          if (widget.required.any((i) => _fields[i].text.trim().isEmpty))
+            return;
+          Navigator.pop(context, [for (final f in _fields) f.text.trim()]);
+        },
+        child: Text(context.tr('إضافة', 'Add')),
       ),
     ],
   );

@@ -26,6 +26,17 @@ class Medicine {
   final String category;
   final bool requiresPrescription;
   final int offerCount;
+
+  /// The same shape [Medicine.fromJson] reads, for keeping on the device.
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'genericName': genericName,
+    'strength': strength,
+    'category': category,
+    'requiresPrescription': requiresPrescription,
+    'offerCount': offerCount,
+  };
 }
 
 class PharmacyOffer {

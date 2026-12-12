@@ -119,11 +119,11 @@ class _AddressesScreenState extends State<AddressesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF8FBF9),
+    backgroundColor: ShifaColors.background,
     appBar: AppBar(
       title: Text(context.tr('عناوين التوصيل', 'Delivery addresses')),
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
+      backgroundColor: ShifaColors.surface,
+      surfaceTintColor: ShifaColors.surface,
     ),
     body: SafeArea(
       child: Align(
@@ -146,7 +146,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                           'احفظ عناوينك واستخدمها عند تقديم طلباتك.',
                           'Save and manage the addresses you use for delivery.',
                         ),
-                        style: const TextStyle(color: shifaMuted, height: 1.5),
+                        style: TextStyle(color: shifaMuted, height: 1.5),
                       ),
                       const SizedBox(height: 16),
                       Align(
@@ -155,7 +155,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                           key: const ValueKey('add-address'),
                           onPressed: _working ? null : () => _edit(),
                           icon: const Icon(Icons.add_location_alt_outlined),
-                          label: Text(context.tr('إضافة عنوان', 'Add address')),
+                          label: Text(context.tr('عنوان جديد', 'New address')),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -210,12 +210,12 @@ class _AddressCard extends StatelessWidget {
     ].whereType<String>().where((value) => value.trim().isNotEmpty);
 
     return Card(
-      color: Colors.white,
+      color: ShifaColors.surface,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(17),
-        side: const BorderSide(color: Color(0xFFE6EFEA)),
+        side: BorderSide(color: ShifaColors.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -236,7 +236,7 @@ class _AddressCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: shifaInk,
                       fontWeight: FontWeight.w800,
                     ),
@@ -251,16 +251,13 @@ class _AddressCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            Text(
-              addressLine,
-              style: const TextStyle(color: shifaInk, height: 1.5),
-            ),
+            Text(addressLine, style: TextStyle(color: shifaInk, height: 1.5)),
             for (final line in optional)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   line,
-                  style: const TextStyle(color: shifaMuted, height: 1.4),
+                  style: TextStyle(color: shifaMuted, height: 1.4),
                 ),
               ),
             const SizedBox(height: 8),
@@ -309,19 +306,19 @@ class _EmptyAddresses extends StatelessWidget {
         Text(
           context.tr('لا توجد عناوين محفوظة بعد.', 'No saved addresses yet.'),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
+          style: TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
         Text(
           context.tr('أضف عنوانك للبدء.', 'Add an address to get started.'),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: shifaMuted),
+          style: TextStyle(color: shifaMuted),
         ),
         const SizedBox(height: 10),
         TextButton.icon(
           onPressed: onAdd,
           icon: const Icon(Icons.add),
-          label: Text(context.tr('إضافة عنوان', 'Add address')),
+          label: Text(context.tr('أضف أول عنوان', 'Add your first address')),
         ),
       ],
     ),

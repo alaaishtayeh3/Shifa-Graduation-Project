@@ -158,11 +158,11 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF8FBF9),
+    backgroundColor: ShifaColors.background,
     appBar: AppBar(
       title: Text(context.tr('المعلومات الشخصية', 'Personal information')),
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
+      backgroundColor: ShifaColors.surface,
+      surfaceTintColor: ShifaColors.surface,
     ),
     body: SafeArea(
       child: Align(
@@ -192,11 +192,11 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
   Widget _content(UserProfile profile) => SingleChildScrollView(
     padding: const EdgeInsets.all(20),
     child: Card(
-      color: Colors.white,
+      color: ShifaColors.surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: Color(0xFFE6EFEA)),
+        side: BorderSide(color: ShifaColors.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -390,16 +390,12 @@ class _PersonalInformationScreenState extends State<PersonalInformationScreen> {
     final url = value?.trim() ?? '';
     return CircleAvatar(
       radius: 42,
-      backgroundColor: const Color(0xFFEAF6F0),
+      backgroundColor: ShifaColors.primaryContainer,
       backgroundImage: url.startsWith('https://') ? NetworkImage(url) : null,
       onBackgroundImageError: url.startsWith('https://') ? (_, _) {} : null,
       child: url.startsWith('https://')
           ? null
-          : const Icon(
-              Icons.person_outline_rounded,
-              color: shifaDeepGreen,
-              size: 42,
-            ),
+          : Icon(Icons.person_outline_rounded, color: shifaDeepGreen, size: 42),
     );
   }
 
@@ -482,11 +478,11 @@ class _ProfileValue extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: shifaMuted, fontSize: 12)),
+        Text(label, style: TextStyle(color: shifaMuted, fontSize: 12)),
         const SizedBox(height: 4),
         SelectableText(
           value,
-          style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w600),
+          style: TextStyle(color: shifaInk, fontWeight: FontWeight.w600),
         ),
       ],
     ),

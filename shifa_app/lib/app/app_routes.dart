@@ -9,6 +9,7 @@ class AppRoutes {
   static const patientMedicineDetail = '/patient/medicine';
   static const patientNotifications = '/patient/notifications';
   static const patientPharmacies = '/patient/pharmacies';
+  static const patientPharmacyMap = '/patient/pharmacy-map';
   static const patientMedicineDonation = '/patient/medicine-donation';
   static const patientFamilyOrganizer = '/patient/family-organizer';
   static const patientRewards = '/patient/rewards';
@@ -23,7 +24,15 @@ class AppRoutes {
   static const patientAssistant = '/patient/assistant';
   static const patientPharmacyDetail = '/patient/pharmacy';
   static const register = '/register';
+  static const patientGuidelines = '/patient/guidelines';
+  static const patientHealthProducts = '/patient/health-products';
+  static const patientInteractionCheck = '/patient/interaction-check';
+  static const patientFavorites = '/patient/favorites';
+  static const patientDeleteAccount = '/patient/delete-account';
+  static const patientSupport = '/patient/support';
+  static const patientPharmacyApplication = '/patient/register-pharmacy';
   static const cartDesignPreview = '/preview/cart-design';
+  static const staffLogin = '/admin';
   static const login = '/login';
   static const pharmacyAdminDashboard = '/pharmacy-admin/dashboard';
   static const platformAdminOverview = '/platform-admin';

@@ -41,10 +41,13 @@ class RewardsScreen extends StatelessWidget {
                         width: 54,
                         height: 54,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEAF6F0),
+                          color: ShifaColors.primaryContainer,
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: const Icon(Icons.redeem_outlined, color: shifaGreen),
+                        child: const Icon(
+                          Icons.redeem_outlined,
+                          color: shifaGreen,
+                        ),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -53,12 +56,18 @@ class RewardsScreen extends StatelessWidget {
                           children: [
                             Text(
                               context.tr('رصيد نقاطك', 'Your points'),
-                              style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
+                              style: TextStyle(
+                                color: shifaInk,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              context.tr('${rewards.balance} نقطة', '${rewards.balance} points'),
-                              style: const TextStyle(
+                              context.tr(
+                                '${rewards.balance} نقطة',
+                                '${rewards.balance} points',
+                              ),
+                              style: TextStyle(
                                 color: shifaDeepGreen,
                                 fontWeight: FontWeight.w800,
                                 fontSize: 24,
@@ -76,7 +85,10 @@ class RewardsScreen extends StatelessWidget {
                     children: [
                       Text(
                         context.tr('كيف تكسب النقاط؟', 'How to earn points'),
-                        style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800),
+                        style: TextStyle(
+                          color: shifaInk,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       const SizedBox(height: 10),
                       for (final rule in rewards.rules)
@@ -84,12 +96,26 @@ class RewardsScreen extends StatelessWidget {
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Row(
                             children: [
-                              const Icon(Icons.add_circle_outline_rounded, color: shifaGreen, size: 20),
+                              const Icon(
+                                Icons.add_circle_outline_rounded,
+                                color: shifaGreen,
+                                size: 20,
+                              ),
                               const SizedBox(width: 8),
-                              Expanded(child: Text(rewardReasonLabel(context, rule.reason))),
+                              Expanded(
+                                child: Text(
+                                  rewardReasonLabel(context, rule.reason),
+                                ),
+                              ),
                               Text(
-                                context.tr('+${rule.points} نقطة', '+${rule.points} points'),
-                                style: const TextStyle(color: shifaDeepGreen, fontWeight: FontWeight.w800),
+                                context.tr(
+                                  '+${rule.points} نقطة',
+                                  '+${rule.points} points',
+                                ),
+                                style: TextStyle(
+                                  color: shifaDeepGreen,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ],
                           ),
@@ -100,7 +126,11 @@ class RewardsScreen extends StatelessWidget {
                           'لا توجد مكافآت قابلة للاستبدال بعد؛ تُجمع النقاط حاليًا فقط.',
                           'There is nothing to redeem yet; points are only collected for now.',
                         ),
-                        style: const TextStyle(color: shifaMuted, fontSize: 12, height: 1.5),
+                        style: TextStyle(
+                          color: shifaMuted,
+                          fontSize: 12,
+                          height: 1.5,
+                        ),
                       ),
                     ],
                   ),
@@ -111,13 +141,19 @@ class RewardsScreen extends StatelessWidget {
                     children: [
                       Text(
                         context.tr('سجل النقاط', 'Points history'),
-                        style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800),
+                        style: TextStyle(
+                          color: shifaInk,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       const SizedBox(height: 10),
                       if (rewards.history.isEmpty)
                         Text(
-                          context.tr('لم تكسب نقاطًا بعد.', "You haven't earned any points yet."),
-                          style: const TextStyle(color: shifaMuted),
+                          context.tr(
+                            'لم تكسب نقاطًا بعد.',
+                            "You haven't earned any points yet.",
+                          ),
+                          style: TextStyle(color: shifaMuted),
                         ),
                       for (final entry in rewards.history)
                         Padding(
@@ -133,19 +169,32 @@ class RewardsScreen extends StatelessWidget {
                               children: [
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Text(rewardReasonLabel(context, entry.reason, entry.refId)),
+                                      Text(
+                                        rewardReasonLabel(
+                                          context,
+                                          entry.reason,
+                                          entry.refId,
+                                        ),
+                                      ),
                                       Text(
                                         formatDateTime(entry.createdAt),
-                                        style: const TextStyle(color: shifaMuted, fontSize: 12),
+                                        style: TextStyle(
+                                          color: shifaMuted,
+                                          fontSize: 12,
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
                                 Text(
                                   '+${entry.points}',
-                                  style: const TextStyle(color: shifaDeepGreen, fontWeight: FontWeight.w800),
+                                  style: TextStyle(
+                                    color: shifaDeepGreen,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ],
                             ),

@@ -1,34 +1,126 @@
 import 'package:flutter/material.dart';
 
+/// The colours that differ between the light and the dark theme.
+class _Palette {
+  const _Palette({
+    required this.primaryDark,
+    required this.onPrimaryContainer,
+    required this.primaryContainer,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.background,
+    required this.surface,
+    required this.border,
+    required this.borderSubtle,
+    required this.selectedSurface,
+    required this.success,
+    required this.successContainer,
+    required this.info,
+    required this.infoContainer,
+    required this.warning,
+    required this.warningContainer,
+    required this.error,
+    required this.errorContainer,
+  });
+
+  final Color primaryDark;
+  final Color onPrimaryContainer;
+  final Color primaryContainer;
+  final Color textPrimary;
+  final Color textSecondary;
+  final Color background;
+  final Color surface;
+  final Color border;
+  final Color borderSubtle;
+  final Color selectedSurface;
+  final Color success;
+  final Color successContainer;
+  final Color info;
+  final Color infoContainer;
+  final Color warning;
+  final Color warningContainer;
+  final Color error;
+  final Color errorContainer;
+}
+
+const _light = _Palette(
+  primaryDark: Color(0xFF116B4A),
+  onPrimaryContainer: Color(0xFF116B4A),
+  primaryContainer: Color(0xFFEAF6F0),
+  textPrimary: Color(0xFF18352A),
+  textSecondary: Color(0xFF64756D),
+  background: Color(0xFFF8FBF9),
+  surface: Color(0xFFFFFFFF),
+  border: Color(0xFFE6EFEA),
+  borderSubtle: Color(0xFFE8EFEB),
+  selectedSurface: Color(0xFFEAF6F0),
+  success: Color(0xFF116B4A),
+  successContainer: Color(0xFFEAF6F0),
+  info: Color(0xFF2F6F9B),
+  infoContainer: Color(0xFFE8F2FB),
+  warning: Color(0xFF9B5727),
+  warningContainer: Color(0xFFFFF5E8),
+  error: Color(0xFFB3463A),
+  errorContainer: Color(0xFFFDECEA),
+);
+
+const _dark = _Palette(
+  primaryDark: Color(0xFF6FD6A8),
+  onPrimaryContainer: Color(0xFF8FE0BC),
+  primaryContainer: Color(0xFF17372B),
+  textPrimary: Color(0xFFE5F0EA),
+  textSecondary: Color(0xFF9EB2A8),
+  background: Color(0xFF0F1613),
+  surface: Color(0xFF18211D),
+  border: Color(0xFF2C3B34),
+  borderSubtle: Color(0xFF26332D),
+  selectedSurface: Color(0xFF1D3B2F),
+  success: Color(0xFF6FD6A8),
+  successContainer: Color(0xFF17372B),
+  info: Color(0xFF85BEE8),
+  infoContainer: Color(0xFF162C3D),
+  warning: Color(0xFFE5A672),
+  warningContainer: Color(0xFF3B2A18),
+  error: Color(0xFFF2958A),
+  errorContainer: Color(0xFF412220),
+);
+
 /// Semantic colors for Shifa's patient and staff interfaces.
 ///
-/// Existing screens can keep using the legacy constants below while later
-/// screen migrations move to the semantic names.
+/// The surfaces and inks follow [isDark], so they cannot be used inside a
+/// `const` expression. The brand colours are the same in both themes.
 abstract final class ShifaColors {
+  /// Change it through AppTheme, which also repaints the screens.
+  static bool isDark = false;
+
+  static _Palette get _now => isDark ? _dark : _light;
+
+  // The same in both themes. [brand] and [brandDeep] are backgrounds that
+  // carry white text.
   static const brandAccent = Color(0xFF218E67);
+  static const brandDeep = Color(0xFF116B4A);
   static const primary = Color(0xFF16845B);
-  static const primaryDark = Color(0xFF116B4A);
   static const onPrimary = Colors.white;
-  static const primaryContainer = Color(0xFFEAF6F0);
-  static const onPrimaryContainer = Color(0xFF116B4A);
-
-  static const textPrimary = Color(0xFF18352A);
-  static const textSecondary = Color(0xFF64756D);
-  static const background = Color(0xFFF8FBF9);
-  static const surface = Colors.white;
-  static const border = Color(0xFFE6EFEA);
-  static const borderSubtle = Color(0xFFE8EFEB);
-  static const selectedSurface = Color(0xFFEAF6F0);
-
-  static const success = Color(0xFF116B4A);
-  static const successContainer = Color(0xFFEAF6F0);
-  static const info = Color(0xFF2F6F9B);
-  static const infoContainer = Color(0xFFE8F2FB);
-  static const warning = Color(0xFF9B5727);
-  static const warningContainer = Color(0xFFFFF5E8);
-  static const error = Color(0xFFB3463A);
-  static const errorContainer = Color(0xFFFDECEA);
   static const rating = Color(0xFFE0A526);
+
+  static Color get primaryDark => _now.primaryDark;
+  static Color get onPrimaryContainer => _now.onPrimaryContainer;
+  static Color get primaryContainer => _now.primaryContainer;
+  static Color get textPrimary => _now.textPrimary;
+  static Color get textSecondary => _now.textSecondary;
+  static Color get background => _now.background;
+  static Color get surface => _now.surface;
+  static Color get border => _now.border;
+  static Color get borderSubtle => _now.borderSubtle;
+  static Color get selectedSurface => _now.selectedSurface;
+  static Color get success => _now.success;
+  static Color get successContainer => _now.successContainer;
+  static Color get info => _now.info;
+  static Color get infoContainer => _now.infoContainer;
+  static Color get warning => _now.warning;
+  static Color get warningContainer => _now.warningContainer;
+  static Color get error => _now.error;
+  static Color get errorContainer => _now.errorContainer;
 }
 
 /// Typography shared across Arabic and English screens.
@@ -175,53 +267,71 @@ abstract final class ShifaBreakpoints {
   static bool isCompact(double width) => width < compact;
 }
 
-/// Builds the shared light theme without changing navigation or screen layout.
+/// Builds the shared themes without changing navigation or screen layout.
 abstract final class ShifaTheme {
-  static ThemeData light() {
-    final colorScheme = ColorScheme.fromSeed(seedColor: ShifaColors.primary)
-        .copyWith(
-          primary: ShifaColors.primary,
-          onPrimary: ShifaColors.onPrimary,
-          primaryContainer: ShifaColors.primaryContainer,
-          onPrimaryContainer: ShifaColors.onPrimaryContainer,
-          secondary: ShifaColors.primaryDark,
-          onSecondary: Colors.white,
-          secondaryContainer: ShifaColors.primaryContainer,
-          onSecondaryContainer: ShifaColors.primaryDark,
-          tertiary: ShifaColors.info,
-          onTertiary: Colors.white,
-          tertiaryContainer: ShifaColors.infoContainer,
-          onTertiaryContainer: ShifaColors.info,
-          surface: ShifaColors.surface,
-          onSurface: ShifaColors.textPrimary,
-          outline: ShifaColors.border,
-          error: ShifaColors.error,
-          onError: Colors.white,
-          errorContainer: ShifaColors.errorContainer,
-          onErrorContainer: ShifaColors.error,
+  static ThemeData light() => _build(_light, Brightness.light);
+
+  static ThemeData dark() => _build(_dark, Brightness.dark);
+
+  /// The theme matching [ShifaColors.isDark].
+  static ThemeData current() => ShifaColors.isDark ? dark() : light();
+
+  static ThemeData _build(_Palette p, Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: ShifaColors.primary,
+          brightness: brightness,
+        ).copyWith(
+          // Dark surfaces need a light accent with dark text on it.
+          primary: isDark ? p.primaryDark : ShifaColors.primary,
+          onPrimary: isDark ? const Color(0xFF06281A) : ShifaColors.onPrimary,
+          surfaceContainerLowest: isDark ? p.background : null,
+          surfaceContainerLow: isDark ? p.surface : null,
+          surfaceContainer: isDark ? p.surface : null,
+          surfaceContainerHigh: isDark ? p.selectedSurface : null,
+          surfaceContainerHighest: isDark ? p.border : null,
+          onSurfaceVariant: isDark ? p.textSecondary : null,
+          primaryContainer: p.primaryContainer,
+          onPrimaryContainer: p.onPrimaryContainer,
+          secondary: p.primaryDark,
+          onSecondary: isDark ? const Color(0xFF06281A) : Colors.white,
+          secondaryContainer: p.primaryContainer,
+          onSecondaryContainer: p.primaryDark,
+          tertiary: p.info,
+          onTertiary: isDark ? const Color(0xFF06212F) : Colors.white,
+          tertiaryContainer: p.infoContainer,
+          onTertiaryContainer: p.info,
+          surface: p.surface,
+          onSurface: p.textPrimary,
+          outline: p.border,
+          error: p.error,
+          onError: isDark ? const Color(0xFF3A100B) : Colors.white,
+          errorContainer: p.errorContainer,
+          onErrorContainer: p.error,
         );
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: ShifaColors.background,
+      scaffoldBackgroundColor: p.background,
       fontFamily: ShifaTypography.fontFamily,
       fontFamilyFallback: ShifaTypography.fontFamilyFallback,
       textTheme: ShifaTypography.scale,
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: ShifaColors.surface,
+        fillColor: p.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: ShifaSpacing.md,
           vertical: ShifaSpacing.sm,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(ShifaRadii.control),
-          borderSide: const BorderSide(color: ShifaColors.border),
+          borderSide: BorderSide(color: p.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(ShifaRadii.control),
-          borderSide: const BorderSide(color: ShifaColors.border),
+          borderSide: BorderSide(color: p.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(ShifaRadii.control),
@@ -229,11 +339,11 @@ abstract final class ShifaTheme {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(ShifaRadii.control),
-          borderSide: const BorderSide(color: ShifaColors.error),
+          borderSide: BorderSide(color: p.error),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(ShifaRadii.control),
-          borderSide: const BorderSide(color: ShifaColors.error, width: 2),
+          borderSide: BorderSide(color: p.error, width: 2),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -256,7 +366,7 @@ abstract final class ShifaTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(ShifaRadii.control),
           ),
-          side: const BorderSide(color: ShifaColors.border),
+          side: BorderSide(color: p.border),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -271,21 +381,21 @@ abstract final class ShifaTheme {
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: ShifaColors.surface,
+        backgroundColor: p.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(ShifaRadii.panel),
         ),
         titleTextStyle: ShifaTypography.scale.titleLarge?.copyWith(
-          color: ShifaColors.textPrimary,
+          color: p.textPrimary,
         ),
         contentTextStyle: ShifaTypography.scale.bodyMedium?.copyWith(
-          color: ShifaColors.textSecondary,
+          color: p.textSecondary,
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: ShifaColors.primaryDark,
+        backgroundColor: ShifaColors.brandDeep,
         contentTextStyle: ShifaTypography.scale.bodyMedium?.copyWith(
           color: Colors.white,
         ),
@@ -302,6 +412,6 @@ abstract final class ShifaTheme {
 
 // Backward-compatible names used throughout the existing screens.
 const shifaGreen = ShifaColors.primary;
-const shifaDeepGreen = ShifaColors.primaryDark;
-const shifaInk = ShifaColors.textPrimary;
-const shifaMuted = ShifaColors.textSecondary;
+Color get shifaDeepGreen => ShifaColors.primaryDark;
+Color get shifaInk => ShifaColors.textPrimary;
+Color get shifaMuted => ShifaColors.textSecondary;

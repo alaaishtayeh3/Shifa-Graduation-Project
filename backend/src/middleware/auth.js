@@ -18,8 +18,14 @@ async function requireAuth(req, res, next) {
   }
 
   try {
-    const [rows] = await pool.query('SELECT id, role FROM users WHERE id = ?', [payload.id]);
-    if (!rows.length) return res.status(401).json({ error: 'This account no longer exists' });
+    const [rows] = await pool.query(
+      'SELECT id, role, suspended_at AS suspendedAt, deleted_at AS deletedAt FROM users WHERE id = ?',
+      [payload.id],
+    );
+    if (!rows.length || rows[0].deletedAt) {
+      return res.status(401).json({ error: 'This account no longer exists' });
+    }
+    if (rows[0].suspendedAt) return res.status(401).json({ error: 'This account is suspended' });
     req.user = { id: rows[0].id, role: rows[0].role };
     next();
   } catch (err) {

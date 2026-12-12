@@ -189,7 +189,7 @@ class _CheckoutFormState extends State<_CheckoutForm> {
             borderColor: ShifaColors.border,
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.local_pharmacy_outlined,
                   color: ShifaColors.primaryDark,
                   size: 24,
@@ -334,10 +334,7 @@ class _CheckoutFormState extends State<_CheckoutForm> {
               borderColor: ShifaColors.warningContainer,
               child: Row(
                 children: [
-                  const Icon(
-                    Icons.description_outlined,
-                    color: ShifaColors.warning,
-                  ),
+                  Icon(Icons.description_outlined, color: ShifaColors.warning),
                   const SizedBox(width: ShifaSpacing.sm),
                   Expanded(
                     child: Text(
@@ -354,6 +351,27 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                 ],
               ),
             ),
+          SectionCard(
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: const Icon(
+                Icons.payments_outlined,
+                color: ShifaColors.primary,
+              ),
+              title: Text(
+                context.tr(
+                  'الدفع نقدًا عند الاستلام',
+                  'Pay in cash when you receive it',
+                ),
+              ),
+              subtitle: Text(
+                context.tr(
+                  'الدفع الإلكتروني غير متاح بعد.',
+                  'Online payment is not available yet.',
+                ),
+              ),
+            ),
+          ),
           SectionCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

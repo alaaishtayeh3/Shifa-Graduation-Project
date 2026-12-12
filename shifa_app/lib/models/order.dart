@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_locale.dart';
 import 'json_helpers.dart';
+import '../theme_tokens.dart';
 
 class OrderLine {
   const OrderLine({
@@ -128,6 +129,7 @@ class OrderDetail {
     required this.status,
     required this.total,
     this.notes,
+    this.cancelReason,
     this.createdAt,
     required this.items,
     required this.prescriptions,
@@ -147,6 +149,7 @@ class OrderDetail {
     status: asString(json['status']),
     total: asDouble(json['total']),
     notes: asStringOrNull(json['notes']),
+    cancelReason: asStringOrNull(json['cancelReason']),
     createdAt: asDateTime(json['createdAt']),
     items: asMapList(json['items']).map(OrderLine.fromJson).toList(),
     prescriptions: asMapList(json['prescriptions'])
@@ -171,6 +174,9 @@ class OrderDetail {
   final String status;
   final double total;
   final String? notes;
+
+  /// Why the platform cancelled the order, when it did.
+  final String? cancelReason;
   final DateTime? createdAt;
   final List<OrderLine> items;
   final List<PrescriptionInfo> prescriptions;
@@ -265,10 +271,10 @@ String orderStatusLabel(BuildContext context, String status) =>
     };
 
 Color orderStatusColor(String status) => switch (status) {
-  'completed' => const Color(0xFF116B4A),
-  'rejected' || 'cancelled' => const Color(0xFFB3463A),
-  'awaiting_prescription' => const Color(0xFF9B5727),
-  _ => const Color(0xFF2F6F9B),
+  'completed' => ShifaColors.success,
+  'rejected' || 'cancelled' => ShifaColors.error,
+  'awaiting_prescription' => ShifaColors.warning,
+  _ => ShifaColors.info,
 };
 
 String prescriptionStatusLabel(BuildContext context, String status) =>

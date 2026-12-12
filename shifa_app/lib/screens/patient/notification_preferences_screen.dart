@@ -110,11 +110,11 @@ class _NotificationPreferencesScreenState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF8FBF9),
+    backgroundColor: ShifaColors.background,
     appBar: AppBar(
       title: Text(context.tr('تفضيلات الإشعارات', 'Notification preferences')),
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
+      backgroundColor: ShifaColors.surface,
+      surfaceTintColor: ShifaColors.surface,
     ),
     body: SafeArea(
       child: Align(
@@ -149,7 +149,7 @@ class _NotificationPreferencesScreenState
           'اختر أنواع الإشعارات التي ترغب في تلقيها.',
           'Choose which types of notifications you want to receive.',
         ),
-        style: const TextStyle(color: shifaMuted, height: 1.5),
+        style: TextStyle(color: shifaMuted, height: 1.5),
       ),
       if (_savingField != null) ...[
         const SizedBox(height: 14),
@@ -206,12 +206,12 @@ class _NotificationPreferencesScreenState
     required IconData icon,
     required bool value,
   }) => Card(
-    color: Colors.white,
+    color: ShifaColors.surface,
     elevation: 0,
     margin: const EdgeInsets.only(bottom: 12),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(17),
-      side: const BorderSide(color: Color(0xFFE6EFEA)),
+      side: BorderSide(color: ShifaColors.border),
     ),
     child: SwitchListTile.adaptive(
       key: ValueKey('notification-$field'),
@@ -219,11 +219,11 @@ class _NotificationPreferencesScreenState
       secondary: Icon(icon, color: shifaGreen),
       title: Text(
         title,
-        style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
+        style: TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
       ),
       subtitle: Text(
         description,
-        style: const TextStyle(color: shifaMuted, height: 1.4),
+        style: TextStyle(color: shifaMuted, height: 1.4),
       ),
       value: value,
       onChanged: _savingField == null ? (next) => _change(field, next) : null,

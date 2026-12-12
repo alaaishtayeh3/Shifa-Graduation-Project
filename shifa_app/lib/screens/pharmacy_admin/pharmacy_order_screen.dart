@@ -10,6 +10,7 @@ import '../../models/order.dart';
 import '../../services/admin_api.dart';
 import '../../services/patient_api.dart';
 import '../../theme_tokens.dart';
+import '../../widgets/admin/admin_ui.dart';
 import '../../widgets/admin_widgets.dart';
 import '../../widgets/common_widgets.dart';
 
@@ -38,9 +39,10 @@ class PharmacyOrderScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(context.tr('طلب رقم $orderId', 'Order #$orderId')),
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.white,
+      backgroundColor: ShifaColors.surface,
+      surfaceTintColor: ShifaColors.surface,
     ),
+    backgroundColor: ShifaColors.background,
     body: Align(
       alignment: Alignment.topCenter,
       child: SingleChildScrollView(
@@ -194,10 +196,12 @@ class _BodyState extends State<_Body> {
                 child: FutureBuilder(
                   future: OrdersApi.prescriptionFile(prescription.id),
                   builder: (context, snapshot) {
-                    if (snapshot.connectionState != ConnectionState.done)
+                    if (snapshot.connectionState != ConnectionState.done) {
                       return const CircularProgressIndicator();
-                    if (snapshot.hasError)
+                    }
+                    if (snapshot.hasError) {
                       return Text(errorText(context, snapshot.error!));
+                    }
                     return InteractiveViewer(
                       child: Image.memory(
                         snapshot.data!,
@@ -214,6 +218,7 @@ class _BodyState extends State<_Body> {
                 ),
               ),
               TextButton(
+                key: const Key('prescription-viewer-close'),
                 onPressed: () => Navigator.of(dialogContext).pop(),
                 child: Text(dialogContext.tr('إغلاق', 'Close')),
               ),
@@ -228,15 +233,19 @@ class _BodyState extends State<_Body> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      PageHeading(
+      AdminPageHeader(
         title: context.tr('طلب رقم ${order.id}', 'Order #${order.id}'),
         subtitle: formatDateTime(order.createdAt),
-        trailing: StatusChip(
-          label: orderStatusLabel(context, order.status),
-          color: orderStatusColor(order.status),
-        ),
+        actions: [
+          StatusChip(
+            label: orderStatusLabel(context, order.status),
+            color: orderStatusColor(order.status),
+          ),
+        ],
       ),
-      SectionCard(
+      _Progress(status: order.status, delivery: order.isDelivery),
+      AdminPanel(
+        title: context.tr('الزبون والاستلام', 'Customer and fulfilment'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -272,21 +281,20 @@ class _BodyState extends State<_Body> {
                 context.tr('ملاحظات', 'Notes'),
                 order.notes!,
               ),
+            if (order.cancelReason != null)
+              _Info(
+                Icons.cancel_outlined,
+                context.tr('ألغته إدارة المنصة', 'Cancelled by the platform'),
+                order.cancelReason!,
+              ),
           ],
         ),
       ),
-      SectionCard(
+      AdminPanel(
+        title: context.tr('الأدوية', 'Medicines'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              context.tr('الأدوية', 'Medicines'),
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: ShifaColors.textPrimary,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: ShifaSpacing.sm),
             for (final item in order.items)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
@@ -342,25 +350,18 @@ class _BodyState extends State<_Body> {
         ),
       ),
       if (order.prescriptions.isNotEmpty || order.needsPrescription)
-        SectionCard(
+        AdminPanel(
+          title: context.tr('الوصفات', 'Prescriptions'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                context.tr('الوصفات', 'Prescriptions'),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: ShifaColors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: ShifaSpacing.sm),
               if (order.prescriptions.isEmpty)
                 Text(
                   context.tr(
                     'لم يرفع المريض وصفة بعد.',
                     'The patient has not uploaded a prescription yet.',
                   ),
-                  style: const TextStyle(color: ShifaColors.textSecondary),
+                  style: TextStyle(color: ShifaColors.textSecondary),
                 ),
               for (final p in order.prescriptions)
                 Container(
@@ -399,9 +400,7 @@ class _BodyState extends State<_Body> {
                       if (p.reviewNote != null)
                         Text(
                           p.reviewNote!,
-                          style: const TextStyle(
-                            color: ShifaColors.textSecondary,
-                          ),
+                          style: TextStyle(color: ShifaColors.textSecondary),
                         ),
                       const SizedBox(height: 6),
                       Wrap(
@@ -450,9 +449,7 @@ class _BodyState extends State<_Body> {
                               'صيغة ملف الوصفة غير مدعومة للعرض.',
                               'This prescription file format cannot be previewed.',
                             ),
-                            style: const TextStyle(
-                              color: ShifaColors.textSecondary,
-                            ),
+                            style: TextStyle(color: ShifaColors.textSecondary),
                           ),
                         ),
                     ],
@@ -462,18 +459,11 @@ class _BodyState extends State<_Body> {
           ),
         ),
       if (order.nextStatuses.isNotEmpty)
-        SectionCard(
+        AdminPanel(
+          title: context.tr('الخطوة التالية', 'Next step'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                context.tr('الخطوة التالية', 'Next step'),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: ShifaColors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: ShifaSpacing.sm),
               Wrap(
                 spacing: ShifaSpacing.sm,
                 runSpacing: ShifaSpacing.sm,
@@ -508,7 +498,7 @@ class _BodyState extends State<_Body> {
                       'عند تأكيد الطلب تُخصم الكمية من مخزونك إن كنت تسجّل الكميات.',
                       'When you confirm the order, the quantity is taken from your stock if you track quantities.',
                     ),
-                    style: const TextStyle(color: ShifaColors.textSecondary),
+                    style: TextStyle(color: ShifaColors.textSecondary),
                   ),
                 ),
             ],
@@ -621,7 +611,7 @@ class _PdfPrescriptionDialogState extends State<_PdfPrescriptionDialog> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.error_outline, color: ShifaColors.error, size: 32),
+          Icon(Icons.error_outline, color: ShifaColors.error, size: 32),
           const SizedBox(height: ShifaSpacing.sm),
           Text(
             message,
@@ -805,4 +795,52 @@ class _Info extends StatelessWidget {
       },
     ),
   );
+}
+
+/// Where the order is on its way from the prescription to the patient. A
+/// rejected or cancelled order has left that path, so nothing is drawn.
+class _Progress extends StatelessWidget {
+  const _Progress({required this.status, required this.delivery});
+
+  final String status;
+  final bool delivery;
+
+  @override
+  Widget build(BuildContext context) {
+    final steps = [
+      if (status == 'awaiting_prescription') 'awaiting_prescription',
+      'pending',
+      'confirmed',
+      'preparing',
+      'ready',
+      if (delivery) 'out_for_delivery',
+      'completed',
+    ];
+    final current = steps.indexOf(status);
+    if (current < 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ShifaSpacing.md),
+      child: Wrap(
+        spacing: ShifaSpacing.xs,
+        runSpacing: ShifaSpacing.xs,
+        children: [
+          for (var i = 0; i < steps.length; i++)
+            Pill(
+              icon: i < current
+                  ? Icons.check_circle_rounded
+                  : i == current
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              color: i <= current
+                  ? ShifaColors.primaryDark
+                  : ShifaColors.textSecondary,
+              // The header already names the current step.
+              label: i == current
+                  ? context.tr('أنت هنا', 'Now')
+                  : orderStatusLabel(context, steps[i]),
+            ),
+        ],
+      ),
+    );
+  }
 }

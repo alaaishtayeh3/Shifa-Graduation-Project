@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_locale.dart';
 import '../../models/reminder.dart';
+import '../../services/dose_reminder.dart';
 import '../../services/patient_api.dart';
 import '../../theme_tokens.dart';
 import '../../widgets/common_widgets.dart';
@@ -49,9 +50,17 @@ class _RemindersScreenState extends State<RemindersScreen> {
           builder: (context) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const _NotificationSwitch(),
               _AlertsSection(key: ValueKey('alerts$_version')),
-              _TodaySection(key: ValueKey('today$_version'), onChanged: _refresh),
-              _ListSection(key: ValueKey('list$_version'), onChanged: _refresh, onAdd: _add),
+              _TodaySection(
+                key: ValueKey('today$_version'),
+                onChanged: _refresh,
+              ),
+              _ListSection(
+                key: ValueKey('list$_version'),
+                onChanged: _refresh,
+                onAdd: _add,
+              ),
             ],
           ),
         ),
@@ -68,7 +77,14 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 10, top: 4),
-    child: Text(text, style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800, fontSize: 17)),
+    child: Text(
+      text,
+      style: TextStyle(
+        color: shifaInk,
+        fontWeight: FontWeight.w800,
+        fontSize: 17,
+      ),
+    ),
   );
 }
 
@@ -96,7 +112,11 @@ class _AlertsSection extends StatelessWidget {
                   Expanded(
                     child: Text(
                       alert.message(context),
-                      style: TextStyle(color: alert.color, fontWeight: FontWeight.w700, height: 1.5),
+                      style: TextStyle(
+                        color: alert.color,
+                        fontWeight: FontWeight.w700,
+                        height: 1.5,
+                      ),
                     ),
                   ),
                 ],
@@ -116,7 +136,11 @@ class _TodaySection extends StatelessWidget {
 
   Future<void> _log(BuildContext context, TodayDose dose, String status) async {
     try {
-      await RemindersApi.logDose(dose.scheduleId, time: dose.time, status: status);
+      await RemindersApi.logDose(
+        dose.scheduleId,
+        time: dose.time,
+        status: status,
+      );
       if (context.mounted) onChanged();
     } catch (error) {
       if (context.mounted) showError(context, error);
@@ -124,24 +148,32 @@ class _TodaySection extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => AsyncSection<({String date, List<TodayDose> doses})>(
-    load: RemindersApi.today,
-    builder: (context, today, _) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _SectionTitle(context.tr('جرعات اليوم', "Today's doses")),
-        if (today.doses.isEmpty)
-          SectionCard(
-            child: Text(
-              context.tr('لا توجد جرعات مجدولة اليوم.', 'No doses are scheduled for today.'),
-              style: const TextStyle(color: shifaMuted),
-            ),
-          ),
-        for (final dose in today.doses) _DoseTile(dose: dose, onLog: (status) => _log(context, dose, status)),
-        const SizedBox(height: 10),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) =>
+      AsyncSection<({String date, List<TodayDose> doses})>(
+        load: RemindersApi.today,
+        builder: (context, today, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SectionTitle(context.tr('جرعات اليوم', "Today's doses")),
+            if (today.doses.isEmpty)
+              SectionCard(
+                child: Text(
+                  context.tr(
+                    'لا توجد جرعات مجدولة اليوم.',
+                    'No doses are scheduled for today.',
+                  ),
+                  style: TextStyle(color: shifaMuted),
+                ),
+              ),
+            for (final dose in today.doses)
+              _DoseTile(
+                dose: dose,
+                onLog: (status) => _log(context, dose, status),
+              ),
+            const SizedBox(height: 10),
+          ],
+        ),
+      );
 }
 
 class _DoseTile extends StatelessWidget {
@@ -155,12 +187,12 @@ class _DoseTile extends StatelessWidget {
     final taken = dose.status == 'taken';
     final skipped = dose.status == 'skipped';
     final color = taken
-        ? const Color(0xFF116B4A)
+        ? ShifaColors.success
         : skipped
         ? shifaMuted
         : dose.overdue
-        ? const Color(0xFF9B5727)
-        : const Color(0xFF2F6F9B);
+        ? ShifaColors.warning
+        : ShifaColors.info;
     return SectionCard(
       margin: const EdgeInsets.only(bottom: 8),
       child: Row(
@@ -176,7 +208,11 @@ class _DoseTile extends StatelessWidget {
             child: Text(
               dose.time,
               textDirection: TextDirection.ltr,
-              style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 16),
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w800,
+                fontSize: 16,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -184,8 +220,18 @@ class _DoseTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(dose.medicineName, style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700)),
-                if (dose.dosage != null) Text(dose.dosage!, style: const TextStyle(color: shifaMuted, fontSize: 12.5)),
+                Text(
+                  dose.medicineName,
+                  style: TextStyle(
+                    color: shifaInk,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (dose.dosage != null)
+                  Text(
+                    dose.dosage!,
+                    style: TextStyle(color: shifaMuted, fontSize: 12.5),
+                  ),
                 const SizedBox(height: 2),
                 Text(
                   taken
@@ -195,7 +241,11 @@ class _DoseTile extends StatelessWidget {
                       : dose.overdue
                       ? context.tr('فاتت — لم تُسجَّل', 'Missed — not recorded')
                       : context.tr('قادمة', 'Coming up'),
-                  style: TextStyle(color: color, fontSize: 12.5, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
@@ -234,14 +284,18 @@ class _ListSection extends StatelessWidget {
   }
 
   Future<void> _edit(BuildContext context, Reminder reminder) async {
-    if (await showReminderForm(context, existing: reminder) && context.mounted) onChanged();
+    if (await showReminderForm(context, existing: reminder) && context.mounted)
+      onChanged();
   }
 
   Future<void> _delete(BuildContext context, Reminder reminder) async {
     final ok = await confirmAction(
       context,
       title: context.tr('حذف التذكير', 'Delete reminder'),
-      message: context.tr('حذف تذكير ${reminder.medicineName}؟', 'Delete the reminder for ${reminder.medicineName}?'),
+      message: context.tr(
+        'حذف تذكير ${reminder.medicineName}؟',
+        'Delete the reminder for ${reminder.medicineName}?',
+      ),
       confirmLabel: context.tr('حذف', 'Delete'),
     );
     if (!ok || !context.mounted) return;
@@ -268,14 +322,19 @@ class _ListSection extends StatelessWidget {
                 const Icon(Icons.alarm_outlined, color: shifaGreen, size: 38),
                 const SizedBox(height: 10),
                 Text(
-                  context.tr('لم تضف أي تذكير بعد.', "You haven't added any reminder yet."),
-                  style: const TextStyle(color: shifaMuted),
+                  context.tr(
+                    'لم تضف أي تذكير بعد.',
+                    "You haven't added any reminder yet.",
+                  ),
+                  style: TextStyle(color: shifaMuted),
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: onAdd,
                   icon: const Icon(Icons.add_alarm_rounded),
-                  label: Text(context.tr('أضف أول تذكير', 'Add your first reminder')),
+                  label: Text(
+                    context.tr('أضف أول تذكير', 'Add your first reminder'),
+                  ),
                 ),
               ],
             ),
@@ -299,10 +358,14 @@ class _ListSection extends StatelessWidget {
                       ),
                     ),
                     if (!reminder.active)
-                      StatusChip(label: context.tr('متوقف', 'Paused'), color: shifaMuted),
+                      StatusChip(
+                        label: context.tr('متوقف', 'Paused'),
+                        color: shifaMuted,
+                      ),
                   ],
                 ),
-                if (reminder.dosage != null) Text(reminder.dosage!, style: const TextStyle(color: shifaMuted)),
+                if (reminder.dosage != null)
+                  Text(reminder.dosage!, style: TextStyle(color: shifaMuted)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -321,13 +384,19 @@ class _ListSection extends StatelessWidget {
                   children: [
                     if (reminder.dosesRemaining != null)
                       Text(
-                        context.tr('المتبقي: ${reminder.dosesRemaining} جرعة', 'Left: ${reminder.dosesRemaining} dose(s)'),
-                        style: const TextStyle(color: shifaMuted, fontSize: 12.5),
+                        context.tr(
+                          'المتبقي: ${reminder.dosesRemaining} جرعة',
+                          'Left: ${reminder.dosesRemaining} dose(s)',
+                        ),
+                        style: TextStyle(color: shifaMuted, fontSize: 12.5),
                       ),
                     if (reminder.endDate != null)
                       Text(
-                        context.tr('ينتهي: ${reminder.endDate}', 'Ends: ${reminder.endDate}'),
-                        style: const TextStyle(color: shifaMuted, fontSize: 12.5),
+                        context.tr(
+                          'ينتهي: ${reminder.endDate}',
+                          'Ends: ${reminder.endDate}',
+                        ),
+                        style: TextStyle(color: shifaMuted, fontSize: 12.5),
                       ),
                   ],
                 ),
@@ -341,8 +410,17 @@ class _ListSection extends StatelessWidget {
                     ),
                     TextButton.icon(
                       onPressed: () => _toggle(context, reminder),
-                      icon: Icon(reminder.active ? Icons.pause_circle_outline : Icons.play_circle_outline, size: 18),
-                      label: Text(reminder.active ? context.tr('إيقاف مؤقت', 'Pause') : context.tr('استئناف', 'Resume')),
+                      icon: Icon(
+                        reminder.active
+                            ? Icons.pause_circle_outline
+                            : Icons.play_circle_outline,
+                        size: 18,
+                      ),
+                      label: Text(
+                        reminder.active
+                            ? context.tr('إيقاف مؤقت', 'Pause')
+                            : context.tr('استئناف', 'Resume'),
+                      ),
                     ),
                     TextButton.icon(
                       onPressed: () => _delete(context, reminder),
@@ -356,5 +434,53 @@ class _ListSection extends StatelessWidget {
           ),
       ],
     ),
+  );
+}
+
+/// Turns browser notifications for due doses on and off.
+class _NotificationSwitch extends StatelessWidget {
+  const _NotificationSwitch();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: DoseReminder.instance,
+    builder: (context, _) {
+      final reminder = DoseReminder.instance;
+      return SectionCard(
+        padding: EdgeInsets.zero,
+        child: SwitchListTile(
+          secondary: const Icon(Icons.notifications_active_outlined),
+          title: Text(
+            context.tr('نبّهني وقت الجرعة', 'Notify me when a dose is due'),
+          ),
+          subtitle: Text(
+            reminder.isSupported
+                ? context.tr(
+                    'تنبيه من المتصفح، ويعمل فقط والتطبيق مفتوح.',
+                    'A browser notification. It only works while the app is open.',
+                  )
+                : context.tr(
+                    'إشعارات الهاتف غير مدعومة بعد.',
+                    'Phone notifications are not supported yet.',
+                  ),
+          ),
+          value: reminder.enabled,
+          onChanged: !reminder.isSupported
+              ? null
+              : (value) async {
+                  final done = await reminder.setEnabled(value);
+                  if (!done && context.mounted) {
+                    showMessage(
+                      context,
+                      context.tr(
+                        'المتصفح لم يسمح بالإشعارات.',
+                        'The browser did not allow notifications.',
+                      ),
+                    );
+                  }
+                },
+        ),
+      );
+    },
   );
 }

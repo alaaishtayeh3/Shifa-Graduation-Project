@@ -1,0 +1,537 @@
+{
+  "source": "OpenStreetMap contributors (ODbL), fetched through the Overpass API on 2026-12-08. Not verified with the pharmacies.",
+  "area": "نابلس",
+  "pharmacies": [
+    {
+      "osmId": 431935516,
+      "name": "Abeer",
+      "latitude": 32.217572,
+      "longitude": 35.269323,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 431941611,
+      "name": "Al Amier",
+      "latitude": 32.237675,
+      "longitude": 35.243655,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 432092238,
+      "name": "Al Dahia",
+      "latitude": 32.210989,
+      "longitude": 35.27917,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 431967941,
+      "name": "Al Itihad Pharmacy",
+      "latitude": 32.22872,
+      "longitude": 35.257297,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 5352490122,
+      "name": "Al Kamal",
+      "latitude": 32.220678,
+      "longitude": 35.263422,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 432084904,
+      "name": "Al Makhfiyah",
+      "latitude": 32.219177,
+      "longitude": 35.236791,
+      "phone": null,
+      "address": "Ibrahim Hashim Street",
+      "openingHours": null
+    },
+    {
+      "osmId": 431927304,
+      "name": "Al Masri",
+      "latitude": 32.221061,
+      "longitude": 35.252876,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 432138954,
+      "name": "Al Mostkbl",
+      "latitude": 32.217757,
+      "longitude": 35.293013,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 432065448,
+      "name": "Al Nabulsi",
+      "latitude": 32.219337,
+      "longitude": 35.243464,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 432132006,
+      "name": "Al Saraya Pharmacy",
+      "latitude": 32.215718,
+      "longitude": 35.274004,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 431945002,
+      "name": "Al Shakhsher",
+      "latitude": 32.22106,
+      "longitude": 35.231492,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 431964362,
+      "name": "Al Zahra'",
+      "latitude": 32.215636,
+      "longitude": 35.256957,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 4311444891,
+      "name": "AnNour Aljadeda",
+      "latitude": 32.222223,
+      "longitude": 35.259862,
+      "phone": null,
+      "address": "al-adel street",
+      "openingHours": null
+    },
+    {
+      "osmId": 432083390,
+      "name": "Arafat",
+      "latitude": 32.216603,
+      "longitude": 35.270084,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 431970468,
+      "name": "Fadi",
+      "latitude": 32.2188,
+      "longitude": 35.273169,
+      "phone": null,
+      "address": "isso street",
+      "openingHours": null
+    },
+    {
+      "osmId": 432173619,
+      "name": "Firas",
+      "latitude": 32.221602,
+      "longitude": 35.236916,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 432137163,
+      "name": "Ghazi Pharmacy",
+      "latitude": 32.224663,
+      "longitude": 35.258848,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 432047335,
+      "name": "Ibn Al Nafis",
+      "latitude": 32.224904,
+      "longitude": 35.231338,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 5352473342,
+      "name": "Majdi",
+      "latitude": 32.218523,
+      "longitude": 35.265235,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 431911387,
+      "name": "New Hebron",
+      "latitude": 32.220885,
+      "longitude": 35.250504,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 431981177,
+      "name": "Omar",
+      "latitude": 32.222077,
+      "longitude": 35.262624,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 431943687,
+      "name": "Rafedia",
+      "latitude": 32.221329,
+      "longitude": 35.238359,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 431955801,
+      "name": "Ras Alain",
+      "latitude": 32.216817,
+      "longitude": 35.259985,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 432073463,
+      "name": "Samir",
+      "latitude": 32.225422,
+      "longitude": 35.24552,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 432185284,
+      "name": "Tabark Pharmacy",
+      "latitude": 32.224432,
+      "longitude": 35.245277,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 4654162292,
+      "name": "صيدلية أصلان",
+      "latitude": 32.221317,
+      "longitude": 35.260387,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 432115123,
+      "name": "صيدلية اسامة",
+      "latitude": 32.222201,
+      "longitude": 35.26164,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 4532702589,
+      "name": "صيدلية الأقصى",
+      "latitude": 32.221593,
+      "longitude": 35.297866,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 5313975723,
+      "name": "صيدلية الأكاديمية",
+      "latitude": 32.22749,
+      "longitude": 35.219794,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 432164716,
+      "name": "صيدلية الجامعه",
+      "latitude": 32.220833,
+      "longitude": 35.246642,
+      "phone": null,
+      "address": "Omar Ibn Al-Khattab Street",
+      "openingHours": null
+    },
+    {
+      "osmId": 6013018688,
+      "name": "صيدلية الحنبلي",
+      "latitude": 32.220785,
+      "longitude": 35.264614,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 6013018586,
+      "name": "صيدلية الرحمة",
+      "latitude": 32.229121,
+      "longitude": 35.250278,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 5999965286,
+      "name": "صيدلية الشخشير",
+      "latitude": 32.221352,
+      "longitude": 35.25981,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 7570887985,
+      "name": "صيدلية الضميدي",
+      "latitude": 32.21525,
+      "longitude": 35.239371,
+      "phone": "092377701",
+      "address": "نابلس الجديدة",
+      "openingHours": "Mo-Su 09:00-00:00"
+    },
+    {
+      "osmId": 4526873589,
+      "name": "صيدلية العريض",
+      "latitude": 32.215246,
+      "longitude": 35.277634,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 6390534085,
+      "name": "صيدلية الغدير",
+      "latitude": 32.232671,
+      "longitude": 35.250254,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 4708713490,
+      "name": "صيدلية الفيحاء",
+      "latitude": 32.220783,
+      "longitude": 35.2455,
+      "phone": "092341391",
+      "address": "Omar Ibn Al-Khattab Street",
+      "openingHours": "Sa-Th 09:00-22:00"
+    },
+    {
+      "osmId": 5999964388,
+      "name": "صيدلية المخفيه",
+      "latitude": 32.219235,
+      "longitude": 35.236616,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 6274201585,
+      "name": "صيدلية المعتصم",
+      "latitude": 32.225538,
+      "longitude": 35.241816,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 431937595,
+      "name": "صيدلية المها",
+      "latitude": 32.229203,
+      "longitude": 35.256763,
+      "phone": "092370647",
+      "address": "شارع الاتحاد",
+      "openingHours": null
+    },
+    {
+      "osmId": 431923237,
+      "name": "صيدلية اماندا",
+      "latitude": 32.226329,
+      "longitude": 35.303137,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 6811978287,
+      "name": "صيدلية انعام",
+      "latitude": 32.221013,
+      "longitude": 35.259679,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 4654162293,
+      "name": "صيدلية بلسم",
+      "latitude": 32.224163,
+      "longitude": 35.257533,
+      "phone": "092335122",
+      "address": "Sufian Street",
+      "openingHours": null
+    },
+    {
+      "osmId": 5367809664,
+      "name": "صيدلية حسن",
+      "latitude": 32.220999,
+      "longitude": 35.260154,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 431976389,
+      "name": "صيدلية حواء",
+      "latitude": 32.218522,
+      "longitude": 35.266958,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 5999965287,
+      "name": "صيدلية خورشيد",
+      "latitude": 32.221126,
+      "longitude": 35.25823,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 5999966385,
+      "name": "صيدلية دار الدواء",
+      "latitude": 32.232225,
+      "longitude": 35.242767,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 432063158,
+      "name": "صيدلية ساهر",
+      "latitude": 32.210673,
+      "longitude": 35.282414,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 5226005021,
+      "name": "صيدلية سناء",
+      "latitude": 32.223193,
+      "longitude": 35.259195,
+      "phone": null,
+      "address": "Sufyan Street",
+      "openingHours": null
+    },
+    {
+      "osmId": 6013018585,
+      "name": "صيدلية شرف",
+      "latitude": 32.221099,
+      "longitude": 35.25927,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 431915395,
+      "name": "صيدلية شقير",
+      "latitude": 32.222547,
+      "longitude": 35.241614,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 4319784900,
+      "name": "صيدلية صبري",
+      "latitude": 32.224595,
+      "longitude": 35.253948,
+      "phone": null,
+      "address": "Prince Mohammad Street",
+      "openingHours": null
+    },
+    {
+      "osmId": 5582520722,
+      "name": "صيدلية طبنجة",
+      "latitude": 32.221003,
+      "longitude": 35.242135,
+      "phone": "092351570",
+      "address": null,
+      "openingHours": "Sa-Th 10:00-00:00"
+    },
+    {
+      "osmId": 6013018687,
+      "name": "صيدلية فواز",
+      "latitude": 32.223934,
+      "longitude": 35.250152,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 432063402,
+      "name": "صيدلية قادري",
+      "latitude": 32.217884,
+      "longitude": 35.272001,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 6013018885,
+      "name": "صيدلية لانا كير",
+      "latitude": 32.225369,
+      "longitude": 35.208824,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 5181447222,
+      "name": "صيدلية مكه",
+      "latitude": 32.206842,
+      "longitude": 35.283698,
+      "phone": null,
+      "address": "Al-Quds Street",
+      "openingHours": null
+    },
+    {
+      "osmId": 432151180,
+      "name": "صيدلية نابلس",
+      "latitude": 32.217948,
+      "longitude": 35.267085,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    },
+    {
+      "osmId": 5181767222,
+      "name": "صيدلية نورة",
+      "latitude": 32.215496,
+      "longitude": 35.273868,
+      "phone": null,
+      "address": null,
+      "openingHours": null
+    }
+  ]
+}

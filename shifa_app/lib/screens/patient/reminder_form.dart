@@ -10,7 +10,10 @@ import '../../theme_tokens.dart';
 import '../../widgets/common_widgets.dart';
 
 /// Opens the add/edit form for a reminder. Returns true when something was saved.
-Future<bool> showReminderForm(BuildContext context, {Reminder? existing}) async {
+Future<bool> showReminderForm(
+  BuildContext context, {
+  Reminder? existing,
+}) async {
   final saved = await showDialog<bool>(
     context: context,
     builder: (_) => Dialog(
@@ -71,7 +74,10 @@ class _ReminderFormState extends State<ReminderForm> {
       '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
 
   Future<void> _addTime() async {
-    final picked = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 8, minute: 0));
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 8, minute: 0),
+    );
     if (picked == null) return;
     final value = _hhmm(picked);
     if (_times.contains(value)) return;
@@ -92,7 +98,13 @@ class _ReminderFormState extends State<ReminderForm> {
   Future<void> _save() async {
     if (_formKey.currentState?.validate() != true || _saving) return;
     if (_times.isEmpty) {
-      showMessage(context, context.tr('أضف وقتًا واحدًا على الأقل للجرعة.', 'Add at least one dose time.'));
+      showMessage(
+        context,
+        context.tr(
+          'أضف وقتًا واحدًا على الأقل للجرعة.',
+          'Add at least one dose time.',
+        ),
+      );
       return;
     }
     setState(() => _saving = true);
@@ -137,8 +149,14 @@ class _ReminderFormState extends State<ReminderForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            _editing ? context.tr('تعديل التذكير', 'Edit reminder') : context.tr('تذكير جديد', 'New reminder'),
-            style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800, fontSize: 18),
+            _editing
+                ? context.tr('تعديل التذكير', 'Edit reminder')
+                : context.tr('تذكير جديد', 'New reminder'),
+            style: TextStyle(
+              color: shifaInk,
+              fontWeight: FontWeight.w800,
+              fontSize: 18,
+            ),
           ),
           const SizedBox(height: 16),
           Autocomplete<Medicine>(
@@ -157,25 +175,30 @@ class _ReminderFormState extends State<ReminderForm> {
               _medicine = m;
               _name.text = m.name;
             },
-            fieldViewBuilder: (context, controller, focusNode, onSubmitted) => TextFormField(
-              controller: controller,
-              focusNode: focusNode,
-              decoration: InputDecoration(
-                labelText: context.tr('اسم الدواء', 'Medicine name'),
-                helperText: context.tr(
-                  'ابدأ بالكتابة لاختيار دواء من الكتالوج، أو اكتب أي اسم.',
-                  'Start typing to pick a catalog medicine, or type any name.',
+            fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
+                TextFormField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  decoration: InputDecoration(
+                    labelText: context.tr('اسم الدواء', 'Medicine name'),
+                    helperText: context.tr(
+                      'ابدأ بالكتابة لاختيار دواء من الكتالوج، أو اكتب أي اسم.',
+                      'Start typing to pick a catalog medicine, or type any name.',
+                    ),
+                    border: const OutlineInputBorder(),
+                  ),
+                  onChanged: (text) {
+                    _name.text = text;
+                    if (_medicine != null && _medicine!.name != text)
+                      _medicine = null;
+                  },
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? context.tr(
+                          'أدخل اسم الدواء.',
+                          'Enter the medicine name.',
+                        )
+                      : null,
                 ),
-                border: const OutlineInputBorder(),
-              ),
-              onChanged: (text) {
-                _name.text = text;
-                if (_medicine != null && _medicine!.name != text) _medicine = null;
-              },
-              validator: (value) => value == null || value.trim().isEmpty
-                  ? context.tr('أدخل اسم الدواء.', 'Enter the medicine name.')
-                  : null,
-            ),
           ),
           const SizedBox(height: 14),
           TextFormField(
@@ -187,7 +210,10 @@ class _ReminderFormState extends State<ReminderForm> {
             ),
           ),
           const SizedBox(height: 14),
-          Text(context.tr('أوقات الجرعات', 'Dose times'), style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text(
+            context.tr('أوقات الجرعات', 'Dose times'),
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -196,7 +222,9 @@ class _ReminderFormState extends State<ReminderForm> {
               for (final time in _times)
                 InputChip(
                   label: Text(time, textDirection: TextDirection.ltr),
-                  onDeleted: () => setState(() => _times = _times.where((t) => t != time).toList()),
+                  onDeleted: () => setState(
+                    () => _times = _times.where((t) => t != time).toList(),
+                  ),
                 ),
               ActionChip(
                 avatar: const Icon(Icons.add_alarm_rounded, size: 18),
@@ -214,8 +242,14 @@ class _ReminderFormState extends State<ReminderForm> {
                   icon: const Icon(Icons.event_outlined),
                   label: Text(
                     _end == null
-                        ? context.tr('تاريخ الانتهاء (اختياري)', 'End date (optional)')
-                        : context.tr('ينتهي في ${formatDate(_end)}', 'Ends ${formatDate(_end)}'),
+                        ? context.tr(
+                            'تاريخ الانتهاء (اختياري)',
+                            'End date (optional)',
+                          )
+                        : context.tr(
+                            'ينتهي في ${formatDate(_end)}',
+                            'Ends ${formatDate(_end)}',
+                          ),
                   ),
                 ),
               ),
@@ -232,7 +266,10 @@ class _ReminderFormState extends State<ReminderForm> {
             controller: _doses,
             keyboardType: TextInputType.number,
             decoration: InputDecoration(
-              labelText: context.tr('عدد الجرعات المتبقية (اختياري)', 'Doses left (optional)'),
+              labelText: context.tr(
+                'عدد الجرعات المتبقية (اختياري)',
+                'Doses left (optional)',
+              ),
               helperText: context.tr(
                 'نذكّرك قبل أن تنفد الجرعات.',
                 'We warn you before you run out.',
@@ -243,7 +280,9 @@ class _ReminderFormState extends State<ReminderForm> {
               final text = value?.trim() ?? '';
               if (text.isEmpty) return null;
               final n = int.tryParse(text);
-              return n == null || n < 0 ? context.tr('أدخل رقمًا صحيحًا.', 'Enter a whole number.') : null;
+              return n == null || n < 0
+                  ? context.tr('أدخل رقمًا صحيحًا.', 'Enter a whole number.')
+                  : null;
             },
           ),
           const SizedBox(height: 14),
@@ -260,7 +299,9 @@ class _ReminderFormState extends State<ReminderForm> {
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
               TextButton(
-                onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+                onPressed: _saving
+                    ? null
+                    : () => Navigator.of(context).pop(false),
                 child: Text(context.tr('تراجع', 'Cancel')),
               ),
               const SizedBox(width: 8),

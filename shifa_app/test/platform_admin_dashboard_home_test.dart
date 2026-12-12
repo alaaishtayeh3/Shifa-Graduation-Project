@@ -1,38 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shifa_app/screens/platform_admin/admin_sections.dart';
 import 'package:shifa_app/screens/platform_admin/dashboard_home.dart';
 
 import 'support/test_support.dart';
 
 void main() {
-  testWidgets(
-    'shows live platform counts, live pharmacies, and labeled samples',
-    (tester) async {
-      _platformData();
-      await _pumpHome(tester, language: 'en');
+  testWidgets('shows the platform figures the server reports', (tester) async {
+    _platformData();
+    await _pumpHome(tester, language: 'en');
 
-      expect(find.text('Welcome back, Test User'), findsOneWidget);
-      expect(find.text('Total users'), findsOneWidget);
-      expect(find.text('Patients'), findsOneWidget);
-      expect(find.text('Pharmacies'), findsNWidgets(2));
-      expect(find.text('Orders'), findsOneWidget);
-      expect(find.text('Active pharmacies (30d)'), findsOneWidget);
-      expect(find.text('LIVE DATA'), findsOneWidget);
-      expect(find.text('3'), findsWidgets); // patients and pharmacies
-      expect(find.text('2'), findsWidgets); // active pharmacies
-      expect(find.text('Hope Pharmacy Live'), findsOneWidget);
-      expect(find.text('Recent activity'), findsOneWidget);
-      expect(find.text('Recent orders'), findsOneWidget);
-      expect(
-        find.text(
-          'Illustrative sample only; this is not live platform activity.',
-        ),
-        findsNWidgets(2),
-      );
-      expect(find.textContaining('DEMO-01'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    expect(find.text('Welcome back, Test User'), findsOneWidget);
+    expect(find.text('Total users'), findsOneWidget);
+    expect(find.text('Registered pharmacies'), findsOneWidget);
+    expect(find.text('31'), findsOneWidget); // ratings
+    expect(find.text('Newest accounts'), findsOneWidget);
+    expect(find.text('Patient B'), findsOneWidget);
+    expect(find.text('Donations waiting for review: 2'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'supports Arabic RTL and English LTR across phone, tablet and desktop',
@@ -50,38 +36,36 @@ void main() {
           ),
           TextDirection.rtl,
         );
-        expect(find.text('ملخص المنصة'), findsOneWidget);
+        expect(find.text('نظرة عامة على المنصة'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        _platformData();
+        await _pumpHome(tester, language: 'en', size: size);
+        expect(
+          Directionality.of(
+            tester.element(find.byType(PlatformAdminDashboardHome)),
+          ),
+          TextDirection.ltr,
+        );
+        expect(find.text('Platform overview'), findsOneWidget);
         expect(tester.takeException(), isNull);
       }
-
-      _platformData();
-      await _pumpHome(tester, language: 'en', size: const Size(1280, 900));
-      expect(
-        Directionality.of(
-          tester.element(find.byType(PlatformAdminDashboardHome)),
-        ),
-        TextDirection.ltr,
-      );
-      expect(find.text('Platform at a glance'), findsOneWidget);
-      expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('dashboard shortcuts select the existing admin sections', (
-    tester,
-  ) async {
+  testWidgets('the totals open their sections', (tester) async {
     _platformData();
     await signInAs('platform_admin');
     TabController? controller;
     await pumpScreen(
       tester,
       DefaultTabController(
-        length: 6,
+        length: AdminSection.values.length,
         child: Builder(
           builder: (context) {
             controller = DefaultTabController.of(context);
-            return const SingleChildScrollView(
-              child: PlatformAdminDashboardHome(),
+            return const Scaffold(
+              body: SingleChildScrollView(child: PlatformAdminDashboardHome()),
             );
           },
         ),
@@ -89,12 +73,12 @@ void main() {
       language: 'en',
     );
 
-    await tester.tap(find.text('Users').first);
+    await tester.tap(find.text('Total users'));
     await tester.pumpAndSettle();
-    expect(controller!.index, 1);
-    await tester.tap(find.text('Reviews').first);
+    expect(controller!.index, AdminSection.users.index);
+    await tester.tap(find.text('Ratings written'));
     await tester.pumpAndSettle();
-    expect(controller!.index, 5);
+    expect(controller!.index, AdminSection.reviews.index);
   });
 
   testWidgets('shows the existing retry state when platform stats fail', (
@@ -116,14 +100,16 @@ void main() {
 Future<void> _pumpHome(
   WidgetTester tester, {
   required String language,
-  Size size = const Size(1100, 1200),
+  Size size = const Size(1100, 2400),
 }) async {
   await signInAs('platform_admin');
   await pumpScreen(
     tester,
-    const DefaultTabController(
-      length: 6,
-      child: SingleChildScrollView(child: PlatformAdminDashboardHome()),
+    DefaultTabController(
+      length: AdminSection.values.length,
+      child: const Scaffold(
+        body: SingleChildScrollView(child: PlatformAdminDashboardHome()),
+      ),
     ),
     language: language,
     size: size,
@@ -149,11 +135,21 @@ void _platformData() {
       'GET',
       '/platform-admin/reports/summary',
       json: {
+        'orders': {
+          'total': 4,
+          'byStatus': {'completed': 3, 'pending': 1},
+        },
+        'revenue': 120.0,
         'platform': {
+          'users': {'total': 7, 'new': 2},
           'pharmacies': {'total': 3, 'withCompletedOrders': 2},
         },
       },
     )
+    ..on('GET', '/platform-admin/reports/sales-by-day', json: [])
+    ..on('GET', '/platform-admin/reports/top-pharmacies', json: [])
+    ..on('GET', '/platform-admin/reports/top-medicines', json: [])
+    ..on('GET', '/donation-review', json: [])
     ..on(
       'GET',
       '/platform-admin/users',

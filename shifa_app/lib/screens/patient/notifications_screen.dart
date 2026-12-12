@@ -5,6 +5,7 @@ import '../../l10n/app_locale.dart';
 import '../../models/reminder.dart';
 import '../../services/patient_api.dart';
 import '../../theme_tokens.dart';
+import '../../widgets/announcement_list.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/navigation/patient_shell.dart';
 
@@ -32,6 +33,7 @@ class NotificationsScreen extends StatelessWidget {
             label: Text(context.tr('التذكيرات', 'Reminders')),
           ),
         ),
+        const AnnouncementList(),
         AsyncSection<List<PatientAlert>>(
           load: RemindersApi.alerts,
           builder: (context, alerts, reload) => alerts.isEmpty
@@ -65,10 +67,7 @@ class NotificationsScreen extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 alert.message(context),
-                                style: const TextStyle(
-                                  color: shifaInk,
-                                  height: 1.5,
-                                ),
+                                style: TextStyle(color: shifaInk, height: 1.5),
                               ),
                             ),
                             IconButton(

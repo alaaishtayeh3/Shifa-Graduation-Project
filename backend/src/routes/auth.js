@@ -79,9 +79,11 @@ router.post('/login', perDevice, perEmail, async (req, res, next) => {
     const [rows] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
     const user = rows[0];
     const passwordOk = await bcrypt.compare(password, user ? user.password_hash : DUMMY_HASH);
-    if (!user || !passwordOk) {
+    if (!user || !passwordOk || user.deleted_at) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
+    // Said only to someone who knows the password, so it reveals nothing to others.
+    if (user.suspended_at) return res.status(403).json({ error: 'This account is suspended' });
     res.json({ token: signToken(user), user: publicUser(user) });
   } catch (err) {
     next(err);
@@ -155,6 +157,7 @@ function socialLogin(provider, verify, field) {
       }
       const identity = await verify(proof);
       const user = await userForIdentity(provider, identity);
+      if (user.suspended_at) return res.status(403).json({ error: 'This account is suspended' });
       res.json({ token: signToken(user), user: publicUser(user) });
     } catch (err) {
       if (err.status) return res.status(err.status).json({ error: err.message });

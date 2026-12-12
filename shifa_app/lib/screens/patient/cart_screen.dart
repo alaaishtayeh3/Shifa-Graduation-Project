@@ -123,7 +123,7 @@ class CartScreen extends StatelessWidget {
                     'The total is only the sum of the medicine prices. Delivery fees are added and prices confirmed when you place the order with each pharmacy.',
                   ),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: ShifaColors.textSecondary,
                     fontSize: 12,
                     height: 1.5,
@@ -297,7 +297,7 @@ class _CartLine extends StatelessWidget {
                 children: [
                   Text(
                     item.medicine.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: ShifaColors.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
@@ -351,7 +351,7 @@ class _CartLine extends StatelessWidget {
                 ),
                 Text(
                   '${item.quantity}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: ShifaColors.textPrimary,
                     fontWeight: FontWeight.w800,
                   ),

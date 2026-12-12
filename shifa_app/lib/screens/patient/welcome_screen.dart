@@ -99,6 +99,7 @@ class _Options extends StatelessWidget {
           children: [
             const Spacer(),
             // showBrand is only true on narrow screens, where the icon-only toggle fits.
+            const ThemeToggle(),
             LanguageToggle(compact: showBrand),
           ],
         ),
@@ -137,10 +138,7 @@ class _Options extends StatelessWidget {
                             'سجّل الدخول أو أنشئ حسابًا، أو تصفّح كزائر.',
                             'Sign in or create an account, or just look around as a guest.',
                           ),
-                          style: const TextStyle(
-                            color: shifaMuted,
-                            height: 1.5,
-                          ),
+                          style: TextStyle(color: shifaMuted, height: 1.5),
                         ),
                         const SizedBox(height: 28),
                         FilledButton.icon(
@@ -176,10 +174,24 @@ class _Options extends StatelessWidget {
                             'You can search medicines and compare prices without an account. Sign in later to place orders and keep your details.',
                           ),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: shifaMuted,
                             fontSize: 13,
                             height: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton.icon(
+                          onPressed: () => onGo(AppRoutes.staffLogin),
+                          icon: const Icon(
+                            Icons.admin_panel_settings_outlined,
+                            size: 18,
+                          ),
+                          label: Text(
+                            context.tr(
+                              'دخول الإدارة والصيدليات',
+                              'Staff and pharmacy sign in',
+                            ),
                           ),
                         ),
                       ],
@@ -194,8 +206,8 @@ class _Options extends StatelessWidget {
   ButtonStyle _buttonShape({bool outlined = false}) =>
       (outlined
               ? OutlinedButton.styleFrom(
-                  side: const BorderSide(color: Color(0xFFDCE7E1)),
-                  backgroundColor: Colors.white,
+                  side: BorderSide(color: ShifaColors.border),
+                  backgroundColor: ShifaColors.surface,
                 )
               : FilledButton.styleFrom())
           .copyWith(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_locale.dart';
 import 'json_helpers.dart';
+import '../theme_tokens.dart';
 
 /// A donation saved on the server.
 class DonationRecord {
@@ -59,17 +60,21 @@ class DonationRecord {
   bool get canWithdraw => status == 'pending_review';
 }
 
-String donationStatusLabel(BuildContext context, String status) => switch (status) {
-  'pending_review' => context.tr('بانتظار المراجعة', 'Waiting for review'),
-  'under_review' => context.tr('قيد المراجعة', 'Under review'),
-  'preliminarily_accepted' => context.tr('مقبول مبدئيًا', 'Preliminarily accepted'),
-  'rejected' => context.tr('مرفوض', 'Rejected'),
-  _ => status,
-};
+String donationStatusLabel(BuildContext context, String status) =>
+    switch (status) {
+      'pending_review' => context.tr('بانتظار المراجعة', 'Waiting for review'),
+      'under_review' => context.tr('قيد المراجعة', 'Under review'),
+      'preliminarily_accepted' => context.tr(
+        'مقبول مبدئيًا',
+        'Preliminarily accepted',
+      ),
+      'rejected' => context.tr('مرفوض', 'Rejected'),
+      _ => status,
+    };
 
 Color donationStatusColor(String status) => switch (status) {
-  'preliminarily_accepted' => const Color(0xFF116B4A),
-  'rejected' => const Color(0xFFB3463A),
-  'under_review' => const Color(0xFF2F6F9B),
-  _ => const Color(0xFF9B5727),
+  'preliminarily_accepted' => ShifaColors.success,
+  'rejected' => ShifaColors.error,
+  'under_review' => ShifaColors.info,
+  _ => ShifaColors.warning,
 };

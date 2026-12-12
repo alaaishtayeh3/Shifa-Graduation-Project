@@ -2,6 +2,7 @@ const { Router } = require('express');
 
 const pool = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
+const { record } = require('../services/audit');
 const { loadDonation, REVIEWER_ROLES } = require('../services/donations');
 const { awardPoints } = require('../services/rewards');
 
@@ -63,6 +64,9 @@ router.patch('/:id', async (req, res, next) => {
     );
     if (status === 'preliminarily_accepted') {
       await awardPoints(donation.userId, 'donation_accepted', donation.id);
+    }
+    if (req.user.role === 'platform_admin') {
+      await record(req, { category: 'support', action: `donation_${status}`, target: donation.medicineName });
     }
     res.json(await loadDonation(donation.id));
   } catch (err) {

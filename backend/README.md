@@ -278,19 +278,78 @@ Counted stock is taken when the pharmacy **confirms** an order, and given back i
 
 `GET /alerts?days=30` → `{summary: {pendingOrders, prescriptionsToReview}, alerts: [...]}`. Each alert has `type` (`expired`, `out_of_stock`, `expiring_soon`, `low_stock`), `severity`, `medicineId`, `name`, `quantity`, `lowStockThreshold`, `expiryDate` and `daysLeft` where it applies. `days` is how far ahead to warn about expiry.
 
+**Services and products**
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/services` | `{services: [...]}` |
+| PUT | `/services` | `{services}` from `blood_pressure, blood_sugar, vaccines, night_duty`. Replaces the whole list. |
+| GET | `/products` | `[{id, name, category, price, available}]` |
+| POST | `/products` | `{name, category, price, available?}`. Categories: `skin, hair, vitamins, baby, firstAid`. |
+| PUT / DELETE | `/products/:id` | Change (same fields as `POST`) or remove |
+
+Patients see the services and the available products, but products cannot be ordered through the app.
+
 ### Platform admin
 
 All paths start with `/platform-admin` and need the `platform_admin` role.
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/stats` | Counts: `users, pharmacies, medicines, availableOffers, orders, donationsToReview, ratings` |
+| GET | `/stats` | Counts: `users, pharmacies, medicines, availableOffers, orders, donationsToReview, ratings, pendingApplications, openComplaints` |
 | GET | `/users` | All users |
 | PATCH | `/users/:id/role` | `{role}`. You cannot remove your own admin role. |
 | GET | `/pharmacies` | Every pharmacy with its admin: `[{id, name, area, adminUserId, adminName, adminEmail}]` |
 | POST | `/pharmacies` | `{name, area, adminUserId?}`. The user becomes a `pharmacy_admin`. |
 | PUT | `/pharmacies/:id/admin` | `{userId}`. Assign or change the pharmacy's admin. |
 | DELETE | `/ratings/:id` | Remove a fake or abusive rating |
+
+**Accounts.** None of these work on your own account or on another platform admin (remove that role first).
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/users` | `{name, email, password}`. Creates a `patient`. |
+| PATCH | `/users/:id/suspension` | `{suspended}`. A suspended account cannot sign in and its open sessions stop working. |
+| POST | `/users/:id/reset-password` | `{temporaryPassword}`, shown only in this answer |
+| DELETE | `/users/:id` | Erases personal details and saved data; past orders stay for the pharmacy's records. `409` while the account has orders in progress. |
+
+**Pharmacies, medicines and orders**
+
+| Method | Path | Notes |
+|---|---|---|
+| PUT | `/pharmacies/:id` | `{name, area, address?, phone?}` |
+| PATCH | `/pharmacies/:id/suspension` | `{suspended}`. Hidden from patients and takes no new orders. |
+| PUT | `/medicines/:id` | `{name, genericName, strength, category, requiresPrescription}` |
+| DELETE | `/medicines/:id` | `409` once the medicine appears in an order |
+| GET | `/orders?status=&search=` | Newest 200. `search` matches the order number, patient or pharmacy. |
+| GET | `/orders/:id` | Order object. Prescriptions show only their status, never the file. |
+| POST | `/orders/:id/cancel` | `{reason}`. Any unfinished order; counted stock is given back. |
+
+**Content, support and rules**
+
+| Method | Path | Notes |
+|---|---|---|
+| GET / POST | `/announcements` | `{audience: "all"\|"patients"\|"pharmacies", title, body}` |
+| DELETE | `/announcements/:id` | |
+| POST | `/videos` | `{titleArabic, titleEnglish, url}`. Web links only. |
+| DELETE | `/videos/:id` | |
+| GET | `/applications?status=` | Pharmacy applications: `pending`, `approved` or `rejected` |
+| PATCH | `/applications/:id` | `{decision: "approved"\|"rejected", note?}`. A rejection needs a `note`. Approving creates the pharmacy and makes the applicant its manager. |
+| GET | `/complaints?status=` | `open`, `in_progress` or `closed`, high priority first |
+| PATCH | `/complaints/:id` | `{status?, priority?: "low"\|"normal"\|"high", reply?}` |
+| GET | `/audit-log?filter=` | `all`, `accounts`, `pharmacies` or `deletions` (newest 300) |
+| PUT | `/settings` | Any of `acceptApplications, deliveryEnabled, donationsOpen, maintenanceMode` (true/false). Maintenance mode refuses new orders. |
+
+### Platform content, complaints and applications
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/platform` | public | The four rules above |
+| GET | `/videos` | public | Guidance videos |
+| GET | `/products?search=&category=&pharmacyId=` | public | Available products with their pharmacy |
+| GET | `/announcements` | any user | The latest ones meant for this account |
+| GET / POST | `/complaints` | patient | `{subject, body, orderId?}`. At most 10 open at a time. |
+| GET / POST | `/pharmacy-applications` | patient | `{pharmacyName, area, address, phone, licenseNumber}`. One pending application at a time. |
 
 ### Reports
 
@@ -334,7 +393,7 @@ Set these in `backend/.env` (see `.env.example`).
 
 ## Tests
 
-Nine end-to-end suites in `backend/tests/` call the real API against the real database, the way the app does.
+The end-to-end suites in `backend/tests/` call the real API against the real database, the way the app does.
 
 ```bash
 npm test                      # run every suite
@@ -349,6 +408,7 @@ npm test -- --verbose         # also list every passing check
 | `orders.e2e.js` | Orders for pickup and delivery, prices fixed at order time, status flow, prescriptions (upload, review, access rules), pharmacy profile, opening hours, delivery zones and fees |
 | `reminders.e2e.js` | Medication reminders, dose logging, patient alerts, stock and expiry tracking, pharmacy alerts, stock taken and returned by orders |
 | `donations-ratings.e2e.js` | Donations with photos and the review queue, ratings and averages, moderation |
+| `administration.e2e.js` | Applications, account and pharmacy suspension and deletion, order cancelling, announcements, videos, complaints, products, services, the activity log and platform rules |
 | `rewards.e2e.js` | Reward points (orders and donations, never twice), `pharmacyId` in offers, the platform admin's pharmacy list |
 | `reports.e2e.js` | Pharmacy and platform reports against hand-computed totals, date ranges, CSV export, access rules |
 | `assistant.e2e.js` | The OpenFDA assistant: label lookup, Arabic and English questions, missing topics, errors and timeouts, caching, rate limit |

@@ -7,7 +7,7 @@ async function loadOrder(orderId) {
             o.pharmacy_id AS pharmacyId, p.name AS pharmacyName,
             o.fulfillment, o.delivery_address AS deliveryAddress,
             o.delivery_area AS deliveryArea, o.delivery_fee AS deliveryFee, o.status,
-            o.total, o.notes, o.created_at AS createdAt, o.updated_at AS updatedAt
+            o.total, o.notes, o.cancel_reason AS cancelReason, o.created_at AS createdAt, o.updated_at AS updatedAt
        FROM orders o
        JOIN users u ON u.id = o.user_id
        JOIN pharmacies p ON p.id = o.pharmacy_id
@@ -51,4 +51,29 @@ async function loadOrder(orderId) {
   };
 }
 
-module.exports = { loadOrder };
+// Counted stock is taken when the pharmacy confirms an order and given back if the
+// order is then rejected or cancelled. Medicines without a quantity are not counted.
+// `direction` is -1 to take and 1 to give back. Returns the first item there is not
+// enough of, or null. Call inside a transaction.
+async function moveStock(conn, order, direction) {
+  for (const item of order.items) {
+    const [rows] = await conn.query(
+      'SELECT quantity FROM pharmacy_medicines WHERE pharmacy_id = ? AND medicine_id = ? FOR UPDATE',
+      [order.pharmacyId, item.medicineId],
+    );
+    const quantity = rows.length ? rows[0].quantity : null;
+    if (quantity === null) continue;
+
+    const left = quantity + direction * item.quantity;
+    if (left < 0) return { name: item.name, quantity, needed: item.quantity };
+    // Running out makes the medicine unavailable; restocking makes it available again.
+    await conn.query(
+      `UPDATE pharmacy_medicines SET quantity = ?, available = ?
+        WHERE pharmacy_id = ? AND medicine_id = ?`,
+      [left, left > 0, order.pharmacyId, item.medicineId],
+    );
+  }
+  return null;
+}
+
+module.exports = { loadOrder, moveStock };

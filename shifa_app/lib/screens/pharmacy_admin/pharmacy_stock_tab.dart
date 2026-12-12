@@ -7,6 +7,7 @@ import '../../models/medicine.dart';
 import '../../services/admin_api.dart';
 import '../../services/api_client.dart';
 import '../../theme_tokens.dart';
+import '../../widgets/admin/admin_ui.dart';
 import '../../widgets/common_widgets.dart';
 
 /// The pharmacy's stock: price, quantity, expiry and availability of each medicine.
@@ -20,6 +21,10 @@ class PharmacyStockTab extends StatefulWidget {
 class _PharmacyStockTabState extends State<PharmacyStockTab> {
   final _search = TextEditingController();
   int _version = 0;
+  String _filter = 'all';
+
+  /// What the table shows now, for the export.
+  List<InventoryItem> _shown = const [];
 
   @override
   void dispose() {
@@ -75,56 +80,93 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
     }
   }
 
+  static int? _daysLeft(String? date) =>
+      DateTime.tryParse(date ?? '')?.difference(DateTime.now()).inDays;
+
+  static bool _isLow(InventoryItem i) =>
+      i.quantity != null && i.quantity! <= i.lowStockThreshold;
+
+  /// Expired, or expiring within a month.
+  static bool _isExpiring(InventoryItem i) {
+    final days = _daysLeft(i.expiryDate);
+    return days != null && days <= 30;
+  }
+
+  static bool _matches(InventoryItem i, String filter) => switch (filter) {
+    'low' => _isLow(i),
+    'expiring' => _isExpiring(i),
+    'unavailable' => !i.available,
+    _ => true,
+  };
+
   Color _expiryColor(String? date) {
-    if (date == null) return shifaMuted;
-    final days = DateTime.tryParse(date)?.difference(DateTime.now()).inDays;
-    if (days == null) return shifaMuted;
-    if (days < 0) return const Color(0xFFB3463A);
-    if (days <= 30) return const Color(0xFF9B5727);
-    return shifaMuted;
+    final days = _daysLeft(date);
+    if (days == null) return ShifaColors.textSecondary;
+    if (days < 0) return ShifaColors.error;
+    if (days <= 30) return ShifaColors.warning;
+    return ShifaColors.textPrimary;
   }
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      PageHeading(
+      AdminPageHeader(
         title: context.tr('المخزون والأسعار', 'Stock and prices'),
         subtitle: context.tr(
           'الأسعار والتوفر تظهر للمرضى فورًا. سجّل الكمية وتاريخ الانتهاء لتصلك التنبيهات.',
           'Prices and availability are shown to patients at once. Set a quantity and expiry date to get alerts.',
         ),
-        trailing: FilledButton.icon(
-          onPressed: () => _edit(),
-          icon: const Icon(Icons.add_rounded),
-          label: Text(context.tr('إضافة دواء', 'Add medicine')),
-        ),
+        actions: [
+          ExportButton(
+            fileName: 'shifa-stock',
+            headers: [
+              context.tr('الدواء', 'Medicine'),
+              context.tr('الاسم العلمي', 'Generic name'),
+              context.tr('التركيز', 'Strength'),
+              context.tr('السعر', 'Price'),
+              context.tr('الكمية', 'Quantity'),
+              context.tr('الانتهاء', 'Expiry'),
+              context.tr('متوفر', 'Available'),
+            ],
+            rows: () => [
+              for (final i in _shown)
+                [
+                  i.name,
+                  i.genericName,
+                  i.strength,
+                  i.price,
+                  i.quantity,
+                  i.expiryDate,
+                  i.available,
+                ],
+            ],
+          ),
+          FilledButton.icon(
+            onPressed: () => _edit(),
+            icon: const Icon(Icons.add_rounded),
+            label: Text(context.tr('إضافة دواء', 'Add medicine')),
+          ),
+        ],
       ),
-      TextField(
+      AdminSearchField(
         controller: _search,
-        onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.search),
-          hintText: context.tr('ابحث في المخزون', 'Search the stock'),
-          border: const OutlineInputBorder(),
-          filled: true,
-          fillColor: Colors.white,
-        ),
+        hint: context.tr('ابحث في المخزون', 'Search the stock'),
+        onChanged: () => setState(() {}),
       ),
-      const SizedBox(height: ShifaSpacing.md),
+      const SizedBox(height: ShifaSpacing.sm),
       AsyncSection<List<InventoryItem>>(
         key: ValueKey('stock$_version'),
         load: PharmacyAdminApi.inventory,
         builder: (context, items, _) {
-          final query = _search.text.trim().toLowerCase();
-          final shown = items
-              .where(
-                (i) =>
-                    query.isEmpty ||
-                    i.name.toLowerCase().contains(query) ||
-                    i.genericName.toLowerCase().contains(query),
-              )
-              .toList();
+          final query = searchKey(_search.text);
+          _shown = [
+            for (final i in items)
+              if (_matches(i, _filter) &&
+                  (query.isEmpty ||
+                      searchKey('${i.name} ${i.genericName}').contains(query)))
+                i,
+          ];
           if (items.isEmpty) {
             return EmptyState(
               icon: Icons.inventory_2_outlined,
@@ -140,114 +182,29 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
               onAction: () => _edit(),
             );
           }
+          String counted(String label, String filter) =>
+              '$label (${items.where((i) => _matches(i, filter)).length})';
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final item in shown)
-                SectionCard(
-                  margin: const EdgeInsetsDirectional.only(
-                    bottom: ShifaSpacing.sm,
+              FilterChips<String>(
+                selected: _filter,
+                onSelected: (value) => setState(() => _filter = value),
+                options: {
+                  'all': counted(context.tr('الكل', 'All'), 'all'),
+                  'low': counted(context.tr('كمية قليلة', 'Low stock'), 'low'),
+                  'expiring': counted(
+                    context.tr('منتهية أو تنتهي قريبًا', 'Expired or expiring'),
+                    'expiring',
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: ShifaSpacing.sm,
-                        runSpacing: ShifaSpacing.xs,
-                        children: [
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 360),
-                            child: Text(
-                              '${item.name} · ${item.strength}',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    color: ShifaColors.textPrimary,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                            ),
-                          ),
-                          Text(
-                            shekel(item.price),
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(
-                                  color: ShifaColors.primaryDark,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Wrap(
-                        spacing: ShifaSpacing.md,
-                        runSpacing: 2,
-                        children: [
-                          Text(
-                            item.quantity == null
-                                ? context.tr(
-                                    'الكمية: غير محسوبة',
-                                    'Quantity: not counted',
-                                  )
-                                : context.tr(
-                                    'الكمية: ${item.quantity}',
-                                    'Quantity: ${item.quantity}',
-                                  ),
-                            style: TextStyle(
-                              color:
-                                  item.quantity != null &&
-                                      item.quantity! <= item.lowStockThreshold
-                                  ? ShifaColors.warning
-                                  : ShifaColors.textSecondary,
-                            ),
-                          ),
-                          Text(
-                            item.expiryDate == null
-                                ? context.tr(
-                                    'الانتهاء: غير مسجّل',
-                                    'Expiry: not set',
-                                  )
-                                : context.tr(
-                                    'الانتهاء: ${item.expiryDate}',
-                                    'Expires: ${item.expiryDate}',
-                                  ),
-                            style: TextStyle(
-                              color: _expiryColor(item.expiryDate),
-                            ),
-                          ),
-                        ],
-                      ),
-                      Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: ShifaSpacing.sm,
-                        runSpacing: ShifaSpacing.xs,
-                        children: [
-                          Switch(
-                            value: item.available,
-                            onChanged: (value) => _toggle(item, value),
-                          ),
-                          Text(
-                            item.available
-                                ? context.tr('متوفر', 'Available')
-                                : context.tr('غير متوفر', 'Unavailable'),
-                          ),
-                          IconButton(
-                            tooltip: context.tr('تعديل', 'Edit'),
-                            onPressed: () => _edit(item: item),
-                            icon: const Icon(Icons.edit_outlined),
-                          ),
-                          IconButton(
-                            tooltip: context.tr('إزالة', 'Remove'),
-                            onPressed: () => _remove(item),
-                            icon: const Icon(Icons.delete_outline_rounded),
-                          ),
-                        ],
-                      ),
-                    ],
+                  'unavailable': counted(
+                    context.tr('موقوفة', 'Not for sale'),
+                    'unavailable',
                   ),
-                ),
-              if (shown.isEmpty)
+                },
+              ),
+              const SizedBox(height: ShifaSpacing.md),
+              if (_shown.isEmpty)
                 EmptyState(
                   icon: Icons.search_off_rounded,
                   title: context.tr(
@@ -261,12 +218,101 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
                   actionLabel: context.tr('مسح البحث', 'Clear search'),
                   onAction: () {
                     _search.clear();
-                    setState(() {});
+                    setState(() => _filter = 'all');
                   },
-                ),
+                )
+              else
+                _table(context),
             ],
           );
         },
+      ),
+    ],
+  );
+
+  Widget _table(BuildContext context) => AdminTable<InventoryItem>(
+    rows: _shown,
+    columns: [
+      AdminColumn(
+        context.tr('الدواء', 'Medicine'),
+        flex: 4,
+        sortBy: (i) => i.name,
+        cell: (context, i) => Text(
+          '${isolated(i.name)} · ${i.strength}',
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
+      AdminColumn(
+        context.tr('السعر', 'Price'),
+        sortBy: (i) => i.price,
+        cell: (context, i) => Text(
+          shekel(i.price),
+          style: TextStyle(
+            color: ShifaColors.primaryDark,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+      AdminColumn(
+        context.tr('الكمية', 'Quantity'),
+        sortBy: (i) => i.quantity ?? -1,
+        cell: (context, i) => i.quantity == null
+            ? Text(
+                context.tr('غير محسوبة', 'Not counted'),
+                style: TextStyle(color: ShifaColors.textSecondary),
+              )
+            : _isLow(i)
+            ? Pill(
+                icon: Icons.warning_amber_rounded,
+                color: ShifaColors.warning,
+                label: '${i.quantity}',
+              )
+            : Text('${i.quantity}'),
+      ),
+      AdminColumn(
+        context.tr('الانتهاء', 'Expiry'),
+        flex: 3,
+        sortBy: (i) => i.expiryDate ?? '9999',
+        cell: (context, i) => Text(
+          i.expiryDate ?? context.tr('غير مسجّل', 'Not set'),
+          style: TextStyle(color: _expiryColor(i.expiryDate)),
+        ),
+      ),
+      AdminColumn(
+        context.tr('التوفر', 'For sale'),
+        flex: 3,
+        cell: (context, i) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Switch(value: i.available, onChanged: (v) => _toggle(i, v)),
+            const SizedBox(width: ShifaSpacing.xxs),
+            Flexible(
+              child: Text(
+                i.available
+                    ? context.tr('متوفر', 'Available')
+                    : context.tr('غير متوفر', 'Unavailable'),
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+      ),
+      AdminColumn(
+        '',
+        cell: (context, i) => Wrap(
+          children: [
+            IconButton(
+              tooltip: context.tr('تعديل', 'Edit'),
+              onPressed: () => _edit(item: i),
+              icon: const Icon(Icons.edit_outlined),
+            ),
+            IconButton(
+              tooltip: context.tr('إزالة', 'Remove'),
+              onPressed: () => _remove(i),
+              icon: const Icon(Icons.delete_outline_rounded),
+            ),
+          ],
+        ),
       ),
     ],
   );
@@ -423,7 +469,7 @@ class _StockDialogState extends State<_StockDialog> {
                     'إضافة دواء إلى المخزون',
                     'Add a medicine to the stock',
                   ),
-            style: const TextStyle(
+            style: TextStyle(
               color: shifaInk,
               fontWeight: FontWeight.w800,
               fontSize: 18,

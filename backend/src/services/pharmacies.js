@@ -49,16 +49,24 @@ function shape(row) {
     deliveryAvailable: !!row.delivery_available,
     averageRating: row.averageRating === null ? null : Number(row.averageRating),
     ratingCount: Number(row.ratingCount),
+    services: row.services ? row.services.split(',') : [],
+    suspended: !!row.suspended_at,
   };
 }
 
-const COLUMNS = `id, name, area, address, phone, latitude, longitude, delivery_available,
+const COLUMNS = `id, name, area, address, phone, latitude, longitude, delivery_available, suspended_at,
+  (SELECT GROUP_CONCAT(s.service ORDER BY s.service) FROM pharmacy_services s
+    WHERE s.pharmacy_id = pharmacies.id) AS services,
   (SELECT ROUND(AVG(r.stars), 1) FROM ratings r WHERE r.pharmacy_id = pharmacies.id) AS averageRating,
   (SELECT COUNT(*) FROM ratings r WHERE r.pharmacy_id = pharmacies.id) AS ratingCount`;
 
 // Full public profile: details, weekly hours, whether it is open right now, delivery zones.
-async function loadPharmacy(pharmacyId) {
-  const [rows] = await pool.query(`SELECT ${COLUMNS} FROM pharmacies WHERE id = ?`, [pharmacyId]);
+// A suspended pharmacy is only returned to its own manager.
+async function loadPharmacy(pharmacyId, { includeSuspended = false } = {}) {
+  const [rows] = await pool.query(
+    `SELECT ${COLUMNS} FROM pharmacies WHERE id = ? AND (? OR suspended_at IS NULL)`,
+    [pharmacyId, includeSuspended],
+  );
   if (!rows.length) return null;
   const [hours, deliveryZones] = await Promise.all([
     loadHours(pharmacyId),

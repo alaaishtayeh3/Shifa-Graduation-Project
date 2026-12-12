@@ -13,8 +13,8 @@ router.get('/', async (req, res, next) => {
     const [rows] = await pool.query(
       `SELECT id, name, generic_name AS genericName, strength, category,
               requires_prescription AS requiresPrescription,
-              (SELECT COUNT(*) FROM pharmacy_medicines pm
-                WHERE pm.medicine_id = medicines.id) AS offerCount
+              (SELECT COUNT(*) FROM pharmacy_medicines pm JOIN pharmacies p ON p.id = pm.pharmacy_id
+                WHERE pm.medicine_id = medicines.id AND p.suspended_at IS NULL) AS offerCount
          FROM medicines
         WHERE ? = '' OR name LIKE ? OR generic_name LIKE ?
         ORDER BY name`,
@@ -34,7 +34,7 @@ router.get('/:id/offers', async (req, res, next) => {
               (pm.available AND (pm.expiry_date IS NULL OR pm.expiry_date >= CURDATE())) AS available
          FROM pharmacy_medicines pm
          JOIN pharmacies p ON p.id = pm.pharmacy_id
-        WHERE pm.medicine_id = ?
+        WHERE pm.medicine_id = ? AND p.suspended_at IS NULL
         ORDER BY pm.price`,
       [req.params.id],
     );

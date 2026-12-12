@@ -60,7 +60,10 @@ class _MedicineDonationScreenState extends State<MedicineDonationScreen> {
       initialDate: _expiryDate ?? today,
       firstDate: DateTime(today.year, today.month, today.day),
       lastDate: DateTime(2100),
-      helpText: context.tr('اختر تاريخ انتهاء الصلاحية', 'Choose the expiry date'),
+      helpText: context.tr(
+        'اختر تاريخ انتهاء الصلاحية',
+        'Choose the expiry date',
+      ),
     );
     if (selected != null) setState(() => _expiryDate = selected);
   }
@@ -78,7 +81,13 @@ class _MedicineDonationScreenState extends State<MedicineDonationScreen> {
     if (_submitting) return;
     final valid = _formKey.currentState!.validate();
     if (_expiryDate == null) {
-      showMessage(context, context.tr('يرجى تحديد تاريخ انتهاء الصلاحية.', 'Please choose the expiry date.'));
+      showMessage(
+        context,
+        context.tr(
+          'يرجى تحديد تاريخ انتهاء الصلاحية.',
+          'Please choose the expiry date.',
+        ),
+      );
       return;
     }
     if (!valid) return;
@@ -99,13 +108,23 @@ class _MedicineDonationScreenState extends State<MedicineDonationScreen> {
       if (!mounted) return;
       showMessage(
         context,
-        context.tr('تم إرسال طلب التبرع وهو بانتظار المراجعة.', 'Your donation request was sent and is waiting for review.'),
+        context.tr(
+          'تم إرسال طلب التبرع وهو بانتظار المراجعة.',
+          'Your donation request was sent and is waiting for review.',
+        ),
       );
       setState(() {
         _showDonations = true;
         _version++;
         _formKey.currentState!.reset();
-        for (final c in [_name, _strength, _quantity, _storage, _notes, _area]) {
+        for (final c in [
+          _name,
+          _strength,
+          _quantity,
+          _storage,
+          _notes,
+          _area,
+        ]) {
           c.clear();
         }
         _form = null;
@@ -149,12 +168,14 @@ class _MedicineDonationScreenState extends State<MedicineDonationScreen> {
             ),
           ],
           selected: {_showDonations},
-          onSelectionChanged: (selection) => setState(() => _showDonations = selection.first),
+          onSelectionChanged: (selection) =>
+              setState(() => _showDonations = selection.first),
         ),
         const SizedBox(height: 18),
         AuthGate(
-          builder: (context) =>
-              _showDonations ? _MyDonations(key: ValueKey('donations$_version')) : _buildForm(context),
+          builder: (context) => _showDonations
+              ? _MyDonations(key: ValueKey('donations$_version'))
+              : _buildForm(context),
         ),
       ],
     ),
@@ -168,7 +189,10 @@ class _MedicineDonationScreenState extends State<MedicineDonationScreen> {
         _DonationField(
           controller: _name,
           label: context.tr('اسم الدواء', 'Medicine name'),
-          hint: context.tr('اكتب الاسم كما يظهر على العبوة', 'Write the name as it appears on the package'),
+          hint: context.tr(
+            'اكتب الاسم كما يظهر على العبوة',
+            'Write the name as it appears on the package',
+          ),
           validator: _required,
         ),
         const SizedBox(height: 12),
@@ -178,7 +202,10 @@ class _MedicineDonationScreenState extends State<MedicineDonationScreen> {
             final strength = _DonationField(
               controller: _strength,
               label: context.tr('التركيز', 'Strength'),
-              hint: context.tr('كما هو مدوّن على العبوة', 'As written on the package'),
+              hint: context.tr(
+                'كما هو مدوّن على العبوة',
+                'As written on the package',
+              ),
               validator: _required,
             );
             final quantity = _DonationField(
@@ -188,7 +215,9 @@ class _MedicineDonationScreenState extends State<MedicineDonationScreen> {
               validator: _required,
             );
             return compact
-                ? Column(children: [strength, const SizedBox(height: 12), quantity])
+                ? Column(
+                    children: [strength, const SizedBox(height: 12), quantity],
+                  )
                 : Row(
                     children: [
                       Expanded(child: strength),
@@ -205,13 +234,16 @@ class _MedicineDonationScreenState extends State<MedicineDonationScreen> {
             labelText: context.tr('الشكل الدوائي', 'Form'),
             border: const OutlineInputBorder(),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: ShifaColors.surface,
           ),
           items: [
-            for (final (ar, en) in _forms) DropdownMenuItem(value: ar, child: Text(context.tr(ar, en))),
+            for (final (ar, en) in _forms)
+              DropdownMenuItem(value: ar, child: Text(context.tr(ar, en))),
           ],
           onChanged: (value) => setState(() => _form = value),
-          validator: (value) => value == null ? context.tr('اختر الشكل الدوائي', 'Choose the form') : null,
+          validator: (value) => value == null
+              ? context.tr('اختر الشكل الدوائي', 'Choose the form')
+              : null,
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
@@ -220,16 +252,23 @@ class _MedicineDonationScreenState extends State<MedicineDonationScreen> {
           label: Text(
             _expiryDate == null
                 ? context.tr('تاريخ انتهاء الصلاحية', 'Expiry date')
-                : context.tr('انتهاء الصلاحية: ${formatDate(_expiryDate)}', 'Expires: ${formatDate(_expiryDate)}'),
+                : context.tr(
+                    'انتهاء الصلاحية: ${formatDate(_expiryDate)}',
+                    'Expires: ${formatDate(_expiryDate)}',
+                  ),
           ),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+          ),
         ),
         const SizedBox(height: 12),
         _AttachmentCard(
           title: _photo == null
               ? context.tr('صورة العبوة (اختياري)', 'Package photo (optional)')
               : _photo!.name,
-          icon: _photo == null ? Icons.medication_outlined : Icons.check_circle_outline,
+          icon: _photo == null
+              ? Icons.medication_outlined
+              : Icons.check_circle_outline,
           onTap: _pickPhoto,
           onClear: _photo == null ? null : () => setState(() => _photo = null),
         ),
@@ -237,7 +276,10 @@ class _MedicineDonationScreenState extends State<MedicineDonationScreen> {
         _DonationField(
           controller: _storage,
           label: context.tr('ظروف التخزين', 'Storage conditions'),
-          hint: context.tr('اذكر ما تعرفه عن طريقة التخزين', 'Say what you know about how it was stored'),
+          hint: context.tr(
+            'اذكر ما تعرفه عن طريقة التخزين',
+            'Say what you know about how it was stored',
+          ),
           validator: _required,
           maxLines: 2,
         ),
@@ -255,18 +297,29 @@ class _MedicineDonationScreenState extends State<MedicineDonationScreen> {
         const SizedBox(height: 12),
         _DonationField(
           controller: _notes,
-          label: context.tr('معلومات إضافية (اختياري)', 'Extra information (optional)'),
-          hint: context.tr('ملاحظات عن حالة العبوة أو معلومات أخرى', 'Notes about the condition of the package'),
+          label: context.tr(
+            'معلومات إضافية (اختياري)',
+            'Extra information (optional)',
+          ),
+          hint: context.tr(
+            'ملاحظات عن حالة العبوة أو معلومات أخرى',
+            'Notes about the condition of the package',
+          ),
           maxLines: 3,
         ),
         const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: _submitting ? null : _submit,
           icon: _submitting
-              ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
               : const Icon(Icons.volunteer_activism_outlined),
           label: Text(
-            _submitting ? context.tr('جارٍ الإرسال...', 'Sending...') : context.tr('إرسال طلب التبرع', 'Send donation request'),
+            _submitting
+                ? context.tr('جارٍ الإرسال...', 'Sending...')
+                : context.tr('إرسال طلب التبرع', 'Send donation request'),
           ),
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
         ),
@@ -277,7 +330,7 @@ class _MedicineDonationScreenState extends State<MedicineDonationScreen> {
             'A pharmacist will review the request and its status appears under "My donations". A preliminary acceptance earns reward points.',
           ),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: shifaMuted, fontSize: 12, height: 1.5),
+          style: TextStyle(color: shifaMuted, fontSize: 12, height: 1.5),
         ),
       ],
     ),
@@ -316,13 +369,18 @@ class _DonationField extends StatelessWidget {
       prefixIcon: prefixIcon,
       border: const OutlineInputBorder(),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: ShifaColors.surface,
     ),
   );
 }
 
 class _AttachmentCard extends StatelessWidget {
-  const _AttachmentCard({required this.title, required this.icon, required this.onTap, this.onClear});
+  const _AttachmentCard({
+    required this.title,
+    required this.icon,
+    required this.onTap,
+    this.onClear,
+  });
 
   final String title;
   final IconData icon;
@@ -336,15 +394,20 @@ class _AttachmentCard extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: ShifaColors.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2ECE7)),
+        border: Border.all(color: ShifaColors.border),
       ),
       child: Row(
         children: [
           Icon(icon, color: shifaGreen),
           const SizedBox(width: 10),
-          Expanded(child: Text(title, style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w600))),
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(color: shifaInk, fontWeight: FontWeight.w600),
+            ),
+          ),
           if (onClear != null)
             IconButton(
               tooltip: context.tr('إزالة الصورة', 'Remove the photo'),
@@ -353,7 +416,7 @@ class _AttachmentCard extends StatelessWidget {
               visualDensity: VisualDensity.compact,
             )
           else
-            const Icon(Icons.upload_file_rounded, color: shifaMuted),
+            Icon(Icons.upload_file_rounded, color: shifaMuted),
         ],
       ),
     ),
@@ -367,21 +430,27 @@ class _SafetyNotice extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(15),
     decoration: BoxDecoration(
-      color: const Color(0xFFFFF5E8),
+      color: ShifaColors.warningContainer,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFF1E2C6)),
+      border: Border.all(color: ShifaColors.border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Icon(Icons.health_and_safety_outlined, color: Color(0xFF9B6A22)),
+            Icon(Icons.health_and_safety_outlined, color: ShifaColors.warning),
             const SizedBox(width: 9),
             Expanded(
               child: Text(
-                context.tr('التبرع لا يعني قبول الدواء', 'A donation request does not mean the medicine is accepted'),
-                style: const TextStyle(color: Color(0xFF74551F), fontWeight: FontWeight.w800),
+                context.tr(
+                  'التبرع لا يعني قبول الدواء',
+                  'A donation request does not mean the medicine is accepted',
+                ),
+                style: TextStyle(
+                  color: ShifaColors.warning,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],
@@ -392,7 +461,11 @@ class _SafetyNotice extends StatelessWidget {
             'يتطلب أي قبول مراجعة مختص والتحقق من الصلاحية وسلامة العبوة وظروف التخزين والالتزام بالقوانين المحلية. صورة العبوة وحدها لا تثبت صلاحية الدواء. لا تتبادل الأدوية مباشرة مع مستخدمين آخرين.',
             'Any acceptance needs a specialist to check the expiry, the package and the storage conditions, and to follow local laws. A photo of the package alone does not prove the medicine is safe. Do not exchange medicines directly with other users.',
           ),
-          style: const TextStyle(color: Color(0xFF78643D), height: 1.55, fontSize: 12),
+          style: TextStyle(
+            color: ShifaColors.warning,
+            height: 1.55,
+            fontSize: 12,
+          ),
         ),
       ],
     ),
@@ -402,11 +475,18 @@ class _SafetyNotice extends StatelessWidget {
 class _MyDonations extends StatelessWidget {
   const _MyDonations({super.key});
 
-  Future<void> _withdraw(BuildContext context, DonationRecord donation, Future<void> Function() reload) async {
+  Future<void> _withdraw(
+    BuildContext context,
+    DonationRecord donation,
+    Future<void> Function() reload,
+  ) async {
     final ok = await confirmAction(
       context,
       title: context.tr('سحب التبرع', 'Withdraw the donation'),
-      message: context.tr('سحب طلب تبرع ${donation.medicineName}؟', 'Withdraw the donation request for ${donation.medicineName}?'),
+      message: context.tr(
+        'سحب طلب تبرع ${donation.medicineName}؟',
+        'Withdraw the donation request for ${donation.medicineName}?',
+      ),
       confirmLabel: context.tr('سحب', 'Withdraw'),
     );
     if (!ok || !context.mounted) return;
@@ -431,7 +511,7 @@ class _MyDonations extends StatelessWidget {
               'You have not sent any donation request yet. Use "New donation".',
             ),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: shifaMuted, height: 1.5),
+            style: TextStyle(color: shifaMuted, height: 1.5),
           ),
         );
       }
@@ -448,7 +528,11 @@ class _MyDonations extends StatelessWidget {
                       Expanded(
                         child: Text(
                           donation.medicineName,
-                          style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w800, fontSize: 16),
+                          style: TextStyle(
+                            color: shifaInk,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                          ),
                         ),
                       ),
                       StatusChip(
@@ -460,21 +544,29 @@ class _MyDonations extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     '${donation.strength} · ${donation.form} · ${context.tr('الكمية', 'Quantity')}: ${donation.quantity}',
-                    style: const TextStyle(color: shifaMuted, height: 1.5),
+                    style: TextStyle(color: shifaMuted, height: 1.5),
                   ),
                   Text(
                     context.tr(
                       'انتهاء الصلاحية: ${donation.expiryDate} · المنطقة التقريبية: ${donation.approximateArea}',
                       'Expires: ${donation.expiryDate} · Area: ${donation.approximateArea}',
                     ),
-                    style: const TextStyle(color: shifaMuted, fontSize: 12.5, height: 1.5),
+                    style: TextStyle(
+                      color: shifaMuted,
+                      fontSize: 12.5,
+                      height: 1.5,
+                    ),
                   ),
                   if (donation.reviewNote != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        context.tr('ملاحظة المراجع: ', "Reviewer's note: ") + donation.reviewNote!,
-                        style: TextStyle(color: donationStatusColor(donation.status), height: 1.5),
+                        context.tr('ملاحظة المراجع: ', "Reviewer's note: ") +
+                            donation.reviewNote!,
+                        style: TextStyle(
+                          color: donationStatusColor(donation.status),
+                          height: 1.5,
+                        ),
                       ),
                     ),
                   if (donation.canWithdraw)

@@ -5,7 +5,14 @@ import '../theme_tokens.dart';
 
 /// The green side panel shared by the welcome and login pages.
 class AuthBrandPanel extends StatelessWidget {
-  const AuthBrandPanel({super.key, this.showBackgroundImage = false});
+  const AuthBrandPanel({
+    super.key,
+    this.showBackgroundImage = false,
+    this.staff = false,
+  });
+
+  /// Says what the dashboards do instead of what the patient app does.
+  final bool staff;
 
   final bool showBackgroundImage;
 
@@ -57,10 +64,12 @@ class AuthBrandPanel extends StatelessWidget {
                 ),
                 const Spacer(),
                 Text(
-                  context.tr(
-                    'اعثر على دوائك،\nوقارن خياراتك بسهولة',
-                    'Find your medicine,\ncompare your options',
-                  ),
+                  staff
+                      ? context.tr('لوحة إدارة\nشفاء', 'Shifa\nmanagement')
+                      : context.tr(
+                          'اعثر على دوائك،\nوقارن خياراتك بسهولة',
+                          'Find your medicine,\ncompare your options',
+                        ),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 38,
@@ -81,27 +90,45 @@ class AuthBrandPanel extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 32),
-                _Feature(
-                  Icons.compare_arrows_rounded,
-                  context.tr(
-                    'قارن الأسعار والتوفر بين الصيدليات',
-                    'Compare prices and stock across pharmacies',
+                if (staff) ...[
+                  _Feature(
+                    Icons.receipt_long_outlined,
+                    context.tr(
+                      'الطلبات والوصفات الطبية',
+                      'Orders and prescriptions',
+                    ),
                   ),
-                ),
-                _Feature(
-                  Icons.local_shipping_outlined,
-                  context.tr(
-                    'اطلب للاستلام أو التوصيل',
-                    'Order for pickup or delivery',
+                  _Feature(
+                    Icons.inventory_2_outlined,
+                    context.tr('المخزون والأسعار', 'Stock and prices'),
                   ),
-                ),
-                _Feature(
-                  Icons.alarm_outlined,
-                  context.tr(
-                    'تذكيرات الأدوية ومنظّم أدوية العائلة',
-                    'Medication reminders and a family organizer',
+                  _Feature(
+                    Icons.bar_chart_rounded,
+                    context.tr('التقارير والتبرعات', 'Reports and donations'),
                   ),
-                ),
+                ] else ...[
+                  _Feature(
+                    Icons.compare_arrows_rounded,
+                    context.tr(
+                      'قارن الأسعار والتوفر بين الصيدليات',
+                      'Compare prices and stock across pharmacies',
+                    ),
+                  ),
+                  _Feature(
+                    Icons.local_shipping_outlined,
+                    context.tr(
+                      'اطلب للاستلام أو التوصيل',
+                      'Order for pickup or delivery',
+                    ),
+                  ),
+                  _Feature(
+                    Icons.alarm_outlined,
+                    context.tr(
+                      'تذكيرات الأدوية ومنظّم أدوية العائلة',
+                      'Medication reminders and a family organizer',
+                    ),
+                  ),
+                ],
                 const Spacer(),
               ],
             ),
@@ -145,7 +172,11 @@ class _Feature extends StatelessWidget {
 }
 
 class AuthBrandMark extends StatelessWidget {
-  const AuthBrandMark({super.key, required this.onDark, this.transparentLogo = false});
+  const AuthBrandMark({
+    super.key,
+    required this.onDark,
+    this.transparentLogo = false,
+  });
 
   final bool onDark;
   final bool transparentLogo;

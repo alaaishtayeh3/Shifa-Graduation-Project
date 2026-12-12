@@ -48,8 +48,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email: _email.text,
         password: _password.text,
       );
-      if (mounted)
+      if (mounted) {
         Navigator.of(context).pushReplacementNamed(AppRoutes.patientAccount);
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -74,11 +75,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
         fillColor: ShifaColors.surface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(ShifaRadii.control),
-          borderSide: const BorderSide(color: ShifaColors.border),
+          borderSide: BorderSide(color: ShifaColors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(ShifaRadii.control),
-          borderSide: const BorderSide(color: ShifaColors.border),
+          borderSide: BorderSide(color: ShifaColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(ShifaRadii.control),
@@ -95,11 +96,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 620),
         child: Card(
-          color: Colors.white,
+          color: ShifaColors.surface,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(ShifaRadii.panel),
-            side: const BorderSide(color: ShifaColors.border),
+            side: BorderSide(color: ShifaColors.border),
           ),
           child: Padding(
             padding: const EdgeInsets.all(ShifaSpacing.xl),
@@ -123,7 +124,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       'You need an account to place and track orders and to set medication reminders.',
                     ),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: shifaMuted, height: 1.5),
+                    style: TextStyle(color: shifaMuted, height: 1.5),
                   ),
                   const SizedBox(height: 22),
                   TextFormField(
@@ -209,7 +210,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Text(
                       _error!,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Color(0xFFB3261E)),
+                      style: TextStyle(color: ShifaColors.error),
                     ),
                   ],
                   const SizedBox(height: 20),

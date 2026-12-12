@@ -12,6 +12,7 @@ import '../../theme_tokens.dart';
 import '../../widgets/auth_brand.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/google_web_button.dart';
+import 'password_reset_screen.dart';
 
 /// Where to go after signing in: admins land on their own dashboard.
 String? homeRouteForRole(String? role) =>
@@ -22,7 +23,12 @@ class LoginScreen extends StatefulWidget {
     super.key,
     this.session,
     this.socialSignIn = const PluginSocialSignIn(),
+    this.staff = false,
   });
+
+  /// The entrance for pharmacy managers and platform admins: same accounts and
+  /// same checks, without social sign-in or creating an account.
+  final bool staff;
 
   final AuthSession? session;
 
@@ -48,6 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.staff) return;
     _session.loadSocialProviders().then((providers) {
       if (mounted) setState(() => _providers = providers);
     });
@@ -191,24 +198,11 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // The server has no password-reset endpoint yet, so this points people to the support route.
   void _showForgotPassword() {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.tr('نسيت كلمة المرور؟', 'Forgot your password?')),
-        content: Text(
-          context.tr(
-            'استعادة كلمة المرور عبر البريد غير متاحة بعد. تواصل مع إدارة منصة شفاء لإعادة تعيين كلمة مرورك.',
-            'Password reset by email is not available yet. Contact the Shifa team to have your password reset.',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(context.tr('حسنًا', 'OK')),
-          ),
-        ],
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            PasswordResetScreen(initialEmail: _emailController.text.trim()),
       ),
     );
   }
@@ -220,6 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= ShifaBreakpoints.wide;
         final form = _FormPanel(
+          staff: widget.staff,
           showBrand: !wide,
           formKey: _formKey,
           emailController: _emailController,
@@ -243,7 +238,7 @@ class _LoginScreenState extends State<LoginScreen> {
         if (!wide) return SafeArea(child: form);
         return Row(
           children: [
-            const Expanded(flex: 5, child: AuthBrandPanel()),
+            Expanded(flex: 5, child: AuthBrandPanel(staff: widget.staff)),
             Expanded(flex: 4, child: SafeArea(child: form)),
           ],
         );
@@ -254,6 +249,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
 class _FormPanel extends StatelessWidget {
   const _FormPanel({
+    required this.staff,
     required this.showBrand,
     required this.formKey,
     required this.emailController,
@@ -274,6 +270,7 @@ class _FormPanel extends StatelessWidget {
     required this.onSubmit,
   });
 
+  final bool staff;
   final bool showBrand;
   final GlobalKey<FormState> formKey;
   final TextEditingController emailController;
@@ -315,6 +312,7 @@ class _FormPanel extends StatelessWidget {
             ),
             const Spacer(),
             // showBrand is only true on narrow screens, where the icon-only toggle fits.
+            const ThemeToggle(),
             LanguageToggle(compact: showBrand),
           ],
         ),
@@ -335,7 +333,12 @@ class _FormPanel extends StatelessWidget {
                       const SizedBox(height: 28),
                     ],
                     Text(
-                      context.tr('تسجيل الدخول إلى شفاء', 'Sign in to Shifa'),
+                      staff
+                          ? context.tr('دخول الإدارة', 'Staff sign in')
+                          : context.tr(
+                              'تسجيل الدخول إلى شفاء',
+                              'Sign in to Shifa',
+                            ),
                       style: Theme.of(context).textTheme.headlineMedium
                           ?.copyWith(
                             color: shifaInk,
@@ -344,11 +347,16 @@ class _FormPanel extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      context.tr(
-                        'سجّل الدخول للوصول إلى طلباتك وتذكيرات أدويتك.',
-                        'Sign in to see your orders and medication reminders.',
-                      ),
-                      style: const TextStyle(color: shifaMuted, height: 1.5),
+                      staff
+                          ? context.tr(
+                              'لمديري الصيدليات ومسؤولي المنصة.',
+                              'For pharmacy managers and platform admins.',
+                            )
+                          : context.tr(
+                              'سجّل الدخول للوصول إلى طلباتك وتذكيرات أدويتك.',
+                              'Sign in to see your orders and medication reminders.',
+                            ),
+                      style: TextStyle(color: shifaMuted, height: 1.5),
                     ),
                     const SizedBox(height: 28),
                     TextFormField(
@@ -437,23 +445,21 @@ class _FormPanel extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFDECEA),
+                          color: ShifaColors.errorContainer,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.error_outline_rounded,
                               size: 20,
-                              color: Color(0xFFB3261E),
+                              color: ShifaColors.error,
                             ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 errorMessage!,
-                                style: const TextStyle(
-                                  color: Color(0xFFB3261E),
-                                ),
+                                style: TextStyle(color: ShifaColors.error),
                               ),
                             ),
                           ],
@@ -489,50 +495,57 @@ class _FormPanel extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Divider(color: Color(0xFFDCE7E1)),
+                    if (staff) ...[
+                      const SizedBox(height: 20),
+                      Text(
+                        context.tr(
+                          'حسابات الإدارة يُنشئها مسؤول المنصة، ولا يمكن التسجيل من هنا.',
+                          'Staff accounts are created by the platform admin; you cannot register here.',
                         ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            context.tr('أو تابع عبر', 'Or continue with'),
-                            style: const TextStyle(
-                              color: shifaMuted,
-                              fontSize: 13,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: shifaMuted, height: 1.5),
+                      ),
+                    ] else ...[
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          Expanded(child: Divider(color: ShifaColors.border)),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Text(
+                              context.tr('أو تابع عبر', 'Or continue with'),
+                              style: TextStyle(color: shifaMuted, fontSize: 13),
                             ),
                           ),
-                        ),
-                        const Expanded(
-                          child: Divider(color: Color(0xFFDCE7E1)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    _socialButtons(),
-                    const SizedBox(height: 14),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          context.tr(
-                            'ليس لديك حساب؟',
-                            "Don't have an account?",
+                          Expanded(child: Divider(color: ShifaColors.border)),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      _socialButtons(),
+                      const SizedBox(height: 14),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            context.tr(
+                              'ليس لديك حساب؟',
+                              "Don't have an account?",
+                            ),
+                            style: TextStyle(color: shifaMuted),
                           ),
-                          style: const TextStyle(color: shifaMuted),
-                        ),
-                        TextButton(
-                          onPressed: submitting
-                              ? null
-                              : () => Navigator.of(context)
-                                    .pushReplacementNamed(AppRoutes.register),
-                          child: Text(context.tr('أنشئ حسابًا', 'Create one')),
-                        ),
-                      ],
-                    ),
+                          TextButton(
+                            onPressed: submitting
+                                ? null
+                                : () => Navigator.of(context)
+                                      .pushReplacementNamed(AppRoutes.register),
+                            child: Text(
+                              context.tr('أنشئ حسابًا', 'Create one'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -599,14 +612,14 @@ class _FormPanel extends StatelessWidget {
     prefixIcon: Icon(icon),
     suffixIcon: suffix,
     filled: true,
-    fillColor: Colors.white,
+    fillColor: ShifaColors.surface,
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(ShifaRadii.control),
-      borderSide: const BorderSide(color: ShifaColors.border),
+      borderSide: BorderSide(color: ShifaColors.border),
     ),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(ShifaRadii.control),
-      borderSide: const BorderSide(color: ShifaColors.border),
+      borderSide: BorderSide(color: ShifaColors.border),
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(ShifaRadii.control),
@@ -633,8 +646,8 @@ class _SocialButton extends StatelessWidget {
     onPressed: onPressed,
     style: OutlinedButton.styleFrom(
       foregroundColor: shifaInk,
-      backgroundColor: Colors.white,
-      side: const BorderSide(color: Color(0xFFDCE7E1)),
+      backgroundColor: ShifaColors.surface,
+      side: BorderSide(color: ShifaColors.border),
       padding: const EdgeInsets.symmetric(vertical: 14),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),

@@ -4,6 +4,7 @@ import '../../app/app_routes.dart';
 import '../../l10n/app_locale.dart';
 import '../../theme_tokens.dart';
 import '../../models/medicine.dart';
+import '../../services/favorites_store.dart';
 import '../../services/api_client.dart';
 import '../../widgets/async_states.dart';
 import '../../widgets/common_widgets.dart';
@@ -125,12 +126,20 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
                   children: [
                     IconButton(
                       tooltip: context.tr('بحث', 'Search'),
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size.square(ShifaSizes.touchTarget),
+                      ),
                       onPressed: () => _search(_controller.text),
                       icon: const Icon(Icons.search_rounded),
                     ),
                     if (_controller.text.isNotEmpty)
                       IconButton(
                         tooltip: context.tr('مسح البحث', 'Clear search'),
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size.square(
+                            ShifaSizes.touchTarget,
+                          ),
+                        ),
                         onPressed: _clearSearch,
                         icon: const Icon(Icons.close_rounded),
                       ),
@@ -146,11 +155,11 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(ShifaRadii.control),
-                  borderSide: const BorderSide(color: ShifaColors.border),
+                  borderSide: BorderSide(color: ShifaColors.border),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(ShifaRadii.control),
-                  borderSide: const BorderSide(color: ShifaColors.border),
+                  borderSide: BorderSide(color: ShifaColors.border),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(ShifaRadii.control),
@@ -214,7 +223,7 @@ class _MedicinesScreenState extends State<MedicinesScreen> {
                       : null,
                 );
               }
-              return Column(
+              return CardGrid(
                 children: [
                   for (final medicine in matches)
                     Padding(
@@ -246,12 +255,32 @@ class _MedicineCard extends StatelessWidget {
           final details = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                medicine.name,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: ShifaColors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                ),
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      medicine.name,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: ShifaColors.textPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  ListenableBuilder(
+                    listenable: FavoritesStore.instance,
+                    builder: (context, _) => IconButton(
+                      tooltip: context.tr('المفضلة', 'Favorite'),
+                      onPressed: () =>
+                          FavoritesStore.instance.toggleMedicine(medicine),
+                      icon: Icon(
+                        FavoritesStore.instance.hasMedicine(medicine.id)
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        color: ShifaColors.error,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: ShifaSpacing.xxs),
               Text(

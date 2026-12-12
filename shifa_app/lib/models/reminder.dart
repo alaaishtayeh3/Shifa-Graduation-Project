@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_locale.dart';
 import 'json_helpers.dart';
+import '../theme_tokens.dart';
 
 class Reminder {
   const Reminder({
@@ -19,15 +20,21 @@ class Reminder {
 
   factory Reminder.fromJson(Map<String, dynamic> json) => Reminder(
     id: asInt(json['id']),
-    medicineId: json['medicineId'] is num ? (json['medicineId'] as num).toInt() : null,
+    medicineId: json['medicineId'] is num
+        ? (json['medicineId'] as num).toInt()
+        : null,
     medicineName: asString(json['medicineName']),
     dosage: asStringOrNull(json['dosage']),
     startDate: asString(json['startDate']),
     endDate: asStringOrNull(json['endDate']),
-    dosesRemaining: json['dosesRemaining'] is num ? (json['dosesRemaining'] as num).toInt() : null,
+    dosesRemaining: json['dosesRemaining'] is num
+        ? (json['dosesRemaining'] as num).toInt()
+        : null,
     notes: asStringOrNull(json['notes']),
     active: json['active'] != false,
-    times: json['times'] is List ? (json['times'] as List).whereType<String>().toList() : const [],
+    times: json['times'] is List
+        ? (json['times'] as List).whereType<String>().toList()
+        : const [],
   );
 
   final int id;
@@ -93,8 +100,12 @@ class PatientAlert {
     severity: asString(json['severity']),
     scheduleId: asInt(json['scheduleId']),
     medicineName: asString(json['medicineName']),
-    daysLeft: json['daysLeft'] is num ? (json['daysLeft'] as num).toInt() : null,
-    dosesRemaining: json['dosesRemaining'] is num ? (json['dosesRemaining'] as num).toInt() : null,
+    daysLeft: json['daysLeft'] is num
+        ? (json['daysLeft'] as num).toInt()
+        : null,
+    dosesRemaining: json['dosesRemaining'] is num
+        ? (json['dosesRemaining'] as num).toInt()
+        : null,
     time: asStringOrNull(json['time']),
   );
 
@@ -122,19 +133,23 @@ class PatientAlert {
       'فاتتك جرعة $medicineName الساعة $time اليوم.',
       'You missed your $medicineName dose at $time today.',
     ),
-    'course_ending' => (daysLeft ?? 0) <= 0
-        ? context.tr('ينتهي كورس $medicineName اليوم.', 'Your $medicineName course ends today.')
-        : context.tr(
-            'ينتهي كورس $medicineName بعد $daysLeft يوم/أيام.',
-            'Your $medicineName course ends in $daysLeft day(s).',
-          ),
+    'course_ending' =>
+      (daysLeft ?? 0) <= 0
+          ? context.tr(
+              'ينتهي كورس $medicineName اليوم.',
+              'Your $medicineName course ends today.',
+            )
+          : context.tr(
+              'ينتهي كورس $medicineName بعد $daysLeft يوم/أيام.',
+              'Your $medicineName course ends in $daysLeft day(s).',
+            ),
     _ => medicineName,
   };
 
   Color get color => switch (severity) {
-    'urgent' => const Color(0xFFB3463A),
-    'warning' => const Color(0xFF9B5727),
-    _ => const Color(0xFF2F6F9B),
+    'urgent' => ShifaColors.error,
+    'warning' => ShifaColors.warning,
+    _ => ShifaColors.info,
   };
 
   IconData get icon => switch (type) {

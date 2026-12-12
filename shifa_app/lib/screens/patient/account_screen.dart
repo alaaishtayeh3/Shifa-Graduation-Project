@@ -4,6 +4,7 @@ import '../../app/app_routes.dart';
 import '../../l10n/app_locale.dart';
 import '../../models/user_profile.dart';
 import '../../services/auth_session.dart';
+import '../../services/cart_store.dart';
 import '../../theme_tokens.dart';
 import '../../widgets/navigation/patient_shell.dart';
 import 'addresses_screen.dart';
@@ -38,7 +39,7 @@ class PatientAccountScreen extends StatelessWidget {
                 'إدارة ملفك الشخصي وخدمات حساب المريض.',
                 'Manage your profile and your patient services.',
               ),
-              style: const TextStyle(color: shifaMuted, height: 1.5),
+              style: TextStyle(color: shifaMuted, height: 1.5),
             ),
             const SizedBox(height: 20),
             _ProfileCard(
@@ -130,13 +131,14 @@ class PatientAccountScreen extends StatelessWidget {
                       ),
                       icon: Icons.location_on_outlined,
                     ),
-                  _UnavailableSection(
+                  _LinkSection(
                     title: context.tr('الأدوية المفضلة', 'Favorite medicines'),
                     subtitle: context.tr(
-                      'لا يوجد حاليًا حفظ متزامن للأدوية المفضلة.',
-                      'A saved favorites service is not available yet.',
+                      'محفوظة على هذا الجهاز.',
+                      'Saved on this device.',
                     ),
                     icon: Icons.favorite_border_rounded,
+                    route: AppRoutes.patientFavorites,
                   ),
                   _UnavailableSection(
                     title: context.tr(
@@ -151,7 +153,10 @@ class PatientAccountScreen extends StatelessWidget {
                   ),
                   if (activeSession.user != null)
                     _LinkSection(
-                      title: context.tr('إعدادات التنبيهات', 'Notification preferences'),
+                      title: context.tr(
+                        'إعدادات التنبيهات',
+                        'Notification preferences',
+                      ),
                       subtitle: context.tr(
                         'تحكم بتنبيهات الطلبات والأدوية والعروض.',
                         'Choose which order, medicine, and promotion alerts you receive.',
@@ -167,7 +172,10 @@ class PatientAccountScreen extends StatelessWidget {
                     )
                   else
                     _UnavailableSection(
-                      title: context.tr('إعدادات التنبيهات', 'Notification preferences'),
+                      title: context.tr(
+                        'إعدادات التنبيهات',
+                        'Notification preferences',
+                      ),
                       subtitle: context.tr(
                         'سجّل الدخول لإدارة تفضيلات التنبيهات.',
                         'Sign in to manage notification preferences.',
@@ -205,8 +213,8 @@ class PatientAccountScreen extends StatelessWidget {
                       'Family medication organizer',
                     ),
                     subtitle: context.tr(
-                      'معاينة تجريبية ببيانات مثالية وغير محفوظة على الخادم.',
-                      'A sample organizer. Its data is not saved to the server.',
+                      'مواعيد أدوية كل فرد، محفوظة على هذا الجهاز.',
+                      "Each person's medicine times, saved on this device.",
                     ),
                     icon: Icons.family_restroom_rounded,
                     route: AppRoutes.patientFamilyOrganizer,
@@ -278,7 +286,8 @@ class PatientAccountScreen extends StatelessWidget {
                 icon: Icons.lock_outline_rounded,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => ChangePasswordScreen(session: activeSession),
+                    builder: (_) =>
+                        ChangePasswordScreen(session: activeSession),
                   ),
                 ),
               )
@@ -299,13 +308,14 @@ class PatientAccountScreen extends StatelessWidget {
               ),
               icon: Icons.devices_outlined,
             ),
-            _UnavailableSection(
+            _LinkSection(
               title: context.tr('حذف الحساب', 'Delete account'),
               subtitle: context.tr(
-                'طلب حذف الحساب الآمن غير مدعوم.',
-                'A secure account deletion request is not available yet.',
+                'الواجهة جاهزة، والحذف غير مربوط بالخادم بعد.',
+                'The screen is ready; deletion is not connected yet.',
               ),
               icon: Icons.person_off_outlined,
+              route: AppRoutes.patientDeleteAccount,
             ),
             _UnavailableSection(
               title: context.tr('سياسة الخصوصية', 'Privacy policy'),
@@ -315,13 +325,23 @@ class PatientAccountScreen extends StatelessWidget {
               ),
               icon: Icons.privacy_tip_outlined,
             ),
-            _UnavailableSection(
-              title: context.tr('المساعدة والدعم', 'Help and support'),
+            _LinkSection(
+              title: context.tr('الشكاوى والدعم', 'Help and complaints'),
               subtitle: context.tr(
-                'لا تتوفر قناة دعم مربوطة بالتطبيق حاليًا.',
-                'A support contact is not connected to the app yet.',
+                'أرسل شكوى لإدارة المنصة وتابع الرد.',
+                'Send the platform a complaint and follow the reply.',
               ),
               icon: Icons.help_outline_rounded,
+              route: AppRoutes.patientSupport,
+            ),
+            _LinkSection(
+              title: context.tr('سجّل صيدليتك', 'Register your pharmacy'),
+              subtitle: context.tr(
+                'لأصحاب الصيدليات: قدّم طلب انضمام.',
+                'For pharmacy owners: apply to join.',
+              ),
+              icon: Icons.add_business_outlined,
+              route: AppRoutes.patientPharmacyApplication,
             ),
             const SizedBox(height: 4),
             OutlinedButton.icon(
@@ -347,11 +367,7 @@ class PatientAccountScreen extends StatelessWidget {
                         'The session token will be removed from secure storage on this device.',
                       ),
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: shifaMuted,
-                  fontSize: 12,
-                  height: 1.5,
-                ),
+                style: TextStyle(color: shifaMuted, fontSize: 12, height: 1.5),
               ),
             ),
           ],
@@ -363,6 +379,8 @@ class PatientAccountScreen extends StatelessWidget {
   Future<void> _signOut(BuildContext context, AuthSession session) async {
     try {
       await session.signOut();
+      // The saved cart must not greet whoever uses this device next.
+      CartStore.instance.clear();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -409,11 +427,11 @@ class _ProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    color: Colors.white,
+    color: ShifaColors.surface,
     elevation: 0,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(20),
-      side: const BorderSide(color: Color(0xFFE6EFEA)),
+      side: BorderSide(color: ShifaColors.border),
     ),
     child: Padding(
       padding: const EdgeInsets.all(20),
@@ -426,7 +444,7 @@ class _ProfileCard extends StatelessWidget {
                 width: 54,
                 height: 54,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEAF6F0),
+                  color: ShifaColors.primaryContainer,
                   borderRadius: BorderRadius.circular(17),
                 ),
                 child: const Icon(
@@ -439,7 +457,7 @@ class _ProfileCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   context.tr('الملف الشخصي', 'Profile'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: shifaInk,
                     fontWeight: FontWeight.w800,
                     fontSize: 17,
@@ -468,11 +486,7 @@ class _ProfileCard extends StatelessWidget {
                 'رقم الهاتف والمدينة غير موجودين في بيانات المستخدم الحالية.',
                 'Phone number and city are not part of the current user data.',
               ),
-              style: const TextStyle(
-                color: shifaMuted,
-                fontSize: 12,
-                height: 1.5,
-              ),
+              style: TextStyle(color: shifaMuted, fontSize: 12, height: 1.5),
             ),
           ] else if (status == AuthSessionStatus.restoring) ...[
             const LinearProgressIndicator(),
@@ -490,7 +504,7 @@ class _ProfileCard extends StatelessWidget {
                     'تعذّر التحقق من الجلسة.',
                     'Could not verify the session.',
                   ),
-              style: const TextStyle(color: shifaMuted, height: 1.5),
+              style: TextStyle(color: shifaMuted, height: 1.5),
             ),
             TextButton.icon(
               onPressed: onRetry,
@@ -513,7 +527,7 @@ class _ProfileCard extends StatelessWidget {
                 'لا يوجد مستخدم مسجّل الدخول.',
                 'Nobody is signed in.',
               ),
-              style: const TextStyle(color: shifaMuted, height: 1.5),
+              style: TextStyle(color: shifaMuted, height: 1.5),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -539,11 +553,7 @@ class _ProfileCard extends StatelessWidget {
               'تعديل الملف الشخصي غير متاح في هذه المرحلة.',
               'Editing the profile is not available yet.',
             ),
-            style: const TextStyle(
-              color: shifaMuted,
-              fontSize: 12,
-              height: 1.5,
-            ),
+            style: TextStyle(color: shifaMuted, fontSize: 12, height: 1.5),
           ),
           const SizedBox(height: 4),
           OutlinedButton.icon(
@@ -578,15 +588,12 @@ class _ProfileValue extends StatelessWidget {
       children: [
         SizedBox(
           width: 150,
-          child: Text(label, style: const TextStyle(color: shifaMuted)),
+          child: Text(label, style: TextStyle(color: shifaMuted)),
         ),
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(
-              color: shifaInk,
-              fontWeight: FontWeight.w700,
-            ),
+            style: TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
           ),
         ),
       ],
@@ -612,22 +619,22 @@ class _LinkSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    color: Colors.white,
+    color: ShifaColors.surface,
     elevation: 0,
     margin: const EdgeInsets.only(bottom: 12),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(17),
-      side: const BorderSide(color: Color(0xFFE6EFEA)),
+      side: BorderSide(color: ShifaColors.border),
     ),
     child: ListTile(
       contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
       leading: Icon(icon, color: shifaGreen),
       title: Text(
         title,
-        style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
+        style: TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
       ),
-      subtitle: Text(subtitle, style: const TextStyle(color: shifaMuted)),
-      trailing: const Icon(Icons.chevron_right_rounded, color: shifaMuted),
+      subtitle: Text(subtitle, style: TextStyle(color: shifaMuted)),
+      trailing: Icon(Icons.chevron_right_rounded, color: shifaMuted),
       onTap: onTap ?? () => Navigator.of(context).pushNamed(route!),
     ),
   );
@@ -645,7 +652,7 @@ class _GroupHeading extends StatelessWidget {
       alignment: AlignmentDirectional.centerStart,
       child: Text(
         title,
-        style: const TextStyle(
+        style: TextStyle(
           color: shifaDeepGreen,
           fontWeight: FontWeight.w800,
           fontSize: 16,
@@ -665,12 +672,12 @@ class _AdminLink extends StatelessWidget {
   Widget build(BuildContext context) {
     final pharmacy = role == 'pharmacy_admin';
     return Card(
-      color: const Color(0xFFEAF6F0),
+      color: ShifaColors.primaryContainer,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(17),
-        side: const BorderSide(color: Color(0xFFC8E7D6)),
+        side: BorderSide(color: ShifaColors.border),
       ),
       child: ListTile(
         leading: Icon(
@@ -683,15 +690,9 @@ class _AdminLink extends StatelessWidget {
           pharmacy
               ? context.tr('لوحة مدير الصيدلية', 'Pharmacy dashboard')
               : context.tr('لوحة مدير النظام', 'Administration dashboard'),
-          style: const TextStyle(
-            color: shifaDeepGreen,
-            fontWeight: FontWeight.w800,
-          ),
+          style: TextStyle(color: shifaDeepGreen, fontWeight: FontWeight.w800),
         ),
-        trailing: const Icon(
-          Icons.chevron_right_rounded,
-          color: shifaDeepGreen,
-        ),
+        trailing: Icon(Icons.chevron_right_rounded, color: shifaDeepGreen),
         onTap: () => Navigator.of(context).pushNamed(
           pharmacy
               ? AppRoutes.pharmacyAdminDashboard
@@ -715,24 +716,24 @@ class _UnavailableSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    color: Colors.white,
+    color: ShifaColors.surface,
     elevation: 0,
     margin: const EdgeInsets.only(bottom: 12),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(17),
-      side: const BorderSide(color: Color(0xFFE6EFEA)),
+      side: BorderSide(color: ShifaColors.border),
     ),
     child: ListTile(
       contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
       leading: Icon(icon, color: shifaGreen),
       title: Text(
         title,
-        style: const TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
+        style: TextStyle(color: shifaInk, fontWeight: FontWeight.w700),
       ),
-      subtitle: Text(subtitle, style: const TextStyle(color: shifaMuted)),
+      subtitle: Text(subtitle, style: TextStyle(color: shifaMuted)),
       trailing: Text(
         context.tr('غير متاح', 'Not available'),
-        style: const TextStyle(color: shifaMuted, fontSize: 11),
+        style: TextStyle(color: shifaMuted, fontSize: 11),
       ),
     ),
   );
@@ -745,12 +746,12 @@ class _LanguageSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final arabic = context.isArabic;
     return Card(
-      color: Colors.white,
+      color: ShifaColors.surface,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(17),
-        side: const BorderSide(color: Color(0xFFE6EFEA)),
+        side: BorderSide(color: ShifaColors.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -763,7 +764,7 @@ class _LanguageSection extends StatelessWidget {
                 const SizedBox(width: 10),
                 Text(
                   context.tr('لغة التطبيق', 'App language'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: shifaInk,
                     fontWeight: FontWeight.w700,
                   ),
@@ -793,11 +794,7 @@ class _LanguageSection extends StatelessWidget {
                 'يغيّر اللغة في الصفحة الرئيسية والقوائم والصفحات الجديدة (الطلبات والتذكيرات والمساعد ولوحات الإدارة...). بقية الصفحات ما زالت بالعربية فقط.',
                 'Changes the language of the home page, the menus and the newer pages (orders, reminders, assistant, dashboards...). The other pages are still Arabic only.',
               ),
-              style: const TextStyle(
-                color: shifaMuted,
-                fontSize: 12,
-                height: 1.5,
-              ),
+              style: TextStyle(color: shifaMuted, fontSize: 12, height: 1.5),
             ),
           ],
         ),
@@ -825,10 +822,10 @@ class _LanguageChip extends StatelessWidget {
       selected ? Icons.check_circle_rounded : Icons.language_rounded,
       size: 17,
     ),
-    backgroundColor: selected ? const Color(0xFFEAF6F0) : Colors.white,
-    side: BorderSide(
-      color: selected ? const Color(0xFFC8E7D6) : const Color(0xFFE6EFEA),
-    ),
+    backgroundColor: selected
+        ? ShifaColors.primaryContainer
+        : ShifaColors.surface,
+    side: BorderSide(color: selected ? ShifaColors.border : ShifaColors.border),
     labelStyle: TextStyle(
       color: selected ? shifaDeepGreen : shifaMuted,
       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

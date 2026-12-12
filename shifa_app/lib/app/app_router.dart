@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../models/cart_item.dart';
 import '../models/medicine.dart';
+import '../screens/patient/support_screen.dart';
+import '../screens/patient/pharmacy_application_screen.dart';
 import '../screens/patient/home_screen.dart';
 import '../screens/patient/account_screen.dart';
 import '../screens/patient/assistant_screen.dart';
@@ -16,6 +18,11 @@ import '../screens/patient/cart_screen.dart';
 import '../screens/patient/cart_review_screen.dart';
 import '../screens/patient/cart_comparison_screen.dart';
 import '../screens/patient/cart_preview_screen.dart';
+import '../screens/patient/delete_account_screen.dart';
+import '../screens/patient/favorites_screen.dart';
+import '../screens/patient/guidelines_screen.dart';
+import '../screens/patient/health_products_screen.dart';
+import '../screens/patient/interaction_check_screen.dart';
 import '../screens/patient/login_screen.dart';
 import '../screens/patient/medicine_comparison_screen.dart';
 import '../screens/patient/medicine_detail_screen.dart';
@@ -23,6 +30,7 @@ import '../screens/patient/notifications_screen.dart';
 import '../screens/patient/medicine_donation_screen.dart';
 import '../screens/patient/medicines_screen.dart';
 import '../screens/patient/pharmacy_directory_screen.dart';
+import '../screens/patient/pharmacy_map_screen.dart';
 import '../screens/patient/rewards_screen.dart';
 import '../screens/patient/welcome_screen.dart';
 import '../screens/pharmacy_admin/dashboard_screen.dart';
@@ -55,6 +63,11 @@ class AppRouter {
             : const _RouteErrorScreen(message: 'لم يتم تحديد الدواء المطلوب.'),
       AppRoutes.patientNotifications => const NotificationsScreen(),
       AppRoutes.patientPharmacies => const PharmacyDirectoryScreen(),
+      AppRoutes.patientPharmacyMap => PharmacyMapScreen(
+        initialArea: settings.arguments is String
+            ? settings.arguments! as String
+            : null,
+      ),
       AppRoutes.patientMedicineDonation => const MedicineDonationScreen(),
       AppRoutes.patientFamilyOrganizer =>
         const FamilyMedicationOrganizerScreen(),
@@ -86,7 +99,15 @@ class AppRouter {
         settings.arguments is int
             ? PharmacyDetailScreen(pharmacyId: settings.arguments! as int)
             : const _RouteErrorScreen(message: 'لم يتم تحديد الصيدلية.'),
+      AppRoutes.patientGuidelines => const GuidelinesScreen(),
+      AppRoutes.patientHealthProducts => const HealthProductsScreen(),
+      AppRoutes.patientInteractionCheck => const InteractionCheckScreen(),
+      AppRoutes.patientFavorites => const FavoritesScreen(),
+      AppRoutes.patientDeleteAccount => const DeleteAccountScreen(),
+      AppRoutes.patientSupport => const SupportScreen(),
+      AppRoutes.patientPharmacyApplication => const PharmacyApplicationScreen(),
       AppRoutes.login => const LoginScreen(),
+      AppRoutes.staffLogin => const LoginScreen(staff: true),
       AppRoutes.register => const RegisterScreen(),
       AppRoutes.pharmacyAdminDashboard => const PharmacistDashboardScreen(),
       AppRoutes.platformAdminOverview => const PlatformAdminOverviewScreen(),

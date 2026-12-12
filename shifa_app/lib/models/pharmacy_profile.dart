@@ -44,6 +44,8 @@ class PharmacyProfile {
     this.openNow,
     this.hours = const [],
     this.deliveryZones = const [],
+    this.services = const [],
+    this.suspended = false,
   });
 
   factory PharmacyProfile.fromJson(Map<String, dynamic> json) => PharmacyProfile(
@@ -60,6 +62,8 @@ class PharmacyProfile {
     openNow: json['openNow'] is bool ? json['openNow'] as bool : null,
     hours: asMapList(json['hours']).map(OpeningHours.fromJson).toList(),
     deliveryZones: asMapList(json['deliveryZones']).map(DeliveryZone.fromJson).toList(),
+    services: json['services'] is List ? (json['services'] as List).whereType<String>().toList() : const [],
+    suspended: json['suspended'] == true,
   );
 
   final int id;
@@ -77,6 +81,12 @@ class PharmacyProfile {
   final bool? openNow;
   final List<OpeningHours> hours;
   final List<DeliveryZone> deliveryZones;
+
+  /// Extra services such as `blood_pressure`.
+  final List<String> services;
+
+  /// True only in the manager's own profile: patients never see such a pharmacy.
+  final bool suspended;
 }
 
 class PharmacyReview {

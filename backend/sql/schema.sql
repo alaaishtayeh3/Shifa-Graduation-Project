@@ -258,3 +258,105 @@ CREATE TABLE IF NOT EXISTS reward_points (
   UNIQUE KEY uniq_reward (reason, ref_id),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+-- ---- Platform administration and pharmacy extras ----
+
+-- On/off rules the platform administrator controls. A missing row means the default
+-- in src/services/settings.js.
+CREATE TABLE IF NOT EXISTS platform_settings (
+  name VARCHAR(40) NOT NULL PRIMARY KEY,
+  value BOOLEAN NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- What platform administrators did. The actor's name is copied so the entry still
+-- reads correctly if the account is later removed.
+CREATE TABLE IF NOT EXISTS audit_log (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  actor_id INT NULL,
+  actor_name VARCHAR(120) NOT NULL,
+  category ENUM('accounts', 'pharmacies', 'catalog', 'orders', 'content', 'support', 'settings') NOT NULL,
+  action VARCHAR(60) NOT NULL,
+  target VARCHAR(255) NOT NULL,
+  is_deletion BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS announcements (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  audience ENUM('all', 'patients', 'pharmacies') NOT NULL,
+  title VARCHAR(80) NOT NULL,
+  body VARCHAR(300) NOT NULL,
+  created_by INT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS videos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  title_ar VARCHAR(160) NOT NULL,
+  title_en VARCHAR(160) NOT NULL,
+  url VARCHAR(2048) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS complaints (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  order_id INT NULL,
+  pharmacy_id INT NULL,
+  subject VARCHAR(120) NOT NULL,
+  body VARCHAR(1000) NOT NULL,
+  priority ENUM('low', 'normal', 'high') NOT NULL DEFAULT 'normal',
+  status ENUM('open', 'in_progress', 'closed') NOT NULL DEFAULT 'open',
+  reply VARCHAR(1000) NULL,
+  handled_by INT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL,
+  FOREIGN KEY (pharmacy_id) REFERENCES pharmacies(id) ON DELETE SET NULL,
+  FOREIGN KEY (handled_by) REFERENCES users(id) ON DELETE SET NULL
+);
+
+-- A patient asking to register a pharmacy. Approving it creates the pharmacy and
+-- makes the applicant its manager.
+CREATE TABLE IF NOT EXISTS pharmacy_applications (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  pharmacy_name VARCHAR(160) NOT NULL,
+  area VARCHAR(120) NOT NULL,
+  address VARCHAR(255) NOT NULL,
+  phone VARCHAR(30) NOT NULL,
+  license_number VARCHAR(60) NOT NULL,
+  status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+  review_note VARCHAR(500) NULL,
+  reviewed_by INT NULL,
+  reviewed_at TIMESTAMP NULL,
+  pharmacy_id INT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL,
+  FOREIGN KEY (pharmacy_id) REFERENCES pharmacies(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS pharmacy_services (
+  pharmacy_id INT NOT NULL,
+  service VARCHAR(30) NOT NULL,
+  PRIMARY KEY (pharmacy_id, service),
+  FOREIGN KEY (pharmacy_id) REFERENCES pharmacies(id) ON DELETE CASCADE
+);
+
+-- Health and beauty products. They are shown with their price; ordering them
+-- through the app is not supported.
+CREATE TABLE IF NOT EXISTS pharmacy_products (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  pharmacy_id INT NOT NULL,
+  name VARCHAR(160) NOT NULL,
+  category VARCHAR(30) NOT NULL,
+  price DECIMAL(10, 2) NOT NULL,
+  available BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (pharmacy_id) REFERENCES pharmacies(id) ON DELETE CASCADE
+);

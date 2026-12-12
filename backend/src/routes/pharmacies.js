@@ -12,7 +12,7 @@ router.get('/', async (req, res, next) => {
     const deliveryOnly = req.query.delivery === 'true';
     const [rows] = await pool.query(
       `SELECT ${COLUMNS} FROM pharmacies
-        WHERE (? = '' OR area = ?) AND (? = 0 OR delivery_available)
+        WHERE suspended_at IS NULL AND (? = '' OR area = ?) AND (? = 0 OR delivery_available)
         ORDER BY name`,
       [area, area, deliveryOnly ? 1 : 0],
     );
@@ -37,7 +37,7 @@ router.get('/:id/ratings', async (req, res, next) => {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0) {
       return res.status(400).json({ error: 'limit must be 1-100 and offset 0 or more' });
     }
-    const [pharmacy] = await pool.query('SELECT id FROM pharmacies WHERE id = ?', [req.params.id]);
+    const [pharmacy] = await pool.query('SELECT id FROM pharmacies WHERE id = ? AND suspended_at IS NULL', [req.params.id]);
     if (!pharmacy.length) return res.status(404).json({ error: 'Pharmacy not found' });
 
     const [breakdown] = await pool.query(
@@ -76,7 +76,7 @@ router.get('/:id/medicines', async (req, res, next) => {
   try {
     const search = (req.query.search || '').trim();
     const like = `%${search}%`;
-    const [pharmacy] = await pool.query('SELECT id FROM pharmacies WHERE id = ?', [req.params.id]);
+    const [pharmacy] = await pool.query('SELECT id FROM pharmacies WHERE id = ? AND suspended_at IS NULL', [req.params.id]);
     if (!pharmacy.length) return res.status(404).json({ error: 'Pharmacy not found' });
 
     // "available" is worked out the same way as in /medicines/:id/offers.

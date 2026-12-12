@@ -612,6 +612,9 @@ void _accountTests() {
       expect(find.text('My orders'), findsOneWidget);
       expect(find.text('طلباتي'), findsNothing);
 
+      // The English page is taller, so the chip can end up under the bottom bar.
+      await tester.ensureVisible(find.widgetWithText(ActionChip, 'العربية'));
+      await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ActionChip, 'العربية'));
       await tester.pumpAndSettle();
       expect(find.text('طلباتي'), findsOneWidget);

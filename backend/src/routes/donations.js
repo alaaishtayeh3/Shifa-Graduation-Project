@@ -6,6 +6,7 @@ const { requireAuth } = require('../middleware/auth');
 const { donationUpload, donationDir, discard } = require('../middleware/upload');
 const { palestineNow, isValidDate } = require('../services/time');
 const { loadDonation, REVIEWER_ROLES } = require('../services/donations');
+const { loadSettings } = require('../services/settings');
 
 const router = Router();
 
@@ -27,6 +28,9 @@ router.post('/', (req, res, next) => {
       return res.status(status).json({ error });
     };
     try {
+      if (!(await loadSettings()).donationsOpen) {
+        return fail(409, 'The platform is not taking new donations now');
+      }
       const b = req.body || {};
       const medicineName = text(b.medicineName, 160);
       const strength = text(b.strength, 100);

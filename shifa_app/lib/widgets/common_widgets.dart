@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app/app_routes.dart';
 import '../l10n/app_locale.dart';
+import '../services/app_theme.dart';
 import '../services/api_client.dart';
 import '../services/auth_session.dart';
 import '../theme_tokens.dart';
@@ -14,15 +15,15 @@ class SectionCard extends StatelessWidget {
     required this.child,
     this.margin = const EdgeInsets.only(bottom: ShifaSpacing.sm),
     this.padding = const EdgeInsets.all(ShifaSpacing.md),
-    this.color = Colors.white,
-    this.borderColor = ShifaColors.border,
+    this.color,
+    this.borderColor,
   });
 
   final Widget child;
   final EdgeInsetsGeometry margin;
   final EdgeInsetsGeometry padding;
-  final Color color;
-  final Color borderColor;
+  final Color? color;
+  final Color? borderColor;
 
   // A Material surface (not a coloured Container), so list tiles and switches inside the
   // card can paint their own background and ink splashes.
@@ -30,13 +31,38 @@ class SectionCard extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: margin,
     child: Material(
-      color: color,
+      color: color ?? ShifaColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(ShifaRadii.card),
-        side: BorderSide(color: borderColor),
+        side: BorderSide(color: borderColor ?? ShifaColors.border),
       ),
       child: Padding(padding: padding, child: child),
     ),
+  );
+}
+
+/// Cards in as many equal columns as fit: one on a phone, two or more on a
+/// wide screen. Each card keeps its own margin underneath.
+class CardGrid extends StatelessWidget {
+  const CardGrid({super.key, required this.children, this.minWidth = 430});
+
+  final List<Widget> children;
+  final double minWidth;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      const gap = ShifaSpacing.sm;
+      final fit = ((constraints.maxWidth + gap) / (minWidth + gap)).floor();
+      final columns = fit < 1 ? 1 : fit;
+      final width = (constraints.maxWidth - gap * (columns - 1)) / columns;
+      return Wrap(
+        spacing: gap,
+        children: [
+          for (final child in children) SizedBox(width: width, child: child),
+        ],
+      );
+    },
   );
 }
 
@@ -71,7 +97,7 @@ class EmptyState extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: ShifaColors.textPrimary,
               fontWeight: FontWeight.w700,
             ),
@@ -125,8 +151,9 @@ class PageHeading extends StatelessWidget {
           children: [
             Text(
               title,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+              style: TextStyle(
                 color: ShifaColors.textPrimary,
+                fontSize: 22,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -219,7 +246,7 @@ class StarRating extends StatelessWidget {
                   ? Icons.star_half_rounded
                   : Icons.star_outline_rounded,
               size: size,
-              color: const Color(0xFFE0A526),
+              color: ShifaColors.rating,
             ),
           ),
         ),
@@ -335,11 +362,7 @@ class AuthGate extends StatelessWidget {
           return SectionCard(
             child: Column(
               children: [
-                const Icon(
-                  Icons.lock_outline_rounded,
-                  color: shifaMuted,
-                  size: 36,
-                ),
+                Icon(Icons.lock_outline_rounded, color: shifaMuted, size: 36),
                 const SizedBox(height: 10),
                 Text(
                   context.tr(
@@ -347,7 +370,7 @@ class AuthGate extends StatelessWidget {
                     'This page is not available for your type of account.',
                   ),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: shifaMuted, height: 1.5),
+                  style: TextStyle(color: shifaMuted, height: 1.5),
                 ),
               ],
             ),
@@ -371,7 +394,7 @@ class _SignInCard extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
           context.tr('سجّل الدخول للمتابعة', 'Sign in to continue'),
-          style: const TextStyle(
+          style: TextStyle(
             color: shifaInk,
             fontWeight: FontWeight.w800,
             fontSize: 17,
@@ -384,7 +407,7 @@ class _SignInCard extends StatelessWidget {
             'You need an account to use this feature.',
           ),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: shifaMuted, height: 1.5),
+          style: TextStyle(color: shifaMuted, height: 1.5),
         ),
         const SizedBox(height: 16),
         Wrap(
@@ -459,4 +482,24 @@ class LanguageToggle extends StatelessWidget {
       label: Text(arabic ? 'English' : 'العربية'),
     );
   }
+}
+
+/// Switches between the light and the dark theme.
+class ThemeToggle extends StatelessWidget {
+  const ThemeToggle({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: AppTheme.instance,
+    builder: (context, _) {
+      final dark = AppTheme.instance.isDark;
+      return IconButton(
+        tooltip: dark
+            ? context.tr('الوضع الفاتح', 'Light mode')
+            : context.tr('الوضع الداكن', 'Dark mode'),
+        onPressed: () => AppTheme.instance.setDark(!dark),
+        icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+      );
+    },
+  );
 }

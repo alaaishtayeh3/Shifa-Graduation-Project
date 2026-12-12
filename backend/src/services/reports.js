@@ -182,7 +182,7 @@ async function topPharmacies({ from, end }, limit) {
 
 // Platform-wide numbers that do not belong to one pharmacy.
 async function platformOverview({ from, end }) {
-  const [roles] = await pool.query('SELECT role, COUNT(*) AS count FROM users GROUP BY role');
+  const [roles] = await pool.query('SELECT role, COUNT(*) AS count FROM users WHERE deleted_at IS NULL GROUP BY role');
   const usersByRole = Object.fromEntries(ROLES.map((r) => [r, 0]));
   let totalUsers = 0;
   for (const row of roles) {
@@ -190,7 +190,7 @@ async function platformOverview({ from, end }) {
     totalUsers += Number(row.count);
   }
   const [[counts]] = await pool.query(
-    `SELECT (SELECT COUNT(*) FROM users WHERE created_at >= ? AND created_at < ?) AS newUsers,
+    `SELECT (SELECT COUNT(*) FROM users WHERE deleted_at IS NULL AND created_at >= ? AND created_at < ?) AS newUsers,
             (SELECT COUNT(*) FROM pharmacies) AS pharmacies,
             (SELECT COUNT(DISTINCT pharmacy_id) FROM orders
               WHERE status = 'completed' AND created_at >= ? AND created_at < ?) AS activePharmacies,

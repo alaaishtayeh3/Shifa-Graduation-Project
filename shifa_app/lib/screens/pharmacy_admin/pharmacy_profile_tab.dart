@@ -4,6 +4,7 @@ import '../../l10n/app_locale.dart';
 import '../../models/pharmacy_profile.dart';
 import '../../services/admin_api.dart';
 import '../../theme_tokens.dart';
+import '../../widgets/admin/admin_ui.dart';
 import '../../widgets/common_widgets.dart';
 import '../patient/pharmacy_detail_screen.dart' show dayName;
 
@@ -17,16 +18,25 @@ class PharmacyProfileTab extends StatelessWidget {
     builder: (context, profile, reload) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PageHeading(
+        AdminPageHeader(
           title: context.tr('بيانات الصيدلية', 'Pharmacy details'),
           subtitle: context.tr(
             'يرى المرضى هذه المعلومات في دليل الصيدليات.',
             'Patients see this information in the pharmacy directory.',
           ),
         ),
-        _DetailsCard(profile: profile, onSaved: reload),
-        _HoursCard(profile: profile, onSaved: reload),
-        _ZonesCard(profile: profile, onSaved: reload),
+        AdminColumns(
+          children: [
+            _DetailsCard(profile: profile, onSaved: reload),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _HoursCard(profile: profile, onSaved: reload),
+                _ZonesCard(profile: profile, onSaved: reload),
+              ],
+            ),
+          ],
+        ),
       ],
     ),
   );
@@ -115,20 +125,14 @@ class _DetailsCardState extends State<_DetailsCard> {
   }
 
   @override
-  Widget build(BuildContext context) => SectionCard(
+  Widget build(BuildContext context) => AdminPanel(
+    title: context.tr('المعلومات الأساسية', 'Basic information'),
     child: Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            context.tr('المعلومات الأساسية', 'Basic information'),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: ShifaColors.textPrimary,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: ShifaSpacing.md),
+          const SizedBox(height: ShifaSpacing.xxs),
           TextFormField(
             controller: _name,
             decoration: InputDecoration(
@@ -342,17 +346,11 @@ class _HoursCardState extends State<_HoursCard> {
   }
 
   @override
-  Widget build(BuildContext context) => SectionCard(
+  Widget build(BuildContext context) => AdminPanel(
+    title: context.tr('ساعات العمل', 'Opening hours'),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          context.tr('ساعات العمل', 'Opening hours'),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: ShifaColors.textPrimary,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
         if (widget.profile.hours.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
@@ -361,7 +359,7 @@ class _HoursCardState extends State<_HoursCard> {
                 'لم تنشر ساعات العمل بعد. عدّل الأوقات ثم احفظ لنشرها.',
                 'You have not published opening hours yet. Adjust the times and save to publish them.',
               ),
-              style: const TextStyle(color: ShifaColors.warning),
+              style: TextStyle(color: ShifaColors.warning),
             ),
           ),
         const SizedBox(height: 8),
@@ -387,7 +385,7 @@ class _HoursCardState extends State<_HoursCard> {
                   if (h.closed)
                     Text(
                       context.tr('مغلقة', 'Closed'),
-                      style: const TextStyle(color: ShifaColors.error),
+                      style: TextStyle(color: ShifaColors.error),
                     )
                   else ...[
                     OutlinedButton(
@@ -500,24 +498,17 @@ class _ZonesCardState extends State<_ZonesCard> {
   }
 
   @override
-  Widget build(BuildContext context) => SectionCard(
+  Widget build(BuildContext context) => AdminPanel(
+    title: context.tr('مناطق التوصيل', 'Delivery zones'),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          context.tr('مناطق التوصيل', 'Delivery zones'),
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: ShifaColors.textPrimary,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 4),
         Text(
           context.tr(
             'المناطق التي توصّل إليها ورسم كل منها. يضاف الرسم إلى مجموع الطلب.',
             'The areas you deliver to and the fee for each. The fee is added to the order total.',
           ),
-          style: const TextStyle(color: ShifaColors.textSecondary, height: 1.5),
+          style: TextStyle(color: ShifaColors.textSecondary, height: 1.5),
         ),
         const SizedBox(height: 10),
         for (var i = 0; i < _rows.length; i++)

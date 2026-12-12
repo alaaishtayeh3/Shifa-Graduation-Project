@@ -175,7 +175,7 @@ class _ComparisonNotice extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.info_outline_rounded, color: ShifaColors.warning),
+        Icon(Icons.info_outline_rounded, color: ShifaColors.warning),
         const SizedBox(width: ShifaSpacing.sm),
         Expanded(
           child: Text(
@@ -236,7 +236,7 @@ class _PartialFailureNotice extends StatelessWidget {
             'تعذر جلب عروض دواء واحد أو أكثر. لم تُعتبر هذه الأدوية غير متوفرة، والنتائج المعروضة غير مكتملة.',
             'Could not load offers for one or more medicines. They are not marked unavailable, and the displayed results are incomplete.',
           ),
-          style: const TextStyle(
+          style: TextStyle(
             color: ShifaColors.warning,
             height: 1.45,
             fontSize: 12,

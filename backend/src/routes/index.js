@@ -3,6 +3,8 @@ const { Router } = require('express');
 const pool = require('../config/db');
 const alerts = require('./alerts');
 const assistant = require('./assistant');
+const complaints = require('./complaints');
+const content = require('./content');
 const auth = require('./auth');
 const donationReview = require('./donationReview');
 const donations = require('./donations');
@@ -14,6 +16,7 @@ const pharmacies = require('./pharmacies');
 const prescriptions = require('./prescriptions');
 const pharmacyAdmin = require('./pharmacyAdmin');
 const platformAdmin = require('./platformAdmin');
+const pharmacyApplications = require('./pharmacyApplications');
 const profile = require('./profile');
 
 const router = Router();
@@ -41,5 +44,8 @@ router.use('/alerts', alerts);
 router.use('/prescriptions', prescriptions);
 router.use('/pharmacy-admin', pharmacyAdmin);
 router.use('/platform-admin', platformAdmin);
+router.use('/complaints', complaints);
+router.use('/pharmacy-applications', pharmacyApplications);
+router.use('/', content);
 
 module.exports = router;

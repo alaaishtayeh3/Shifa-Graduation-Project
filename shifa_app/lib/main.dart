@@ -6,7 +6,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'app/app_router.dart';
 import 'app/app_routes.dart';
 import 'l10n/app_locale.dart';
+import 'services/app_theme.dart';
 import 'services/auth_session.dart';
+import 'services/cart_store.dart';
+import 'services/dose_reminder.dart';
+import 'services/favorites_store.dart';
 import 'theme_tokens.dart';
 
 void main() {
@@ -16,6 +20,10 @@ void main() {
   unawaited(AuthSession.instance.restoreSession());
   runApp(const MyApp());
   unawaited(AppLocale.instance.restore());
+  unawaited(AppTheme.instance.restore());
+  unawaited(CartStore.instance.restore());
+  unawaited(FavoritesStore.instance.restore());
+  unawaited(DoseReminder.instance.restore());
 }
 
 class MyApp extends StatelessWidget {
@@ -23,7 +31,7 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: AppLocale.instance,
+    listenable: Listenable.merge([AppLocale.instance, AppTheme.instance]),
     builder: (context, _) => LocaleScope(
       notifier: AppLocale.instance,
       child: MaterialApp(
@@ -34,7 +42,7 @@ class MyApp extends StatelessWidget {
         locale: AppLocale.instance.locale,
         supportedLocales: const [Locale('ar'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: ShifaTheme.light(),
+        theme: ShifaTheme.current(),
         initialRoute: const bool.fromEnvironment('SHIFA_CART_PREVIEW')
             ? AppRoutes.cartDesignPreview
             : AppRoutes.welcome,

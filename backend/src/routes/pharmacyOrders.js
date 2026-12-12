@@ -1,7 +1,7 @@
 const { Router } = require('express');
 
 const pool = require('../config/db');
-const { loadOrder } = require('../services/orders');
+const { loadOrder, moveStock } = require('../services/orders');
 const { awardPoints } = require('../services/rewards');
 
 // Mounted under /api/pharmacy-admin/orders, after the middleware that
@@ -99,36 +99,25 @@ router.patch('/:id/status', async (req, res, next) => {
         allowed,
       });
     }
-    // Counted stock is taken when the pharmacy confirms and given back if it then
-    // rejects the order. Medicines without a quantity are not counted.
     const takesStock = status === 'confirmed';
     const returnsStock = status === 'rejected' && ['confirmed', 'preparing'].includes(order.status);
 
     const conn = await pool.getConnection();
     try {
       await conn.beginTransaction();
+      // Someone else (the patient or the platform) may have changed the order meanwhile.
+      const [[current]] = await conn.query('SELECT status FROM orders WHERE id = ? FOR UPDATE', [order.id]);
+      if (current.status !== order.status) {
+        await conn.rollback();
+        return res.status(409).json({ error: 'The order changed, please reload it' });
+      }
       if (takesStock || returnsStock) {
-        for (const item of order.items) {
-          const [rows] = await conn.query(
-            'SELECT quantity FROM pharmacy_medicines WHERE pharmacy_id = ? AND medicine_id = ? FOR UPDATE',
-            [order.pharmacyId, item.medicineId],
-          );
-          const quantity = rows.length ? rows[0].quantity : null;
-          if (quantity === null) continue;
-
-          if (takesStock && quantity < item.quantity) {
-            await conn.rollback();
-            return res.status(409).json({
-              error: `Only ${quantity} of ${item.name} in stock, the order needs ${item.quantity}`,
-            });
-          }
-          const left = takesStock ? quantity - item.quantity : quantity + item.quantity;
-          // Running out makes the medicine unavailable; restocking makes it available again.
-          await conn.query(
-            `UPDATE pharmacy_medicines SET quantity = ?, available = ?
-              WHERE pharmacy_id = ? AND medicine_id = ?`,
-            [left, left > 0, order.pharmacyId, item.medicineId],
-          );
+        const short = await moveStock(conn, order, takesStock ? -1 : 1);
+        if (short) {
+          await conn.rollback();
+          return res.status(409).json({
+            error: `Only ${short.quantity} of ${short.name} in stock, the order needs ${short.needed}`,
+          });
         }
       }
       await conn.query('UPDATE orders SET status = ? WHERE id = ?', [status, order.id]);

@@ -44,17 +44,21 @@ class OrdersScreen extends StatelessWidget {
                       label: Text(context.tr('تحديث', 'Refresh')),
                     ),
                   ),
-                  for (final order in orders)
-                    _OrderTile(
-                      order: order,
-                      onTap: () async {
-                        await Navigator.of(context).pushNamed(
-                          AppRoutes.patientOrderDetail,
-                          arguments: order.id,
-                        );
-                        await reload();
-                      },
-                    ),
+                  CardGrid(
+                    children: [
+                      for (final order in orders)
+                        _OrderTile(
+                          order: order,
+                          onTap: () async {
+                            await Navigator.of(context).pushNamed(
+                              AppRoutes.patientOrderDetail,
+                              arguments: order.id,
+                            );
+                            await reload();
+                          },
+                        ),
+                    ],
+                  ),
                 ],
               );
             },
@@ -150,7 +154,7 @@ class _OrderTile extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               shekel(order.total),
-              style: const TextStyle(
+              style: TextStyle(
                 color: ShifaColors.primaryDark,
                 fontWeight: FontWeight.w800,
                 fontSize: 17,
