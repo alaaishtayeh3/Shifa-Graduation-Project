@@ -1,58 +1,55 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-
 import '../data/checkpoints.dart';
+import 'api_http.dart';
 import 'location_service.dart';
 
-/// Latest reports about checkpoints and roads. Screens take it as a parameter so
-/// tests can pass a fake.
+/// Latest checkpoint reports with positions. Screens take it as a parameter so tests can
+/// pass a fake.
 abstract class CheckpointStatusService {
-  /// Reports around Nablus, or null when the service cannot be reached.
-  Future<List<Checkpoint>?> nearNablus();
+  /// Checkpoints across the West Bank, or null when the reports cannot be reached.
+  Future<List<Checkpoint>?> latest();
 }
 
-/// Reads Palestine Data (https://live-api.zaidlab.xyz/docs/partner), which works
-/// the state out from public road-report channels. It is not an official source,
-/// it needs no key, and it asks to be credited wherever its data is shown.
-/// The request names a fixed point in Nablus, never the user's position.
-class PalestineDataStatusService implements CheckpointStatusService {
-  const PalestineDataStatusService();
-
-  static final _url = Uri.https('live-api.zaidlab.xyz', '/v2/checkpoints/nearby', {
-    'lat': '32.2211',
-    'lon': '35.2544',
-    'radius_km': '20',
-    'limit': '50',
-  });
+/// Asks the Shifa server, which gathers positions from Palestine Data
+/// (https://live-api.zaidlab.xyz) across the West Bank and lays the fresher status from
+/// the "رايح وين؟" app on top where the names match. Both ask to be credited.
+class ShifaRoadMapService implements CheckpointStatusService {
+  const ShifaRoadMapService();
 
   @override
-  Future<List<Checkpoint>?> nearNablus() async {
+  Future<List<Checkpoint>?> latest() async {
     try {
-      final response = await http.get(_url).timeout(const Duration(seconds: 20));
-      if (response.statusCode != 200) return null;
-      return parse(
-        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+      final json = await ApiHttp.send(
+        'GET',
+        '/roads/map',
+        auth: false,
+        // The server may need several seconds the first time it asks the whole West Bank.
+        timeout: const Duration(seconds: 45),
       );
+      return parse(json as Map<String, dynamic>);
     } catch (_) {
       return null;
     }
   }
 
   static List<Checkpoint> parse(Map<String, dynamic> json) => [
-    for (final row in (json['results'] as List).whereType<Map<String, dynamic>>())
+    for (final row
+        in (json['checkpoints'] as List? ?? const [])
+            .whereType<Map<String, dynamic>>())
       if (row['lat'] is num && row['lon'] is num && row['name'] is String)
         Checkpoint(
           row['name'] as String,
-          row['name_en'] as String? ?? row['name'] as String,
+          row['nameEn'] as String? ?? row['name'] as String,
           _point(row['lat'] as num, row['lon'] as num),
-          state: switch (row['flow']) {
+          state: switch (row['state']) {
             'open' => RoadState.open,
-            'congested' || 'slow' => RoadState.congested,
+            'congested' => RoadState.congested,
             'closed' => RoadState.closed,
             _ => RoadState.unknown,
           },
-          ageMinutes: (row['age_minutes'] as num?)?.round(),
+          ageMinutes: (row['ageMinutes'] as num?)?.round(),
+          entering: row['entering'] as String?,
+          leaving: row['leaving'] as String?,
+          fromRayeh: row['source'] == 'aweenrayeh',
         ),
   ];
 

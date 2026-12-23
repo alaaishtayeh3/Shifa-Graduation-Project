@@ -103,25 +103,46 @@ void main() {
       expect(find.text('التنبيهات'), findsOneWidget);
     });
 
-    testWidgets('desktop retains the full persistent destination list', (
-      tester,
-    ) async {
-      await pumpScreen(
-        tester,
-        const PatientShell(
-          title: 'Home',
-          selectedIndex: 0,
-          child: Text('Home content'),
-        ),
-        size: const Size(1200, 900),
-        language: 'en',
-      );
+    testWidgets(
+      'desktop keeps every destination, with the groups collapsible',
+      (tester) async {
+        await pumpScreen(
+          tester,
+          const PatientShell(
+            title: 'Home',
+            selectedIndex: 0,
+            child: Text('Home content'),
+          ),
+          // Tall enough for every destination: the sidebar scrolls on shorter windows.
+          size: const Size(1200, 1400),
+          language: 'en',
+        );
 
-      expect(find.byType(NavigationRail), findsNothing);
-      expect(find.widgetWithText(ListTile, 'My orders'), findsOneWidget);
-      expect(find.widgetWithText(ListTile, 'Notifications'), findsOneWidget);
-      expect(find.widgetWithText(ListTile, 'My account'), findsOneWidget);
-    });
+        expect(find.byType(NavigationRail), findsNothing);
+        // Only the group holding the current page starts open.
+        expect(find.widgetWithText(ListTile, 'Medicines'), findsOneWidget);
+        expect(
+          find.widgetWithText(ListTile, 'Child vaccinations'),
+          findsNothing,
+        );
+        for (final heading in [
+          'Your orders',
+          'Your health',
+          'Community',
+          'Your account',
+        ]) {
+          await tester.tap(find.text(heading));
+          await tester.pumpAndSettle();
+        }
+        expect(
+          find.widgetWithText(ListTile, 'Child vaccinations'),
+          findsOneWidget,
+        );
+        expect(find.widgetWithText(ListTile, 'My orders'), findsOneWidget);
+        expect(find.widgetWithText(ListTile, 'Notifications'), findsOneWidget);
+        expect(find.widgetWithText(ListTile, 'My account'), findsOneWidget);
+      },
+    );
   });
 
   group('administration navigation shell', () {

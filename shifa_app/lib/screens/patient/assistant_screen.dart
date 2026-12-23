@@ -69,8 +69,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
     setState(() => _busy = true);
     try {
       final answer = await request();
-      if (mounted)
+      if (mounted) {
         setState(() => _exchanges.insert(0, _Exchange(heading, answer)));
+      }
     } catch (error) {
       if (mounted) showError(context, error);
     } finally {
@@ -183,8 +184,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
                             ),
                             onChanged: (text) => setState(() {
                               _medicineField.text = text;
-                              if (_medicine != null && _medicine!.name != text)
+                              if (_medicine != null && _medicine!.name != text) {
                                 _medicine = null;
+                              }
                             }),
                           ),
                     ),

@@ -7,7 +7,10 @@ import '../../services/api_client.dart';
 import '../../services/cart_store.dart';
 import '../../theme_tokens.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/medicine_alternatives.dart';
+import '../../widgets/medicine_watch_button.dart';
 import '../../widgets/navigation/patient_shell.dart';
+import '../../widgets/visuals.dart';
 
 /// Catalog details are passed from the live medicine search; offers are loaded from the API.
 class MedicineDetailScreen extends StatelessWidget {
@@ -22,12 +25,27 @@ class MedicineDetailScreen extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        PageHeading(
-          title: medicine.name,
-          subtitle: context.tr(
-            'المعلومات المتاحة في كتالوج شفاء.',
-            'Information available in the Shifa catalog.',
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                top: 2,
+                bottom: ShifaSpacing.md,
+                end: ShifaSpacing.sm,
+              ),
+              child: CategoryThumb(category: medicine.category, size: 60),
+            ),
+            Expanded(
+              child: PageHeading(
+                title: medicine.name,
+                subtitle: context.tr(
+                  'المعلومات المتاحة في كتالوج شفاء.',
+                  'Information available in the Shifa catalog.',
+                ),
+              ),
+            ),
+          ],
         ),
         SectionCard(
           child: Column(
@@ -111,20 +129,32 @@ class MedicineDetailScreen extends StatelessWidget {
           ),
           builder: (context, offers, reload) {
             if (offers.isEmpty) {
-              return SectionCard(
-                child: Text(
-                  context.tr(
-                    'لا توجد عروض لهذا الدواء حاليًا.',
-                    'No offers for this medicine right now.',
+              return Column(
+                children: [
+                  SectionCard(
+                    child: Text(
+                      context.tr(
+                        'لا توجد عروض لهذا الدواء حاليًا.',
+                        'No offers for this medicine right now.',
+                      ),
+                    ),
                   ),
-                ),
+                  MedicineWatchButton(medicineId: medicine.id),
+                ],
               );
             }
+            // The cheapest offer that can actually be bought gets a badge.
+            final buyable = offers.where((o) => o.canAddToCart && o.price != null);
+            final cheapest = buyable.length > 1
+                ? buyable.reduce((a, b) => a.price! <= b.price! ? a : b)
+                : null;
             return Column(
               children: [
+                if (buyable.isEmpty) MedicineWatchButton(medicineId: medicine.id),
                 for (final offer in offers)
                   _MedicineOfferCard(
                     offer: offer,
+                    isCheapest: identical(offer, cheapest),
                     onAdd: () {
                       if (!offer.canAddToCart) return;
                       CartStore.instance.addOrIncrement(
@@ -151,6 +181,7 @@ class MedicineDetailScreen extends StatelessWidget {
           icon: const Icon(Icons.compare_arrows_rounded),
           label: Text(context.tr('مقارنة جميع العروض', 'Compare all offers')),
         ),
+        MedicineAlternatives(medicine: medicine),
       ],
     ),
   );
@@ -202,10 +233,15 @@ class _InfoRow extends StatelessWidget {
 }
 
 class _MedicineOfferCard extends StatelessWidget {
-  const _MedicineOfferCard({required this.offer, required this.onAdd});
+  const _MedicineOfferCard({
+    required this.offer,
+    required this.onAdd,
+    this.isCheapest = false,
+  });
 
   final _MedicineOfferData offer;
   final VoidCallback onAdd;
+  final bool isCheapest;
 
   @override
   Widget build(BuildContext context) => SectionCard(
@@ -247,17 +283,28 @@ class _MedicineOfferCard extends StatelessWidget {
                         ?.copyWith(color: ShifaColors.textSecondary),
                   ),
                   const SizedBox(height: ShifaSpacing.xs),
-                  StatusChip(
-                    label: offer.available == null
-                        ? context.tr('التوفر غير معروف', 'Availability unknown')
-                        : offer.available!
-                        ? context.tr('متوفر', 'Available')
-                        : context.tr('غير متوفر', 'Unavailable'),
-                    color: offer.available == null
-                        ? ShifaColors.warning
-                        : offer.available!
-                        ? ShifaColors.success
-                        : ShifaColors.error,
+                  Wrap(
+                    spacing: ShifaSpacing.xs,
+                    runSpacing: ShifaSpacing.xs,
+                    children: [
+                      StatusChip(
+                        label: offer.available == null
+                            ? context.tr('التوفر غير معروف', 'Availability unknown')
+                            : offer.available!
+                            ? context.tr('متوفر', 'Available')
+                            : context.tr('غير متوفر', 'Unavailable'),
+                        color: offer.available == null
+                            ? ShifaColors.warning
+                            : offer.available!
+                            ? ShifaColors.success
+                            : ShifaColors.error,
+                      ),
+                      if (isCheapest)
+                        StatusChip(
+                          label: context.tr('الأرخص', 'Cheapest'),
+                          color: ShifaColors.info,
+                        ),
+                    ],
                   ),
                 ],
               ),

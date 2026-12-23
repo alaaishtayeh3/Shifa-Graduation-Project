@@ -50,11 +50,12 @@ class ApiHttp {
     Map<String, String?>? query,
     Object? body,
     bool auth = true,
+    Duration? timeout,
   }) async {
     final request = http.Request(method, _uri(path, query));
     request.headers.addAll(_headers(auth: auth, json: body != null));
     if (body != null) request.body = jsonEncode(body);
-    final response = await _run(request);
+    final response = await _run(request, timeout: timeout);
     return _decode(response);
   }
 
@@ -67,6 +68,7 @@ class ApiHttp {
     required Uint8List bytes,
     required String filename,
     required String contentType,
+    Duration? timeout,
   }) async {
     final request = http.MultipartRequest('POST', _uri(path));
     request.headers.addAll(_headers(auth: true));
@@ -79,7 +81,7 @@ class ApiHttp {
         contentType: MediaType.parse(contentType),
       ),
     );
-    final response = await _run(request);
+    final response = await _run(request, timeout: timeout);
     return _decode(response);
   }
 
@@ -106,9 +108,10 @@ class ApiHttp {
     };
   }
 
-  static Future<http.Response> _run(http.BaseRequest request) async {
+  /// [timeout] overrides the usual 20 seconds, for the few calls that are slow by nature.
+  static Future<http.Response> _run(http.BaseRequest request, {Duration? timeout}) async {
     try {
-      return await http.Response.fromStream(await client.send(request)).timeout(_timeout);
+      return await http.Response.fromStream(await client.send(request)).timeout(timeout ?? _timeout);
     } on TimeoutException {
       throw const ApiException('انتهت مهلة الاتصال بالخادم.');
     } catch (_) {

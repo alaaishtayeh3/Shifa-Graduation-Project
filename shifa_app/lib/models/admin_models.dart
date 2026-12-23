@@ -373,6 +373,39 @@ class PlatformStats {
   final int openComplaints;
 }
 
+/// An "I forgot my password" request waiting for an administrator.
+class PasswordResetRequest {
+  const PasswordResetRequest({
+    required this.id,
+    required this.user,
+    this.phone,
+    this.contact,
+    this.createdAt,
+  });
+
+  factory PasswordResetRequest.fromJson(Map<String, dynamic> json) =>
+      PasswordResetRequest(
+        id: asInt(json['id']),
+        user: AdminUser(
+          id: asInt(json['userId']),
+          name: asString(json['name']),
+          email: asString(json['email']),
+          role: asString(json['role']),
+        ),
+        phone: asStringOrNull(json['phone']),
+        contact: asStringOrNull(json['contact']),
+        createdAt: asDateTime(json['createdAt']),
+      );
+
+  final int id;
+  final AdminUser user;
+
+  /// The phone saved on the account, and the one typed in the request.
+  final String? phone;
+  final String? contact;
+  final DateTime? createdAt;
+}
+
 class AdminUser {
   const AdminUser({
     required this.id,

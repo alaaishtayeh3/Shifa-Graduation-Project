@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/social_providers.dart';
 import '../models/user_profile.dart';
 import 'api_client.dart';
+import 'api_http.dart';
 
 enum AuthSessionStatus { restoring, signedOut, signedIn, error }
 
@@ -167,7 +168,10 @@ class AuthSession extends ChangeNotifier {
       _signInWith(() => _socialApi.loginWithGoogle(idToken), rememberMe);
 
   /// [accessToken] is the access token Facebook Login gave the app.
-  Future<void> signInWithFacebook(String accessToken, {bool rememberMe = true}) =>
+  Future<void> signInWithFacebook(
+    String accessToken, {
+    bool rememberMe = true,
+  }) =>
       _signInWith(() => _socialApi.loginWithFacebook(accessToken), rememberMe);
 
   /// Which social buttons the server supports. Nothing is offered if it cannot be asked.
@@ -208,7 +212,8 @@ class AuthSession extends ChangeNotifier {
       _status = AuthSessionStatus.signedOut;
       rethrow;
     } catch (_) {
-      _errorMessage = 'تعذّر إكمال تسجيل الدخول. تحقق من الاتصال وتخزين الجلسة.';
+      _errorMessage =
+          'تعذّر إكمال تسجيل الدخول. تحقق من الاتصال وتخزين الجلسة.';
       _status = AuthSessionStatus.signedOut;
       rethrow;
     } finally {
@@ -250,6 +255,23 @@ class AuthSession extends ChangeNotifier {
       _busy = false;
       notifyListeners();
     }
+  }
+
+  /// Ends every other session of this account. The server answers with a new
+  /// token for this device, kept the same way the old one was.
+  Future<void> signOutEverywhere() async {
+    final current = _activeToken;
+    if (current == null) return;
+    final answer = await ApiHttp.send('POST', '/profile/sign-out-everywhere');
+    final fresh = answer is Map ? answer['token'] : null;
+    if (fresh is! String || fresh.isEmpty) {
+      throw const ApiException('Unexpected answer from the server.');
+    }
+    final stored = await _tokenStorage.read();
+    if (stored != null && stored.isNotEmpty) await _tokenStorage.write(fresh);
+    _activeToken = fresh;
+    _scheduleExpiryCheck(fresh);
+    notifyListeners();
   }
 
   Future<void> signOut() async {

@@ -1,9 +1,10 @@
 const { Router } = require('express');
+const stock = require('../services/stockForecast');
 
 const pool = require('../config/db');
 const { requireAuth, requireRole } = require('../middleware/auth');
 const { loadPharmacy } = require('../services/pharmacies');
-const { isValidDate } = require('../services/time');
+const { isValidDate, palestineNow, addDays } = require('../services/time');
 
 const router = Router();
 
@@ -205,6 +206,43 @@ router.get('/inventory', async (req, res, next) => {
       [req.pharmacy.id],
     );
     res.json(rows.map((r) => ({ ...r, price: Number(r.price), available: !!r.available })));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/pharmacy-admin/inventory/forecast
+// For each medicine in stock: what patients ordered in the last 7 and 30 days (orders not
+// rejected or cancelled), the daily rate, and when the recorded quantity would run out.
+router.get('/inventory/forecast', async (req, res, next) => {
+  try {
+    const today = palestineNow().date;
+    const from30 = addDays(today, -(stock.WINDOW_DAYS - 1));
+    const from7 = addDays(today, -(stock.RECENT_DAYS - 1));
+    const [rows] = await pool.query(
+      `SELECT m.id AS medicineId, m.name, m.strength, pm.quantity, pm.available,
+              pm.low_stock_threshold AS lowStockThreshold,
+              COALESCE(SUM(CASE WHEN DATE(o.created_at) >= ? THEN oi.quantity END), 0) AS sold7,
+              COALESCE(SUM(oi.quantity), 0) AS sold30
+         FROM pharmacy_medicines pm
+         JOIN medicines m ON m.id = pm.medicine_id
+         LEFT JOIN order_items oi ON oi.medicine_id = pm.medicine_id
+          AND oi.order_id IN (SELECT id FROM orders WHERE pharmacy_id = ? AND status NOT IN ('rejected', 'cancelled')
+                                AND DATE(created_at) >= ?)
+         LEFT JOIN orders o ON o.id = oi.order_id
+        WHERE pm.pharmacy_id = ?
+        GROUP BY m.id, m.name, m.strength, pm.quantity, pm.available, pm.low_stock_threshold`,
+      [from7, req.pharmacy.id, from30, req.pharmacy.id],
+    );
+    const items = stock.forecast(rows, today, addDays);
+    const count = (level) => items.filter((i) => i.level === level).length;
+    res.json({
+      today,
+      windowDays: stock.WINDOW_DAYS,
+      recentDays: stock.RECENT_DAYS,
+      summary: { out: count('out'), critical: count('critical'), soon: count('soon'), unknown: count('unknown') },
+      items,
+    });
   } catch (err) {
     next(err);
   }

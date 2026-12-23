@@ -7,6 +7,7 @@ import '../../models/json_helpers.dart';
 import '../../models/pharmacy_profile.dart';
 import '../../services/cart_store.dart';
 import '../../services/patient_api.dart';
+import '../../services/pending_prescription.dart';
 import '../../theme_tokens.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/navigation/patient_shell.dart';
@@ -146,6 +147,24 @@ class _CheckoutFormState extends State<_CheckoutForm> {
             (medicineId: int.parse(item.medicine.id), quantity: item.quantity),
         ],
       );
+      // A prescription read on the "Read a prescription" page goes with the order it fed.
+      var attached = false;
+      final pending = PendingPrescription.instance;
+      final file = pending.file;
+      if (order.needsPrescription &&
+          file != null &&
+          pending.coversAny(widget.items.map((i) => i.medicine.id))) {
+        try {
+          await OrdersApi.uploadPrescription(
+            order.id,
+            bytes: file.bytes,
+            filename: file.name,
+          );
+          attached = true;
+        } catch (_) {
+          // The order exists; the patient can upload the prescription on the order page.
+        }
+      }
       widget.cart.removePharmacy(
         pharmacyId: widget.pharmacy.id,
         pharmacyName: widget.items.first.pharmacyName,
@@ -154,7 +173,12 @@ class _CheckoutFormState extends State<_CheckoutForm> {
       if (!mounted) return;
       showMessage(
         context,
-        order.needsPrescription
+        attached
+            ? context.tr(
+                'تم إنشاء الطلب وإرفاق الوصفة التي قرأتها. ستراجعها الصيدلية قبل التجهيز.',
+                'Order created with the prescription you had read attached. The pharmacy will review it first.',
+              )
+            : order.needsPrescription
             ? context.tr(
                 'تم إنشاء الطلب. ارفع الوصفة الطبية لتبدأ الصيدلية بتجهيزه.',
                 'Order created. Upload your prescription so the pharmacy can start.',
@@ -338,10 +362,17 @@ class _CheckoutFormState extends State<_CheckoutForm> {
                   const SizedBox(width: ShifaSpacing.sm),
                   Expanded(
                     child: Text(
-                      context.tr(
-                        'يحتوي الطلب على دواء يتطلب وصفة. بعد إرسال الطلب سيُطلب منك رفع الوصفة لتراجعها الصيدلية.',
-                        'This order has a medicine that needs a prescription. After sending it you will be asked to upload the prescription for the pharmacy to review.',
-                      ),
+                      PendingPrescription.instance.coversAny(
+                            widget.items.map((i) => i.medicine.id),
+                          )
+                          ? context.tr(
+                              'يحتوي الطلب على دواء يتطلب وصفة. سنرفق الوصفة التي قرأتها بهذا الطلب تلقائيًا لتراجعها الصيدلية.',
+                              'This order has a medicine that needs a prescription. The prescription you had read will be attached automatically for the pharmacy to review.',
+                            )
+                          : context.tr(
+                              'يحتوي الطلب على دواء يتطلب وصفة. بعد إرسال الطلب سيُطلب منك رفع الوصفة لتراجعها الصيدلية.',
+                              'This order has a medicine that needs a prescription. After sending it you will be asked to upload the prescription for the pharmacy to review.',
+                            ),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: ShifaColors.textPrimary,
                         height: 1.5,

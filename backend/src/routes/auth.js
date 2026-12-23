@@ -1,7 +1,6 @@
 const { Router } = require('express');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 
 const pool = require('../config/db');
 const { requireAuth } = require('../middleware/auth');
@@ -32,11 +31,7 @@ const perEmail = rateLimit({
 // as a wrong password and the response time does not reveal which emails exist.
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10);
 
-function signToken(user) {
-  return jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, {
-    expiresIn: '7d',
-  });
-}
+const { signToken } = require('../services/tokens');
 
 function publicUser(u) {
   return { id: u.id, name: u.name, email: u.email, role: u.role };
@@ -93,6 +88,43 @@ router.post('/login', perDevice, perEmail, async (req, res, next) => {
 // GET /api/auth/providers
 // Which social sign-in buttons work on this server (the ids are public, safe to expose).
 router.get('/providers', (req, res) => res.json(socialAuth.providers()));
+
+// POST /api/auth/password-reset-requests  { email, contact? }
+// Sends "I forgot my password" to the platform administrators. The answer is the same
+// whether or not the email has an account, so it cannot be used to find out who is registered.
+const resetRequests = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: Number(process.env.RESET_REQUEST_RATE_LIMIT_MAX) || 5,
+  message: 'Too many requests from this device, please try again later',
+});
+router.post('/password-reset-requests', resetRequests, perEmail, async (req, res, next) => {
+  try {
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const contact = typeof req.body?.contact === 'string' ? req.body.contact.trim().slice(0, 120) : '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 190) {
+      return res.status(400).json({ error: 'A valid email is required' });
+    }
+    const [[user]] = await pool.query(
+      'SELECT id FROM users WHERE email = ? AND deleted_at IS NULL',
+      [email],
+    );
+    if (user) {
+      const [open] = await pool.query(
+        'UPDATE password_reset_requests SET contact = COALESCE(?, contact), created_at = NOW() WHERE user_id = ? AND handled_at IS NULL',
+        [contact || null, user.id],
+      );
+      if (!open.affectedRows) {
+        await pool.query(
+          'INSERT INTO password_reset_requests (user_id, contact) VALUES (?, ?)',
+          [user.id, contact || null],
+        );
+      }
+    }
+    res.status(202).json({ received: true });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Finds the user for a verified Google/Facebook account, linking or creating one if needed.
 async function userForIdentity(provider, identity) {

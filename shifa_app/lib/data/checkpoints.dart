@@ -14,6 +14,9 @@ class Checkpoint {
     this.position, {
     this.state = RoadState.unknown,
     this.ageMinutes,
+    this.entering,
+    this.leaving,
+    this.fromRayeh = false,
   });
 
   final String arabicName;
@@ -23,6 +26,13 @@ class Checkpoint {
 
   /// How old the report was when it was fetched.
   final int? ageMinutes;
+
+  /// The status of each direction as the "رايح وين؟" app wrote it, for example "سالك".
+  final String? entering;
+  final String? leaving;
+
+  /// True when the status comes from "رايح وين؟" rather than Palestine Data.
+  final bool fromRayeh;
 }
 
 /// The fixed checkpoints with the live reports laid over them. A report within
@@ -49,6 +59,9 @@ List<Checkpoint> withReports(
         checkpoint.position,
         state: report.state,
         ageMinutes: report.ageMinutes,
+        entering: report.entering,
+        leaving: report.leaving,
+        fromRayeh: report.fromRayeh,
       ),
     );
   }
@@ -78,10 +91,11 @@ const nablusCheckpoints = [
     latitude: 32.21508,
     longitude: 35.17977,
   )),
-  Checkpoint('حاجز غرب نابلس 2 (بلا اسم)', 'Unnamed checkpoint west of Nablus 2', (
-    latitude: 32.20770,
-    longitude: 35.16294,
-  )),
+  Checkpoint(
+    'حاجز غرب نابلس 2 (بلا اسم)',
+    'Unnamed checkpoint west of Nablus 2',
+    (latitude: 32.20770, longitude: 35.16294),
+  ),
 ];
 
 /// The checkpoints within [withinMetres] of the road described by [path].

@@ -61,6 +61,13 @@ function run(file) {
     env: {
       ...process.env,
       PORT: String(PORT),
+      // Never call the real model from tests; a small daily limit lets the suite check it.
+      AI_PROVIDER: 'demo',
+      // Never call the real checkpoint service from tests.
+      AWEENRAYEH_API_KEY: '',
+      // Never ask the real Palestine Data service from tests: this address refuses at once.
+      PALESTINE_DATA_BASE_URL: 'http://127.0.0.1:9',
+      AI_DAILY_LIMIT: '6',
       AUTH_RATE_LIMIT_MAX: '100000',
       AUTH_EMAIL_RATE_LIMIT_MAX: '100000',
       // Fake Google/Facebook, served by tests/social-auth.e2e.js on port 3301.

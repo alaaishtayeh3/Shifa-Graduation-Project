@@ -16,6 +16,7 @@ import 'package:shifa_app/screens/platform_admin/overview_screen.dart';
 import 'package:shifa_app/services/admin_api.dart';
 import 'package:shifa_app/services/api_client.dart';
 import 'package:shifa_app/widgets/admin_widgets.dart';
+import 'package:shifa_app/widgets/async_states.dart';
 
 import 'support/test_support.dart';
 
@@ -181,6 +182,7 @@ Map<String, dynamic> _donation({String status = 'pending_review'}) => {
 /// Everything the pharmacy dashboard asks for when it opens.
 FakeServer _pharmacyServer() => FakeServer()
   ..on('GET', '/pharmacy-admin/pharmacy', json: pharmacyJson())
+  ..on('GET', '/pharmacy-admin/inventory/forecast', json: {'windowDays': 30, 'recentDays': 7, 'items': []})
   ..on(
     'GET',
     '/pharmacy-admin/alerts',
@@ -988,6 +990,63 @@ void main() {
     );
 
     testWidgets(
+      'stock: the forecast warns before a medicine runs out and opens it to restock',
+      (tester) async {
+        await signInAs('pharmacy_admin');
+        _pharmacyServer()
+          ..on('GET', '/pharmacy-admin/inventory', json: [
+            {
+              'medicineId': 1,
+              'name': 'باراسيتامول',
+              'genericName': 'Paracetamol',
+              'strength': '500 ملغ',
+              'price': 8.5,
+              'available': true,
+              'quantity': 4,
+              'lowStockThreshold': 5,
+              'expiryDate': null,
+            },
+          ])
+          ..on('GET', '/pharmacy-admin/inventory/forecast', json: {
+            'windowDays': 30,
+            'recentDays': 7,
+            'items': [
+              {
+                'medicineId': 1, 'name': 'باراسيتامول', 'strength': '500 ملغ', 'quantity': 4, 'sold7': 7, 'sold30': 15,
+                'dailyRate': 0.75, 'daysLeft': 5, 'runOutDate': '2026-12-29', 'trend': 'rising', 'suggestedReorder': 19, 'level': 'critical',
+              },
+              {
+                'medicineId': 2, 'name': 'فيتامين C', 'strength': null, 'quantity': 90, 'sold7': 1, 'sold30': 2,
+                'dailyRate': 0.1, 'daysLeft': 900, 'runOutDate': '2029-06-01', 'trend': 'steady', 'suggestedReorder': 0, 'level': 'ok',
+              },
+            ],
+          });
+        await pumpScreen(tester, const PharmacistDashboardScreen());
+        await _openTab(tester, 'المخزون');
+
+        expect(find.text('توقّع نفاد المخزون'), findsOneWidget);
+        expect(find.text('ينفد خلال 5 يوم'), findsOneWidget);
+        expect(find.text('الطلب يزداد'), findsOneWidget);
+        expect(find.textContaining('اطلب حوالي 19'), findsOneWidget);
+        expect(find.textContaining('فيتامين C'), findsNothing);
+        await tester.tap(find.text('تحديث الكمية'));
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(TextFormField, 'الكمية (اختياري)'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'stock: the forecast says when nothing is running out',
+      (tester) async {
+        await signInAs('pharmacy_admin');
+        _pharmacyServer().on('GET', '/pharmacy-admin/inventory', json: []);
+        await pumpScreen(tester, const PharmacistDashboardScreen());
+        await _openTab(tester, 'المخزون');
+        expect(find.text('لا يُتوقع نفاد أي دواء خلال أسبوعين.'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
       'stock: clearing the quantity tells the server to stop counting',
       (tester) async {
         await signInAs('pharmacy_admin');
@@ -1180,7 +1239,7 @@ void main() {
 
       await _pumpWithoutSettling(tester, _hosted(const ReportsView(platform: false)));
       expect(find.text('Pharmacy reports'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsWidgets);
+      expect(find.byType(LoadingBlock), findsWidgets);
 
       summaryResponse.complete(_jsonResponse(_summary()));
       await tester.pumpAndSettle();
@@ -1327,7 +1386,7 @@ void main() {
 
       await _pumpWithoutSettling(tester, _hosted(const DonationReviewView()));
       expect(find.text('Donation review'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(LoadingBlock), findsOneWidget);
 
       response.complete(_jsonResponse([]));
       await tester.pumpAndSettle();

@@ -14,6 +14,8 @@ const {
   DISCLAIMER,
   PERSONAL_CAUTION,
 } = require('../services/assistant');
+const herbs = require('../services/herbs');
+const ai = require('../services/healthAssistant');
 
 // The medicine information assistant. It only quotes official FDA drug labels (openFDA);
 // it never writes medical text of its own.
@@ -147,6 +149,80 @@ router.post('/ask', async (req, res, next) => {
         ...(personal ? { caution: PERSONAL_CAUTION } : {}),
       }),
     );
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/assistant/herbs  -> the herbs and foods the check knows by name
+router.get('/herbs', (req, res) => {
+  res.json(herbs.HERBS.map(({ id, ar, en }) => ({ id, ar, en })));
+});
+
+// POST /api/assistant/herbs  { medicineId | name, herbs: ['ginkgo', ...], explain?, language? }
+// Searches the medicine's whole official label for each herb by name. It reports what the
+// label says and where; a herb the label does not name is "not mentioned", never "safe".
+// With explain: true the AI assistant (when set up) restates the found sentences in plain words.
+router.post('/herbs', async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const ids = Array.isArray(body.herbs) ? [...new Set(body.herbs.filter((h) => typeof h === 'string'))] : [];
+    if (!ids.length || ids.length > 8 || ids.some((id) => !herbs.HERBS.some((h) => h.id === id))) {
+      return res.status(400).json({ error: `herbs must list 1 to 8 of: ${herbs.HERBS.map((h) => h.id).join(', ')}` });
+    }
+    const language = body.language === 'en' ? 'en' : 'ar';
+    const target = await resolveName(body, res);
+    if (!target) return;
+
+    let found;
+    try {
+      found = await fetchLabel(target.query);
+    } catch (err) {
+      if (!(err instanceof OpenFdaError)) throw err;
+      if (err.kind === 'not_found') {
+        return res.status(404).json({
+          error: `No official FDA label was found for "${target.query}". Try the English generic name.`,
+        });
+      }
+      return res.status(503).json({ error: err.message });
+    }
+
+    const result = herbs.checkLabel(found.label, ids);
+    const out = {
+      medicine: { name: target.displayName, searchedAs: found.term },
+      source: {
+        name: 'U.S. FDA drug label, via openFDA',
+        url: 'https://open.fda.gov/apis/drug/label/',
+        labelEffectiveDate: found.label.effective_time || null,
+        retrievedAt: found.retrievedAt,
+      },
+      disclaimer: DISCLAIMER,
+      ...result,
+    };
+
+    if (body.explain === true && result.results.some((r) => r.mentioned)) {
+      if (ai.provider() === 'demo') {
+        out.explanation = null;
+        out.explanationNote = 'The AI assistant is not set up, so only the label sentences are shown.';
+      } else if (!ai.takeQuota(req.user.id)) {
+        return res.status(429).json({ error: 'You have used today\'s assistant questions. Try again tomorrow.' });
+      } else {
+        try {
+          const answer = await ai.reply({
+            quick: true,
+            messages: [{ role: 'user', content: language === 'en' ? 'Explain what the label says.' : 'اشرح لي ما تقوله النشرة.' }],
+            language,
+            extra: herbs.explainBrief(found.term, result, language),
+          });
+          out.explanation = answer.refused ? null : answer.reply;
+        } catch (err) {
+          if (!(err instanceof ai.AssistantError)) throw err;
+          out.explanation = null;
+          out.explanationNote = 'The AI assistant could not answer right now, so only the label sentences are shown.';
+        }
+      }
+    }
+    res.json(out);
   } catch (err) {
     next(err);
   }

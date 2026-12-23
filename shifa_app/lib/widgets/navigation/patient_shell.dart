@@ -6,6 +6,7 @@ import '../../services/app_theme.dart';
 import '../../theme_tokens.dart';
 import '../admin/admin_shell.dart' show AdminColors;
 import '../common_widgets.dart';
+import '../motion.dart';
 
 class PatientShell extends StatelessWidget {
   const PatientShell({
@@ -106,21 +107,95 @@ class PatientShell extends StatelessWidget {
       Icons.spa_outlined,
       AppRoutes.patientHealthProducts,
     ),
+    _PatientDestination(
+      'تطعيمات الأطفال',
+      'Child vaccinations',
+      Icons.vaccines_outlined,
+      AppRoutes.patientVaccinations,
+    ),
+    _PatientDestination(
+      'منتدى الصحة',
+      'Health forum',
+      Icons.forum_outlined,
+      AppRoutes.patientForum,
+    ),
+    _PatientDestination(
+      'صندوق أدويتي',
+      'My medicine box',
+      Icons.medical_services_outlined,
+      AppRoutes.patientHomeMedicines,
+    ),
+    _PatientDestination(
+      'المساعد الصحي',
+      'Health assistant',
+      Icons.health_and_safety_outlined,
+      AppRoutes.patientHealthAssistant,
+    ),
+    _PatientDestination(
+      'حالة الحواجز',
+      'Checkpoints',
+      Icons.traffic_outlined,
+      AppRoutes.patientCheckpoints,
+    ),
+    _PatientDestination(
+      'مساعد الوجبات',
+      'Meal assistant',
+      Icons.restaurant_outlined,
+      AppRoutes.patientMealAssistant,
+    ),
+    _PatientDestination(
+      'قراءة الوصفة',
+      'Read a prescription',
+      Icons.document_scanner_outlined,
+      AppRoutes.patientPrescriptionReader,
+    ),
+    _PatientDestination(
+      'قياساتي الصحية',
+      'My health readings',
+      Icons.monitor_heart_outlined,
+      AppRoutes.patientHealthReadings,
+    ),
+    _PatientDestination(
+      'تقريري الشهري',
+      'My monthly report',
+      Icons.insert_chart_outlined_rounded,
+      AppRoutes.patientHealthReport,
+    ),
   ];
 
   /// How the sidebar groups the destinations: heading and their numbers.
   static const _groups = <(String, String, List<int>)>[
-    ('تصفّح', 'Browse', [0, 1, 2, 13]),
-    ('طلباتك', 'Your orders', [7, 8]),
-    ('صحتك', 'Your health', [9, 4, 10, 12]),
-    ('المجتمع', 'Community', [3, 5]),
+    ('تصفّح', 'Browse', [0, 1, 2, 18, 13]),
+    ('طلباتك', 'Your orders', [7, 8, 20]),
+    ('صحتك', 'Your health', [17, 19, 21, 22, 9, 16, 14, 4, 10, 12]),
+    ('المجتمع', 'Community', [15, 3, 5]),
     ('حسابك', 'Your account', [11, 6]),
   ];
 
   static const _mobileDestinations = [0, 1, 2, 7];
 
   // What the "More" sheet on phones lists (everything not in the bottom bar).
-  static const _moreDestinations = [8, 9, 10, 11, 12, 13, 3, 4, 5, 6];
+  static const _moreDestinations = [
+    8,
+    20,
+    18,
+    17,
+    19,
+    9,
+    21,
+    22,
+    14,
+    16,
+    15,
+    10,
+    11,
+    12,
+    13,
+    3,
+    4,
+    5,
+    6,
+  ];
 
   int get _compactSelectedIndex {
     final primaryIndex = _mobileDestinations.indexOf(selectedIndex);
@@ -165,16 +240,43 @@ class PatientShell extends StatelessWidget {
                   ),
                 ),
               ),
-              for (final index in _moreDestinations)
-                ListTile(
-                  leading: Icon(_destinations[index].icon, color: shifaGreen),
-                  title: Text(_destinations[index].label(context)),
-                  selected: selectedIndex == index,
-                  onTap: () {
-                    Navigator.of(sheetContext).pop();
-                    _navigate(context, index);
-                  },
-                ),
+              for (final (arabic, english, indexes) in _groups)
+                if (indexes.any(_moreDestinations.contains)) ...[
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(
+                      20,
+                      10,
+                      20,
+                      2,
+                    ),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        context.tr(arabic, english),
+                        style: TextStyle(
+                          color: shifaMuted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  for (final index in indexes)
+                    if (_moreDestinations.contains(index))
+                      ListTile(
+                        dense: true,
+                        leading: Icon(
+                          _destinations[index].icon,
+                          color: shifaGreen,
+                        ),
+                        title: Text(_destinations[index].label(context)),
+                        selected: selectedIndex == index,
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          _navigate(context, index);
+                        },
+                      ),
+                ],
               ListenableBuilder(
                 listenable: AppTheme.instance,
                 builder: (context, _) => SwitchListTile(
@@ -205,7 +307,7 @@ class PatientShell extends StatelessWidget {
       ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 1120),
-        child: child,
+        child: Reveal(child: child),
       ),
     ),
   );
@@ -312,41 +414,12 @@ class PatientShell extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 children: [
-                  for (final (arabic, english, indexes) in _groups) ...[
-                    Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        12,
-                        8,
-                        12,
-                        2,
-                      ),
-                      child: Text(
-                        context.tr(arabic, english),
-                        style: const TextStyle(
-                          color: AdminColors.sidebarMuted,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    for (final index in indexes)
-                      ListTile(
-                        dense: true,
-                        visualDensity: const VisualDensity(vertical: -4),
-                        leading: Icon(_destinations[index].icon, size: 20),
-                        title: Text(_destinations[index].label(context)),
-                        selected: selectedIndex == index,
-                        iconColor: AdminColors.sidebarText,
-                        textColor: AdminColors.sidebarText,
-                        selectedColor: AdminColors.sidebarAccent,
-                        selectedTileColor: AdminColors.sidebarHover,
-                        hoverColor: AdminColors.sidebarHover,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        onTap: () => _navigate(context, index),
-                      ),
-                  ],
+                  _SidebarGroups(
+                    groups: _groups,
+                    destinations: _destinations,
+                    selectedIndex: selectedIndex,
+                    onSelect: (index) => _navigate(context, index),
+                  ),
                 ],
               ),
             ),
@@ -479,6 +552,90 @@ class PatientShell extends StatelessWidget {
         ),
       );
     },
+  );
+}
+
+/// The sidebar's groups. Only the group holding the current page (and the first one) start
+/// open, so the list stays short; the rest open with a tap.
+class _SidebarGroups extends StatefulWidget {
+  const _SidebarGroups({
+    required this.groups,
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onSelect,
+  });
+
+  final List<(String, String, List<int>)> groups;
+  final List<_PatientDestination> destinations;
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+
+  @override
+  State<_SidebarGroups> createState() => _SidebarGroupsState();
+}
+
+class _SidebarGroupsState extends State<_SidebarGroups> {
+  late final Set<int> _open = {
+    0,
+    for (var i = 0; i < widget.groups.length; i++)
+      if (widget.groups[i].$3.contains(widget.selectedIndex)) i,
+  };
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (var g = 0; g < widget.groups.length; g++) ...[
+        InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => setState(() {
+            if (!_open.remove(g)) _open.add(g);
+          }),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    context.tr(widget.groups[g].$1, widget.groups[g].$2),
+                    style: const TextStyle(
+                      color: AdminColors.sidebarMuted,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Icon(
+                  _open.contains(g)
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  size: 18,
+                  color: AdminColors.sidebarMuted,
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_open.contains(g))
+          for (final index in widget.groups[g].$3)
+            ListTile(
+              dense: true,
+              visualDensity: const VisualDensity(vertical: -4),
+              leading: Icon(widget.destinations[index].icon, size: 20),
+              title: Text(widget.destinations[index].label(context)),
+              selected: widget.selectedIndex == index,
+              iconColor: AdminColors.sidebarText,
+              textColor: AdminColors.sidebarText,
+              selectedColor: AdminColors.sidebarAccent,
+              selectedTileColor: AdminColors.sidebarHover,
+              hoverColor: AdminColors.sidebarHover,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              onTap: () => widget.onSelect(index),
+            ),
+      ],
+    ],
   );
 }
 

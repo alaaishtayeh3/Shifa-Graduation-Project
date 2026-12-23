@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shifa_app/models/cart_item.dart';
 import 'package:shifa_app/models/medicine.dart';
 import 'package:shifa_app/models/reminder.dart';
+import 'package:shifa_app/screens/patient/account_screen.dart';
 import 'package:shifa_app/screens/patient/checkout_screen.dart';
 import 'package:shifa_app/screens/patient/delete_account_screen.dart';
 import 'package:shifa_app/screens/patient/family_medication_organizer_screen.dart';
@@ -13,6 +14,8 @@ import 'package:shifa_app/screens/patient/health_products_screen.dart';
 import 'package:shifa_app/screens/patient/interaction_check_screen.dart';
 import 'package:shifa_app/screens/patient/password_reset_screen.dart';
 import 'package:shifa_app/screens/patient/pharmacy_directory_screen.dart';
+import 'package:shifa_app/screens/patient/privacy_screen.dart';
+import 'package:shifa_app/services/auth_session.dart';
 import 'package:shifa_app/services/cart_store.dart';
 import 'package:shifa_app/services/dose_reminder.dart';
 import 'package:shifa_app/services/family_store.dart';
@@ -69,6 +72,7 @@ void main() {
     ('interaction check', const InteractionCheckScreen()),
     ('password reset', const PasswordResetScreen()),
     ('delete account', const DeleteAccountScreen()),
+    ('privacy', const PrivacyScreen()),
   ]) {
     for (final language in ['ar', 'en']) {
       testWidgets('$name fits a phone ($language)', (tester) async {
@@ -315,29 +319,109 @@ void main() {
     expect(find.textContaining('لا يعني أن الجمع آمن'), findsOneWidget);
   });
 
-  testWidgets('password reset never claims to have changed anything', (
-    tester,
-  ) async {
-    await pumpScreen(
-      tester,
-      const PasswordResetScreen(initialEmail: 'a@b.test'),
-    );
-    await _tap(tester, find.text('التالي'));
-    await _fill(tester, 'رمز التحقق', '123456');
-    await _fill(tester, 'كلمة المرور الجديدة', 'longpassword');
-    await _fill(tester, 'تأكيد كلمة المرور', 'longpassword');
-    await _tap(tester, find.text('تغيير كلمة المرور'));
-    expect(find.textContaining('لم تتغير كلمة المرور'), findsOneWidget);
+  testWidgets('the privacy page says what goes to the AI service', (tester) async {
+    await pumpScreen(tester, const PrivacyScreen(), size: const Size(1280, 2400));
+    expect(find.textContaining('Google Gemini'), findsOneWidget);
+    expect(find.textContaining('لا يحفظ خادم شفاء نص المحادثات'), findsOneWidget);
+    expect(find.textContaining('ليست وثيقة قانونية'), findsOneWidget);
   });
 
-  testWidgets('deleting needs confirmation and says nothing was deleted', (
+  testWidgets('forgot password sends a request to the administrators', (
     tester,
   ) async {
+    signedOut();
+    final server = FakeServer()
+      ..on('POST', '/auth/password-reset-requests', status: 202, json: {'received': true});
+    await pumpScreen(
+      tester,
+      const PasswordResetScreen(initialEmail: 'bad'),
+    );
+    await _tap(tester, find.text('أرسل الطلب'));
+    expect(find.text('أدخل بريدًا صحيحًا.'), findsOneWidget);
+    expect(server.calls('POST', '/auth/password-reset-requests'), isEmpty);
+
+    await tester.enterText(find.byType(TextFormField).first, 'a@b.test');
+    await _fill(tester, 'رقم هاتف للتواصل (اختياري)', '0599111222');
+    await _tap(tester, find.text('أرسل الطلب'));
+    final sent = server.calls('POST', '/auth/password-reset-requests');
+    expect(sent, hasLength(1));
+    expect(server.jsonOf(sent.single), {'email': 'a@b.test', 'contact': '0599111222'});
+    expect(sent.single.headers['Authorization'], isNull);
+    expect(find.text('وصلنا طلبك'), findsOneWidget);
+  });
+
+  testWidgets('deleting needs the checkbox, a second confirmation and the password', (
+    tester,
+  ) async {
+    await signInAs('patient');
+    final server = FakeServer()
+      ..on('DELETE', '/profile', status: 401, json: {'error': 'The password is incorrect'});
     await pumpScreen(tester, const DeleteAccountScreen());
-    final button = find.widgetWithText(FilledButton, 'حذف حسابي');
-    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    final button = find.byWidgetPredicate(
+      (w) => w is ButtonStyleButton && w.onPressed == null,
+    );
+    expect(button, findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'wrong-password');
     await _tap(tester, find.byType(Checkbox));
-    await _tap(tester, button);
-    expect(find.textContaining('لم يُحذف حسابك'), findsOneWidget);
+    await _tap(tester, find.text('حذف حسابي'));
+    // The dialog asks again; cancelling sends nothing.
+    await _tap(tester, find.text('إلغاء'));
+    expect(server.calls('DELETE', '/profile'), isEmpty);
+    await _tap(tester, find.text('حذف حسابي'));
+    await _tap(tester, find.text('احذف'));
+    expect(server.calls('DELETE', '/profile'), hasLength(1));
+    final sent = server.jsonOf(server.calls('DELETE', '/profile').single);
+    expect(sent, {'confirm': 'DELETE', 'password': 'wrong-password'});
+    expect(find.text('كلمة المرور غير صحيحة.'), findsOneWidget);
+  });
+
+  testWidgets('a deleted account is signed out and taken to the welcome page', (
+    tester,
+  ) async {
+    await signInAs('patient');
+    final server = FakeServer()..on('DELETE', '/profile', status: 204);
+    await pumpScreen(tester, const DeleteAccountScreen());
+    await _tap(tester, find.byType(Checkbox));
+    await _tap(tester, find.text('حذف حسابي'));
+    await _tap(tester, find.text('احذف'));
+    expect(server.jsonOf(server.calls('DELETE', '/profile').single), {'confirm': 'DELETE'});
+    expect(AuthSession.instance.user, isNull);
+    expect(find.textContaining('تم حذف حسابك'), findsOneWidget);
+  });
+
+  testWidgets('orders in progress block the deletion with a clear message', (
+    tester,
+  ) async {
+    await signInAs('patient');
+    FakeServer().on('DELETE', '/profile', status: 409, json: {'error': 'orders'});
+    await pumpScreen(tester, const DeleteAccountScreen());
+    await _tap(tester, find.byType(Checkbox));
+    await _tap(tester, find.text('حذف حسابي'));
+    await _tap(tester, find.text('احذف'));
+    expect(find.textContaining('لديك طلبات قيد التنفيذ'), findsOneWidget);
+    expect(AuthSession.instance.user, isNotNull);
+  });
+
+  testWidgets('signing out other devices keeps this one signed in', (
+    tester,
+  ) async {
+    await signInAs('patient');
+    final server = FakeServer()
+      ..on('GET', '/profile', json: {
+        'id': 1,
+        'name': 'Test User',
+        'email': 'user@example.test',
+        'role': 'patient',
+      })
+      ..on('POST', '/profile/sign-out-everywhere', json: {'token': 'fresh-token'});
+    await pumpScreen(tester, const PatientAccountScreen());
+    expect(find.text('الجلسات والأجهزة'), findsNothing);
+    expect(find.text('غير متاح'), findsNothing);
+    await _tap(tester, find.text('الخروج من الأجهزة الأخرى'));
+    await _tap(tester, find.text('أخرِجها'));
+    expect(server.calls('POST', '/profile/sign-out-everywhere'), hasLength(1));
+    expect(AuthSession.instance.token, 'fresh-token');
+    expect(AuthSession.instance.user, isNotNull);
+    expect(find.textContaining('على هذا الجهاز فقط'), findsOneWidget);
   });
 }

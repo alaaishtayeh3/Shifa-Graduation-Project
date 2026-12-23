@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_locale.dart';
+import 'assistant_answer.dart' show Bilingual;
 import 'json_helpers.dart';
 import '../theme_tokens.dart';
 
@@ -93,6 +94,16 @@ class PatientAlert {
     this.daysLeft,
     this.dosesRemaining,
     this.time,
+    this.homeMedicineId,
+    this.medicineId,
+    this.availableOffers,
+    this.lowestPrice,
+    this.childId,
+    this.childName,
+    this.vaccine,
+    this.dose,
+    this.dueDate,
+    this.overdueCount,
   });
 
   factory PatientAlert.fromJson(Map<String, dynamic> json) => PatientAlert(
@@ -107,6 +118,30 @@ class PatientAlert {
         ? (json['dosesRemaining'] as num).toInt()
         : null,
     time: asStringOrNull(json['time']),
+    homeMedicineId: json['homeMedicineId'] is num
+        ? (json['homeMedicineId'] as num).toInt()
+        : null,
+    medicineId: json['medicineId'] is num
+        ? (json['medicineId'] as num).toInt()
+        : null,
+    availableOffers: json['availableOffers'] is num
+        ? (json['availableOffers'] as num).toInt()
+        : null,
+    lowestPrice: json['lowestPrice'] is num
+        ? (json['lowestPrice'] as num).toDouble()
+        : null,
+    childId: json['childId'] is num ? (json['childId'] as num).toInt() : null,
+    childName: asStringOrNull(json['childName']),
+    vaccine: json['vaccine'] is Map<String, dynamic>
+        ? Bilingual.fromJson(json['vaccine'])
+        : null,
+    dose: json['dose'] is Map<String, dynamic>
+        ? Bilingual.fromJson(json['dose'])
+        : null,
+    dueDate: asStringOrNull(json['dueDate']),
+    overdueCount: json['overdueCount'] is num
+        ? (json['overdueCount'] as num).toInt()
+        : null,
   );
 
   final String type;
@@ -118,6 +153,26 @@ class PatientAlert {
   final int? daysLeft;
   final int? dosesRemaining;
   final String? time;
+
+  /// Set for the alerts about the home medicine box.
+  final int? homeMedicineId;
+
+  /// Set for "now available" alerts.
+  final int? medicineId;
+  final int? availableOffers;
+  final double? lowestPrice;
+
+  /// Set for the vaccination alerts.
+  final int? childId;
+  final String? childName;
+  final Bilingual? vaccine;
+  final Bilingual? dose;
+  final String? dueDate;
+  final int? overdueCount;
+
+  bool get isAboutVaccines => type == 'vaccine_overdue' || type == 'vaccine_due';
+  bool get isAboutHomeBox => type == 'medicine_expired' || type == 'medicine_expiring';
+  bool get isAvailability => type == 'medicine_available';
 
   /// The message shown to the patient.
   String message(BuildContext context) => switch (type) {
@@ -143,8 +198,59 @@ class PatientAlert {
               'ينتهي كورس $medicineName بعد $daysLeft يوم/أيام.',
               'Your $medicineName course ends in $daysLeft day(s).',
             ),
+    'medicine_expired' => context.tr(
+      'انتهت صلاحية $medicineName في صندوق أدويتك. لا تستعمله، وتخلّص منه بأمان.',
+      '$medicineName in your medicine box has expired. Do not use it, and dispose of it safely.',
+    ),
+    'medicine_expiring' =>
+      (daysLeft ?? 0) <= 0
+          ? context.tr(
+              'تنتهي صلاحية $medicineName اليوم.',
+              '$medicineName expires today.',
+            )
+          : context.tr(
+              'تنتهي صلاحية $medicineName بعد $daysLeft يوم/أيام.',
+              '$medicineName expires in $daysLeft day(s).',
+            ),
+    'medicine_available' => context.tr(
+      'توفّر $medicineName الآن لدى ${availableOffers ?? 1} صيدلية${lowestPrice == null ? '' : '، بدءًا من ${lowestPrice!.toStringAsFixed(2)} ₪'}.',
+      '$medicineName is now in stock at ${availableOffers ?? 1} pharmac${(availableOffers ?? 1) == 1 ? 'y' : 'ies'}${lowestPrice == null ? '' : ', from ${lowestPrice!.toStringAsFixed(2)} ₪'}.',
+    ),
+    'vaccine_overdue' => _vaccineOverdue(context),
+    'vaccine_due' => _vaccineDue(context),
     _ => medicineName,
   };
+
+  String _vaccineOverdue(BuildContext context) {
+    final name = childName ?? '';
+    final shot = vaccine?.pick(context.isArabic) ?? '';
+    final count = overdueCount ?? 1;
+    return count > 1
+        ? context.tr(
+            'لدى $name $count جرعات تطعيم متأخرة، أولها $shot. راجعوا مركز الأمومة والطفولة.',
+            '$name has $count overdue vaccine doses, starting with $shot. Visit your child health centre.',
+          )
+        : context.tr(
+            'جرعة $shot لـ$name متأخرة. راجعوا مركز الأمومة والطفولة.',
+            "$name's $shot dose is overdue. Visit your child health centre.",
+          );
+  }
+
+  String _vaccineDue(BuildContext context) {
+    final name = childName ?? '';
+    final shot = vaccine?.pick(context.isArabic) ?? '';
+    final days = daysLeft ?? 0;
+    if (days <= 0) {
+      return context.tr(
+        'موعد تطعيم $name ($shot) مستحق الآن.',
+        "$name's $shot vaccine is due now.",
+      );
+    }
+    return context.tr(
+      'موعد تطعيم $name ($shot) بعد $days يوم/أيام، في ${ltr(dueDate ?? '')}.',
+      "$name's $shot vaccine is due in $days day(s), on ${dueDate ?? ''}.",
+    );
+  }
 
   Color get color => switch (severity) {
     'urgent' => ShifaColors.error,
@@ -155,6 +261,9 @@ class PatientAlert {
   IconData get icon => switch (type) {
     'out_of_supply' || 'low_supply' => Icons.inventory_2_outlined,
     'missed_dose' => Icons.alarm_off_outlined,
+    'medicine_expired' || 'medicine_expiring' => Icons.event_busy_outlined,
+    'medicine_available' => Icons.notifications_active_outlined,
+    'vaccine_overdue' || 'vaccine_due' => Icons.vaccines_outlined,
     _ => Icons.event_available_outlined,
   };
 }

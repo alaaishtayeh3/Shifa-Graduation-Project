@@ -2,14 +2,29 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_locale.dart';
 import '../theme_tokens.dart';
+import 'motion.dart';
 
+/// What a section shows while its data loads: grey placeholders shaped like
+/// list items, with a light sweeping across them.
 class LoadingBlock extends StatelessWidget {
-  const LoadingBlock({super.key});
+  const LoadingBlock({super.key, this.rows = 3});
+
+  final int rows;
 
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: ShifaSpacing.section),
-    child: Center(child: CircularProgressIndicator()),
+  Widget build(BuildContext context) => Semantics(
+    label: context.tr('جارٍ التحميل', 'Loading'),
+    liveRegion: true,
+    child: ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: ShifaSpacing.md),
+        child: Shimmer(
+          child: Column(
+            children: [for (var i = 0; i < rows; i++) const SkeletonCard()],
+          ),
+        ),
+      ),
+    ),
   );
 }
 

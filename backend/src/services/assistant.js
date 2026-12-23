@@ -171,6 +171,7 @@ const UNCLEAR_QUESTION = {
 };
 
 module.exports = {
+  normalise,
   NOT_IN_LABEL,
   UNCLEAR_QUESTION,
   SECTIONS,

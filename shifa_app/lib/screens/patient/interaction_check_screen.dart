@@ -9,6 +9,8 @@ import '../../theme_tokens.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/navigation/patient_shell.dart';
 import '../../widgets/not_connected_notice.dart';
+import '../../widgets/admin/admin_ui.dart' show FilterChips;
+import 'herb_check_panel.dart';
 
 /// What one medicine's official label says about interactions.
 class _Label {
@@ -60,6 +62,9 @@ class _InteractionCheckScreenState extends State<InteractionCheckScreen> {
   List<_Label>? _labels;
   bool _busy = false;
 
+  /// False: medicines against each other. True: one medicine against herbs.
+  bool _herbs = false;
+
   Future<_Label> _load(String name, Medicine? medicine) async {
     try {
       final id = medicine == null ? null : int.tryParse(medicine.id);
@@ -108,8 +113,8 @@ class _InteractionCheckScreenState extends State<InteractionCheckScreen> {
             'Check medicines for interactions',
           ),
           subtitle: context.tr(
-            'نعرض ما تقوله النشرة الرسمية (FDA) لكل دواء عن التداخلات.',
-            'We show what each official FDA label says about interactions.',
+            'نعرض ما تقوله النشرة الرسمية (FDA) لكل دواء عن التداخلات مع الأدوية الأخرى والأعشاب.',
+            'We show what each official FDA label says about interactions with other medicines and herbs.',
           ),
         ),
         SectionCard(
@@ -126,6 +131,24 @@ class _InteractionCheckScreenState extends State<InteractionCheckScreen> {
           builder: (context) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              FilterChips<bool>(
+                options: {
+                  false: context.tr('دواء مع دواء', 'Medicine with medicine'),
+                  true: context.tr('دواء مع أعشاب', 'Medicine with herbs'),
+                },
+                selected: _herbs,
+                onSelected: (value) => setState(() => _herbs = value),
+              ),
+              const SizedBox(height: ShifaSpacing.md),
+              if (_herbs) const HerbCheckPanel() else ..._medicinesForm(context),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  List<Widget> _medicinesForm(BuildContext context) => [
               for (var i = 0; i < _names.length; i++)
                 Padding(
                   padding: const EdgeInsets.only(bottom: ShifaSpacing.sm),
@@ -152,12 +175,7 @@ class _InteractionCheckScreenState extends State<InteractionCheckScreen> {
               ),
               const SizedBox(height: ShifaSpacing.md),
               if (_labels != null) ..._results(context, _labels!),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
+  ];
 
   Widget _field(BuildContext context, int index) => Autocomplete<Medicine>(
     displayStringForOption: (m) => m.name,

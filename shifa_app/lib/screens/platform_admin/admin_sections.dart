@@ -15,6 +15,7 @@ enum AdminSection {
   complaints,
   announcements,
   videos,
+  forum,
   auditLog,
   settings,
 }

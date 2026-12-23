@@ -119,21 +119,12 @@ class _AdminVideosPageState extends State<AdminVideosPage> {
           key: ValueKey('videos-$_version'),
           load: PlatformApi.videos,
           builder: (context, videos, _) => videos.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 36),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.video_library_outlined,
-                        size: 40,
-                        color: ShifaColors.textSecondary,
-                      ),
-                      const SizedBox(height: ShifaSpacing.sm),
-                      Text(
-                        context.tr('لا توجد فيديوهات بعد.', 'No videos yet.'),
-                        style: TextStyle(color: ShifaColors.textSecondary),
-                      ),
-                    ],
+              ? EmptyState(
+                  icon: Icons.video_library_outlined,
+                  title: context.tr('لا توجد فيديوهات بعد.', 'No videos yet.'),
+                  message: context.tr(
+                    'أضف رابط يوتيوب ليظهر للمرضى في صفحة الإرشادات.',
+                    'Add a YouTube link to show it on the guides page for patients.',
                   ),
                 )
               : Column(

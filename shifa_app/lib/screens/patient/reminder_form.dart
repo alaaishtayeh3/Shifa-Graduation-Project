@@ -189,8 +189,9 @@ class _ReminderFormState extends State<ReminderForm> {
                   ),
                   onChanged: (text) {
                     _name.text = text;
-                    if (_medicine != null && _medicine!.name != text)
+                    if (_medicine != null && _medicine!.name != text) {
                       _medicine = null;
+                    }
                   },
                   validator: (value) => value == null || value.trim().isEmpty
                       ? context.tr(
@@ -247,8 +248,8 @@ class _ReminderFormState extends State<ReminderForm> {
                             'End date (optional)',
                           )
                         : context.tr(
-                            'ينتهي في ${formatDate(_end)}',
-                            'Ends ${formatDate(_end)}',
+                            'ينتهي في ${ltr(formatDate(_end))}',
+                            'Ends ${ltr(formatDate(_end))}',
                           ),
                   ),
                 ),

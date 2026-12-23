@@ -45,7 +45,7 @@ class _FakeReports implements CheckpointStatusService {
   List<Checkpoint>? reports;
 
   @override
-  Future<List<Checkpoint>?> nearNablus() async => reports;
+  Future<List<Checkpoint>?> latest() async => reports;
 }
 
 /// Makes the place that is closest in a straight line the longest drive.
@@ -94,7 +94,11 @@ void main() {
     );
     await pumpScreen(
       tester,
-      PharmacyMapScreen(location: _FakeLocation(), reports: _FakeReports(), loadTiles: false),
+      PharmacyMapScreen(
+        location: _FakeLocation(),
+        reports: _FakeReports(),
+        loadTiles: false,
+      ),
       language: 'en',
       size: const Size(800, 1400),
     );
@@ -144,7 +148,8 @@ void main() {
       PharmacyMapScreen(
         location: _FakeLocation(),
         routing: routing,
-        reports: _FakeReports(), loadTiles: false,
+        reports: _FakeReports(),
+        loadTiles: false,
       ),
       language: 'en',
       size: const Size(800, 1400),
@@ -173,7 +178,10 @@ void main() {
 
     double top(String name) => tester.getTopLeft(find.text(name)).dy;
     expect(top('Nearer'), lessThan(top('Farther')));
-    expect(find.textContaining('Road distances are unavailable'), findsOneWidget);
+    expect(
+      find.textContaining('Road distances are unavailable'),
+      findsOneWidget,
+    );
     expect(find.textContaining('km by road'), findsNothing);
   });
 
@@ -209,7 +217,8 @@ void main() {
       PharmacyMapScreen(
         location: location,
         routing: routing,
-        reports: _FakeReports(), loadTiles: false,
+        reports: _FakeReports(),
+        loadTiles: false,
       ),
       language: 'en',
       size: const Size(800, 1400),
@@ -266,7 +275,8 @@ void main() {
       PharmacyMapScreen(
         location: _FakeLocation(),
         routing: _FakeRouting(),
-        reports: _FakeReports(), loadTiles: false,
+        reports: _FakeReports(),
+        loadTiles: false,
       ),
       language: 'en',
       size: const Size(800, 1400),
@@ -284,12 +294,36 @@ void main() {
   });
 
   test('reads a report and never turns unknown into open', () {
-    final reports = PalestineDataStatusService.parse({
-      'results': [
-        {'name': 'حوارة', 'name_en': 'Huwara', 'lat': 32.178, 'lon': 35.2735, 'flow': 'closed', 'age_minutes': 33},
-        {'name': 'صرة', 'name_en': 'Surra', 'lat': 32.232, 'lon': 35.205, 'flow': 'unknown', 'age_minutes': 179},
-        {'name': 'بزاريا', 'name_en': 'Bazzariya', 'lat': 32.246, 'lon': 35.17, 'flow': 'slow'},
-        {'name': 'بلا موقع', 'flow': 'open'},
+    final reports = ShifaRoadMapService.parse({
+      'checkpoints': [
+        {
+          'name': 'حوارة',
+          'nameEn': 'Huwara',
+          'lat': 32.178,
+          'lon': 35.2735,
+          'state': 'closed',
+          'ageMinutes': 33,
+          'source': 'palestinedata',
+        },
+        {
+          'name': 'صرة',
+          'nameEn': 'Surra',
+          'lat': 32.232,
+          'lon': 35.205,
+          'state': 'unknown',
+          'source': 'palestinedata',
+        },
+        {
+          'name': 'بزاريا',
+          'nameEn': 'Bazzariya',
+          'lat': 32.246,
+          'lon': 35.17,
+          'state': 'congested',
+          'entering': 'أزمة',
+          'leaving': 'سالك',
+          'source': 'aweenrayeh',
+        },
+        {'name': 'بلا موقع', 'state': 'open'},
       ],
     });
     expect(reports.map((r) => r.state), [
@@ -303,6 +337,10 @@ void main() {
     expect(huwara.state, RoadState.closed);
     expect(huwara.ageMinutes, 33);
     expect(merged.length, nablusCheckpoints.length + 1);
+    final bazzariya = merged.singleWhere((c) => c.englishName == 'Bazzariya');
+    expect(bazzariya.fromRayeh, isTrue);
+    expect(bazzariya.entering, 'أزمة');
+    expect(bazzariya.leaving, 'سالك');
   });
 
   testWidgets('shows reports and refreshes them while open', (tester) async {
@@ -327,7 +365,7 @@ void main() {
       size: const Size(800, 1400),
     );
 
-    await tester.tap(find.text('Latest road reports around Nablus (1)'));
+    await tester.tap(find.text('Closed or congested checkpoints (1)'));
     await tester.pumpAndSettle();
     expect(find.text('Awarta'), findsOneWidget);
     expect(find.textContaining('closed'), findsWidgets);

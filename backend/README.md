@@ -98,6 +98,11 @@ In the tables below, **public** means no login, **any user** means any logged-in
 | POST | `/auth/facebook` | public | `{accessToken}`: the access token the app gets from Facebook Login. Returns `{token, user}` like login. |
 | GET | `/auth/providers` | public | `{google: {enabled, clientId}, facebook: {enabled, appId}}`: which social buttons work, plus the public ids the app needs to start each sign-in. |
 | GET | `/auth/me` | any user | `{id, name, email, role}` |
+| POST | `/auth/password-reset-requests` | public | `{email, contact?}` → `202 {received: true}` whether or not the email has an account (so it cannot reveal who is registered). There is no email service: the request waits for a platform administrator, who sets a temporary password. One open request per account; 5 per hour per device. |
+
+`DELETE /profile` (patients) deletes the signed-in account. Body `{confirm: "DELETE", password}`; an account that only signs in with Google or Facebook may leave out `password`. `401` for a wrong password, `409` while orders are in progress, `403` for staff accounts (a platform administrator deletes those). Personal and health data are erased (addresses, reminders, children and vaccinations, home box, watches, forum posts, comments, likes and reports, reward points, sign-in links), the name and email are replaced, and sign-in stops. Orders, prescriptions, donations, ratings and complaints stay without the name. 5 attempts per 15 minutes.
+
+`POST /profile/sign-out-everywhere` (any user) ends every session of the account: tokens carry the account's `token_version`, which this raises, so every older token gets `401`. The answer is `{token}`, a fresh token for the device that asked. A new password set by a platform administrator also raises it. 5 attempts per 15 minutes.
 
 `POST /profile/change-password` (any user) accepts `{currentPassword, newPassword}`. The new password must have at least 8 characters and at most 72 UTF-8 bytes, matching registration's minimum and bcrypt's input limit. The endpoint verifies the current password and stores a bcrypt hash using the project's existing cost factor (10). Social-only accounts, which have no user-known local password, cannot use this endpoint; accounts linked to a social provider can change their local password by supplying it. Social sign-in remains available.
 
@@ -115,6 +120,7 @@ In the tables below, **public** means no login, **any user** means any logged-in
 |---|---|---|---|
 | GET | `/medicines?search=` | public | Searches name and generic name. → `[{id, name, genericName, strength, category, requiresPrescription, offerCount}]` |
 | GET | `/medicines/:id/offers` | public | Price per pharmacy, cheapest first → `[{pharmacyId, pharmacyName, area, price, available}]`. Use `pharmacyId` to place an order. `available` is false when out of stock, switched off or expired. |
+| GET | `/medicines/:id/alternatives` | public | Other products that can stand in for it → `{medicine, sameIngredient, sameCategory}`, each a list of `{id, name, genericName, strength, category, requiresPrescription, availableOffers, lowestPrice}`. `sameIngredient` shares the active ingredient (case and spaces ignored); `sameCategory` only the category, so it is never a like-for-like swap. In-stock first, cheapest first. Stock counts only available, unexpired, non-zero-quantity items of active pharmacies. |
 | POST | `/medicines` | pharmacy_admin, platform_admin | Add to the shared catalog: `{name, genericName, strength, category, requiresPrescription?}` |
 
 ### Pharmacies
@@ -182,6 +188,82 @@ Any logged-in user. Everyone only sees their own.
 
 A reminder is `{id, medicineId, medicineName, dosage, startDate, endDate, dosesRemaining, notes, active, times}`.
 
+### Children and vaccinations
+
+All routes need a signed-in user and only ever see that user's own children. The schedule is data in `src/data/vaccine-schedule.json` (a reference schedule based on WHO guidance, flagged `official: false`; replace the file's contents with the Ministry of Health schedule when it is available, keeping the same shape). Only the doses that were given are stored.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/children` | `[{id, name, birthDate, sex, summary}]`; `summary` is `{total, done, overdue, next}` |
+| POST | `/children` | `{name, birthDate, sex?}` (`sex` is `female` or `male`). The birth date cannot be in the future or more than 18 years back. Up to 10 children per account. |
+| DELETE | `/children/:id` | Also deletes the child's vaccination records |
+| GET | `/children/:id/vaccinations` | `{child, source, summary, doses}`; each dose is `{code, vaccine, dose, dueMonths, dueDate, status, givenOn, note}` with `status` one of `done`, `overdue`, `due` (from 14 days before the due date), `upcoming`. A dose becomes `overdue` one month after its due date. |
+| PUT | `/children/:id/vaccinations/:code` | Marks a dose as given: `{givenOn, note?}`. Not before the birth date, not in the future. Sending it again updates it. |
+| DELETE | `/children/:id/vaccinations/:code` | Undoes "given" |
+| POST | `/children/:id/assistant` | The vaccine assistant: `{messages, language}` like `/health-assistant/chat`, answered as `{reply, emergency, demo, refused}`. The model is told the child's age, sex and every dose with its status (never the name), and that the schedule is not the official one when it is not. Shares the assistant's daily limit; 12 a minute. |
+
+### Health forum
+
+Posts about health, with an optional YouTube link. Reading is public (a signed-in reader also gets their own likes). A patient's post is held as `pending` until a platform administrator approves it; posts from pharmacy managers and administrators are published at once and carry a `verified` badge. Nothing is shown as medical advice: the app puts a notice above the feed.
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/forum/categories` | public | `tips`, `medicines`, `nutrition`, `children`, `chronic`, `general` |
+| GET | `/forum/posts?category=&before=` | public | Published posts, newest first, 20 per page → `{posts, hasMore}`; pass the last `id` as `before` for the next page. Each post: `{id, title, body, category, videoUrl, status, createdAt, author:{name, verified}, likeCount, commentCount, likedByMe, mine}`. The author's email and id are never sent. |
+| GET | `/forum/posts/:id` | public | Published posts; the author and administrators can also open a pending or rejected one |
+| GET | `/forum/my-posts` | signed in | My posts in every state except removed, with `reviewNote` for a rejected one |
+| POST | `/forum/posts` | signed in | `{title (5-150), body (20-5000), category?, videoUrl?}` → `{id, status}`. `videoUrl` must be an `https` YouTube link (it is stored as `https://www.youtube.com/watch?v=ID`). 5 posts per day. |
+| DELETE | `/forum/posts/:id` | author or administrator | Marks it removed; an administrator's removal is written to the activity log |
+| POST | `/forum/posts/:id/like` | signed in | Likes, or takes the like back → `{liked, likeCount}`; published posts only |
+| GET / POST | `/forum/posts/:id/comments` | read public, write signed in | `{body}` up to 1000 characters; 30 comments per day |
+| DELETE | `/forum/comments/:id` | author or administrator | |
+| POST | `/forum/posts/:id/report`, `/forum/comments/:id/report` | signed in | `{reason}` (3-255). One report per person per item; reporting again updates it. |
+| GET | `/forum/admin/pending` | platform administrator | Posts waiting for a decision, oldest first |
+| POST | `/forum/admin/posts/:id/approve`, `/reject` | platform administrator | `reject` needs `{note}`, which the author sees |
+| POST | `/forum/admin/posts/:id/suggest` | platform administrator | `{language?}`. A suggested decision (`approve`, `review` or `reject`) for a pending post; it changes nothing. Rule checks always run (`flags`: phone numbers or links, selling, telling people to stop a medicine, cure claims, doses); with Gemini set up the model also reads the title and text (never the author) and gives `reason` and `concerns` (`ai: true`), counted against the assistant's daily limit. Otherwise the rules decide and `note` says why (`not_set_up`, `model_failed`, `model_refused`, `daily_limit`). 20 per minute. |
+| GET | `/forum/admin/reports`, POST `/forum/admin/reports/:id/resolve` | platform administrator | Open reports with the reported text |
+
+### Home medicine box
+
+A signed-in user's own list of medicines kept at home, each with its expiry date. Dates are compared in Palestine time. `status` is `expired` (date passed), `soon` (today up to 30 days ahead) or `ok`; `daysLeft` is negative once expired, and only a medicine that is not expired has `donatable: true`.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/home-medicines` | `{items, summary:{total, expired, soon}}`, soonest expiry first |
+| POST | `/home-medicines` | `{name, expiryDate, strength?, quantity?, notes?}`; the date may be in the past (up to 10 years) or up to 20 years ahead. Up to 100 per account. |
+| PUT | `/home-medicines/:id` | Same fields |
+| DELETE | `/home-medicines/:id` | |
+
+### "Tell me when it is available"
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/watches` | The medicines I am waiting for: `{medicineId, name, strength, available, availableOffers, lowestPrice}` |
+| GET | `/watches/:medicineId` | `{watching}` |
+| PUT | `/watches/:medicineId` | Start waiting (safe to repeat); up to 50 per account |
+| DELETE | `/watches/:medicineId` | Stop waiting (safe to repeat) |
+
+"Available" uses the same rule as alternatives: a pharmacy that is not suspended has it marked available, not past its expiry date, with a quantity left (or none recorded). Nothing is sent out: `GET /alerts` adds `medicine_available` (info) while a watched medicine is in stock, plus `medicine_expired` (urgent) and `medicine_expiring` (warning, 30 days or less) for the home box. An explicit watch ignores the general `medicine_availability` preference, because the person asked for it.
+
+### Health readings (patients)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/health-readings?kind=&days=` | Own readings, newest first, for the last `days` (1–730, default 90), with a summary per kind: count, latest, average (and the lower blood pressure number), and how many were outside the normal range. |
+| POST | `/health-readings` | `{kind, value, value2?, context?, note?, measuredAt?}`. `kind` is `glucose`, `blood_pressure`, `weight` or `heart_rate`; blood pressure needs `value2` (diastolic, below `value`); blood sugar takes `context` (`fasting`, `after_meal`, `random`). `measuredAt` is `YYYY-MM-DDTHH:MM`, not in the future. Answers `201` with the reading and its `level` (`low`, `normal`, `raised`, `high`, `very_high`; none for weight), from the usual adult ranges (ADA, AHA). 2000 readings per account. |
+| DELETE | `/health-readings/:id` | Own readings only. |
+
+### Monthly health report (patients)
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/health-report?month=YYYY-MM` | One month (this month by default, up to 24 months back, never ahead): readings per kind (count, average, lowest, highest, outside normal, very high, low; blood sugar by when it was taken; weight change), doses due against doses taken from the reminders, children's overdue and due vaccines, the medicine box, orders, and `highlights` (codes such as `bp_very_high`, `low_adherence`, `vaccines_overdue`, `nothing_recorded`). |
+| POST | `/health-report/summary` | `{month?, language?}`. A short written summary of that month. With the AI assistant set up it is written by the model from the numbers alone (no name, email or notes are sent) and counts against the assistant's daily limit; answers `{summary, ai: true}`. Without the assistant, for an empty month, or when the model fails, the summary is written from the numbers by rules: `{summary, ai: false}`. 6 per minute. |
+
+### Stock running out (pharmacy admins)
+
+`GET /pharmacy-admin/inventory/forecast` gives, for each medicine in the pharmacy's stock, what patients ordered in the last 7 and 30 days (orders not rejected or cancelled), a daily rate that weighs the last week as much as the month, `daysLeft` and `runOutDate` for the recorded quantity, `trend` (`rising` when the last week is well above the month), `suggestedReorder` (about 30 days of stock) and `level`: `out`, `critical` (7 days or less), `soon` (14 or less), `unknown` (ordered but no quantity recorded), `ok` or `no_demand`, the most urgent first. Orders do not lower the recorded quantity, so the estimate assumes the quantity is today's.
+
 ### Notification preferences
 
 `GET /profile/notification-preferences` and `PATCH /profile/notification-preferences` require a login and always operate on the authenticated account. The PATCH body may contain any subset of `order_updates`, `medication_reminders`, `medicine_availability`, and `promotions`; every value must be a boolean. Defaults are `true` for order updates and medication reminders, and `false` for medicine availability alerts and promotions.
@@ -196,6 +278,13 @@ A reminder is `{id, medicineId, medicineName, dosage, startDate, endDate, dosesR
 | `low_supply` (3 days or less left) | warning | `dosesRemaining`, `daysLeft` |
 | `missed_dose` (earlier today, not marked) | warning | `time` |
 | `course_ending` (3 days or less) | info | `daysLeft` |
+| `medicine_expired` (home box) | urgent | `homeMedicineId` |
+| `medicine_expiring` (home box, 30 days or less) | warning | `homeMedicineId`, `daysLeft` |
+| `medicine_available` (a watched medicine is in stock) | info | `medicineId`, `availableOffers`, `lowestPrice` |
+| `vaccine_overdue` (one per child, doses past their grace period) | warning | `childId`, `childName`, `overdueCount`, `vaccine`, `dose` (`{ar, en}`) |
+| `vaccine_due` (one per child, next dose due within 14 days) | info | `childId`, `childName`, `vaccine`, `dose`, `dueDate`, `daysLeft` |
+
+The vaccine alerts follow the schedule in `src/data/vaccine-schedule.json`; while that is the WHO reference schedule, the dates are a guide, not the official Palestinian ones.
 
 ### Medicine information assistant
 
@@ -214,6 +303,36 @@ Response: `{medicine: {name, searchedAs}, source: {name, url, labelTitle, labelE
 - `caution {ar, en}` when the question sounds personal ("should I give it to my child?").
 
 `404` means no FDA label was found. `503` means openFDA did not answer.
+
+### Herbs with a medicine
+
+`GET /assistant/herbs` lists the herbs and foods the check knows by name (`id`, `ar`, `en`). `POST /assistant/herbs` `{medicineId | name, herbs: [ids, 1 to 8], explain?, language?}` searches the medicine's whole official FDA label (boxed warning, contraindications, interactions, warnings, precautions, patient information) for each herb by name, and answers with the sections searched, each herb's sentences (`mentioned` true or false) and sentences about herbal products in general. A herb the label does not name is "not mentioned", never "safe". With `explain: true` and the AI assistant set up, `explanation` restates the found sentences in plain words (from those sentences only, counted against the assistant's daily limit); otherwise `explanation` is null and `explanationNote` says why. Same sign-in and limit as the medicine assistant.
+
+### Health assistant (chat)
+
+Signed-in users only, 12 requests per minute and `AI_DAILY_LIMIT` (default 40) per person per day. A chat about everyday symptoms, home care, herbs, medicines and vaccines. It needs a key for one model: **`GEMINI_API_KEY`** (Google, free to start) or **`ANTHROPIC_API_KEY`** (Claude, paid). Without a key it answers with a clearly labelled demo reply (`demo: true`), so the feature can be built and shown without spending anything. Nothing about the patient (name, email, medicines) is sent to the model, only the conversation. The prompt forbids diagnosis and, by default, doses (`AI_ALLOW_DOSES=true` changes that).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/health-assistant/status` | `{provider: "gemini", "claude" or "demo", mealProvider and prescriptionProvider: "gemini" or "demo", dailyLimit, maxMessageLength}` |
+| POST | `/health-assistant/chat` | `{messages: [{role: "user" or "assistant", content}], language: "ar" or "en"}`: the last 12 messages, each up to 1500 characters, ending with a user message |
+| POST | `/health-assistant/meal` | Multipart form: `photo` (JPG or PNG, up to 5 MB, checked by its first bytes), optional `conditions` (comma separated: `diabetes`, `hypertension`, `heart`, `kidney`, `weight_loss`, `pregnancy`, `celiac`), optional `note` (up to 300 characters), `language`. Returns `{analysis: {isFood, title, servingBasis, dishes: [{name, portion}], calories: {min, max}, nutrients: {protein, carbs, fat, fiber} (grams), benefits, cautions, conditionNotes, tips, confidence}, demo, refused}`. The photo is kept in memory for the request and never saved. Uses the Gemini key (demo answer without one; Claude is not wired for photos); shares the daily limit with the chat; 8 a minute |
+| POST | `/health-assistant/prescription` | Multipart form: `photo` (JPG, PNG or PDF up to 5 MB, checked by its first bytes) and `language`. Returns `{reading: {isPrescription, items: [{written, name, genericName, strength, form, legible, matches}], notes, confidence}, demo, refused}`; each match is a catalogue product `{id, name, genericName, strength, category, requiresPrescription, offerCount, availableCount, lowestPrice, match: "same" or "related"}`. Only names, strengths and forms are read, never dosing instructions. The file is kept in memory and never saved; the app attaches it to the order at checkout. Demo reading without a Gemini key (still matched against the real catalogue). Shares the daily limit; 8 a minute. |
+
+Response: `{reply, emergency, demo, refused}`. `emergency: true` means the message described an emergency (chest pain, trouble breathing, poisoning, ...): the reply is a fixed "call 101" card, the model is not called, and it does not count against the daily limit. `refused: true` means the model declined and the reply points to a pharmacist. `429` is the daily or per-minute limit, `503` the model service being unavailable or the key refused.
+
+### Checkpoints ("رايح وين؟")
+
+Public, 60 requests per minute. The latest checkpoint updates from the Aween Rayeh partner API, which the server calls with `AWEENRAYEH_API_KEY` so the key never reaches the app. One copy is shared by everyone for 30 seconds (the source allows 30 requests per minute); if the source fails, the last copy is served for up to 30 minutes with `stale: true`, and a `429` from the source is respected for its `Retry-After`.
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/roads/checkpoints` | `{configured, source: {name: {ar, en}, url}, generatedAt, fetchedAt, stale, checkpoints: [{id, name, city, entering: {status, updatedAt}, leaving: {status, updatedAt}}]}` |
+| GET | `/roads/map` | `{checkpoints: [{id, name, nameEn, lat, lon, state, ageMinutes, entering, leaving, updatedAt, source: "aweenrayeh" or "palestinedata"}], sources, stale}`: every checkpoint with a position across the West Bank, for the map |
+
+`configured: false` (and no checkpoints) means no key is set. `status` is `{state: "open", "congested", "closed" or "unknown", text}` when the source sends one, otherwise `null`: the guide documents only the time each direction last changed. `503` means the source could not be reached and there was no recent copy.
+
+The map's positions come from Palestine Data (<https://live-api.zaidlab.xyz>, no key, 50 checkpoints per question), asked about twelve points across the West Bank; an area holding more than 50 is asked again in four pieces. The copy is shared for two minutes, then served for up to ten more while a new one is fetched (the first request after starting takes several seconds). Where an Aween Rayeh checkpoint has the same name (after normalising Arabic spelling), its status replaces Palestine Data's and `source` is `aweenrayeh`. Both sources ask to be credited wherever their data is shown; some Palestine Data readings come from channels marked no-redistribution, so ask them before a public launch.
 
 ### Donations
 
@@ -310,8 +429,10 @@ All paths start with `/platform-admin` and need the `platform_admin` role.
 |---|---|---|
 | POST | `/users` | `{name, email, password}`. Creates a `patient`. |
 | PATCH | `/users/:id/suspension` | `{suspended}`. A suspended account cannot sign in and its open sessions stop working. |
-| POST | `/users/:id/reset-password` | `{temporaryPassword}`, shown only in this answer |
-| DELETE | `/users/:id` | Erases personal details and saved data; past orders stay for the pharmacy's records. `409` while the account has orders in progress. |
+| POST | `/users/:id/reset-password` | `{temporaryPassword}`, shown only in this answer. Also closes the account's open password-reset request. |
+| GET | `/password-reset-requests` | Open "I forgot my password" requests, oldest first: `id, userId, name, email, phone, role, contact, createdAt` |
+| POST | `/password-reset-requests/:id/dismiss` | Closes a request without a new password. `404` if it is not open. |
+| DELETE | `/users/:id` | Erases personal details and saved data (see `src/services/accountDeletion.js`); past orders stay for the pharmacy's records. `409` while the account has orders in progress. |
 
 **Pharmacies, medicines and orders**
 
@@ -378,6 +499,18 @@ Set these in `backend/.env` (see `.env.example`).
 | `GOOGLE_CLIENT_IDS` | empty | Google OAuth client ids, comma separated. Empty switches Google sign-in off. |
 | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | empty | Facebook app credentials. Both are needed; empty switches Facebook sign-in off. |
 | `OPENFDA_API_KEY` | empty | Optional free key from <https://open.fda.gov/apis/authentication/> for a higher daily limit |
+| `GEMINI_API_KEY` | empty | Free-to-start key for the health assistant from <https://aistudio.google.com/apikey>. Never commit it. |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | The Gemini model. `npm run ai-models` lists the ones your key can use. |
+| `GEMINI_THINKING` | empty | Optional `minimal`, `low`, `medium` or `high`; not every model accepts every level |
+| `ANTHROPIC_API_KEY` | empty | Key for the health assistant (<https://console.anthropic.com/>). Empty means demo replies. Never commit it. |
+| `AI_MODEL` | `claude-opus-5-5` | The model. `claude-sonnet-5-5` and `claude-haiku-5-5` cost less. |
+| `AI_EFFORT` | `low` | How much the model thinks: `low` to `max` |
+| `AI_DAILY_LIMIT` | `40` | Assistant messages per person per day |
+| `AI_ALLOW_DOSES` | `false` | `true` lets the assistant mention usual dose ranges |
+| `AI_PROVIDER` | empty | `gemini`, `claude` or `demo`. Empty: Gemini if its key is set, else Claude, else demo. `demo` forces demo replies even with a key (the test runner sets it). |
+| `AWEENRAYEH_API_KEY` | empty | Partner key for the checkpoints page from the Aween Rayeh team. Server-side only; never commit it or put it in the app. |
+| `AWEENRAYEH_BASE_URL` | `https://db.aweenrayeh.com` | Only for testing against another address |
+| `PALESTINE_DATA_BASE_URL` | `https://live-api.zaidlab.xyz` | Only for tests (the test runner points it at a closed port) |
 | `AUTH_RATE_LIMIT_MAX`, `AUTH_EMAIL_RATE_LIMIT_MAX` | `20`, `10` | Login/register attempts per 15 minutes, per device and per account |
 
 ## Security

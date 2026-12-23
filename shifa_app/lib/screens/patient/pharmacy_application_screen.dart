@@ -96,7 +96,7 @@ class _PharmacyApplicationScreenState extends State<PharmacyApplicationScreen> {
                         ),
                         const SizedBox(height: ShifaSpacing.xs),
                         Text(
-                          '${application.area} · ${formatDate(application.createdAt)}',
+                          '${application.area} · ${ltr(formatDate(application.createdAt))}',
                           style: TextStyle(color: ShifaColors.textSecondary),
                         ),
                         if (application.reviewNote != null)
@@ -104,8 +104,8 @@ class _PharmacyApplicationScreenState extends State<PharmacyApplicationScreen> {
                         if (application.status == 'approved')
                           Text(
                             context.tr(
-                              'سجّل الخروج ثم ادخل من «دخول الإدارة والصيدليات» لتفتح لوحة صيدليتك.',
-                              'Sign out, then use the staff sign-in to open your pharmacy dashboard.',
+                              'سجّل الخروج ثم سجّل الدخول من جديد لتفتح لوحة صيدليتك.',
+                              'Sign out, then sign in again to open your pharmacy dashboard.',
                             ),
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),

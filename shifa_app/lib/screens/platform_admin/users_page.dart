@@ -176,6 +176,8 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
     try {
       final password = await PlatformAdminApi.resetPassword(user.id);
       if (!mounted) return;
+      // The new password also closes the person's open request, if any.
+      setState(() => _version++);
       await showDialog<void>(
         context: context,
         builder: (dialog) => AlertDialog(
@@ -403,6 +405,10 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
             ),
           ],
         ),
+        _ResetRequests(
+          key: ValueKey('resets$_version'),
+          onReset: _resetPassword,
+        ),
         AdminSearchField(
           controller: _search,
           hint: context.tr('ابحث بالاسم أو البريد', 'Search by name or email'),
@@ -516,4 +522,134 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
       ],
     );
   }
+}
+
+/// "I forgot my password" requests. Hidden when there are none.
+class _ResetRequests extends StatefulWidget {
+  const _ResetRequests({super.key, required this.onReset});
+
+  final Future<void> Function(AdminUser user) onReset;
+
+  @override
+  State<_ResetRequests> createState() => _ResetRequestsState();
+}
+
+class _ResetRequestsState extends State<_ResetRequests> {
+  late Future<List<PasswordResetRequest>> _load =
+      PlatformAdminApi.passwordResetRequests();
+
+  Future<void> _dismiss(PasswordResetRequest request) async {
+    try {
+      await PlatformAdminApi.dismissPasswordResetRequest(request.id);
+      if (mounted) {
+        setState(() => _load = PlatformAdminApi.passwordResetRequests());
+      }
+    } catch (error) {
+      if (mounted) showError(context, error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FutureBuilder<List<PasswordResetRequest>>(
+        future: _load,
+        builder: (context, snapshot) {
+          final requests = snapshot.data ?? const <PasswordResetRequest>[];
+          if (requests.isEmpty) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(bottom: ShifaSpacing.sm),
+            child: SectionCard(
+              color: ShifaColors.warningContainer,
+              borderColor: ShifaColors.warning.withValues(alpha: .35),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.lock_reset_rounded, color: ShifaColors.warning),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          context.tr(
+                            'طلبات استعادة كلمة المرور (${requests.length})',
+                            'Password reset requests (${requests.length})',
+                          ),
+                          style: TextStyle(
+                            color: shifaInk,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    context.tr(
+                      'تأكد من هوية صاحب الحساب عند التواصل معه، ثم أعطه كلمة مؤقتة.',
+                      'Check that you are talking to the account owner, then give them a temporary password.',
+                    ),
+                    style: TextStyle(color: shifaMuted, fontSize: 12.5),
+                  ),
+                  for (final request in requests) ...[
+                    const Divider(height: 20),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      alignment: WrapAlignment.spaceBetween,
+                      children: [
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: 220),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                request.user.name,
+                                style: TextStyle(
+                                  color: shifaInk,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                [
+                                  request.user.email,
+                                  ?request.contact,
+                                  if (request.phone != null &&
+                                      request.phone != request.contact)
+                                    request.phone!,
+                                  formatDateTime(request.createdAt),
+                                ].join(' · '),
+                                style: TextStyle(
+                                  color: shifaMuted,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            TextButton(
+                              onPressed: () => _dismiss(request),
+                              child: Text(context.tr('إغلاق', 'Dismiss')),
+                            ),
+                            FilledButton.icon(
+                              onPressed: () => widget.onReset(request.user),
+                              icon: const Icon(Icons.key_rounded, size: 17),
+                              label: Text(
+                                context.tr('كلمة مؤقتة', 'Temporary password'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+        },
+      );
 }

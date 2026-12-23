@@ -10,12 +10,15 @@
     "create-admin": "node sql/create-admin.js",
     "test": "node tests/run-all.js",
     "test:profile": "node tests/isolated-profile.js",
-    "migrate": "node sql/migrate.js"
+    "migrate": "node sql/migrate.js",
+    "ai-models": "node scripts/list-gemini-models.js",
+    "demo-data": "node sql/demo-data.js"
   },
   "engines": {
     "node": ">=18"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",

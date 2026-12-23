@@ -140,6 +140,37 @@ void main() {
     expect(server.jsonOf(sent), {'suspended': true});
   });
 
+  testWidgets('password reset requests are listed and answered', (tester) async {
+    await signInAs('platform_admin');
+    final server = FakeServer()
+      ..on('GET', '/platform-admin/users', json: [
+        {'id': 2, 'name': 'سارة', 'email': 'sara@example.test', 'role': 'patient'},
+      ])
+      ..on('GET', '/platform-admin/password-reset-requests', json: [
+        {
+          'id': 7, 'userId': 2, 'name': 'سارة', 'email': 'sara@example.test', 'role': 'patient',
+          'phone': null, 'contact': '0599111222', 'createdAt': '2026-12-23T08:00:00.000Z',
+        },
+        {
+          'id': 8, 'userId': 3, 'name': 'أحمد', 'email': 'ahmad@example.test', 'role': 'patient',
+          'phone': '0598', 'contact': null, 'createdAt': '2026-12-23T09:00:00.000Z',
+        },
+      ])
+      ..on('POST', '/platform-admin/users/2/reset-password', json: {'temporaryPassword': 'Tmp-123'})
+      ..on('POST', '/platform-admin/password-reset-requests/8/dismiss', status: 204);
+    await _pump(tester, const AdminUsersPage());
+    expect(find.text('طلبات استعادة كلمة المرور (2)'), findsOneWidget);
+    expect(find.textContaining('0599111222'), findsOneWidget);
+
+    await _tap(tester, find.text('إغلاق').last);
+    expect(server.calls('POST', '/platform-admin/password-reset-requests/8/dismiss'), hasLength(1));
+
+    await _tap(tester, find.text('كلمة مؤقتة').first);
+    await _tap(tester, find.widgetWithText(FilledButton, 'إعادة تعيين'));
+    expect(server.calls('POST', '/platform-admin/users/2/reset-password'), hasLength(1));
+    expect(find.text('Tmp-123'), findsOneWidget);
+  });
+
   testWidgets('a video needs a web link', (tester) async {
     await signInAs('platform_admin');
     final server = FakeServer()

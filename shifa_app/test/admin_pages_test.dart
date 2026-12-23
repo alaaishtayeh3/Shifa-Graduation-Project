@@ -23,6 +23,7 @@ const _labels = {
   AdminSection.complaints: 'Complaints',
   AdminSection.announcements: 'Announcements',
   AdminSection.videos: 'Videos',
+  AdminSection.forum: 'Health forum',
   AdminSection.auditLog: 'Activity log',
   AdminSection.settings: 'Settings',
 };

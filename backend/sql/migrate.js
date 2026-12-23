@@ -35,6 +35,8 @@ const COLUMNS = [
   ['pharmacies', 'suspended_at', 'TIMESTAMP NULL'],
   ['pharmacies', 'license_number', 'VARCHAR(60) NULL'],
   ['orders', 'cancel_reason', 'VARCHAR(255) NULL'],
+  // Raised to sign the account out on every device (see services/tokens.js).
+  ['users', 'token_version', 'INT NOT NULL DEFAULT 0'],
 ];
 
 async function ensureColumn(conn, table, column, definition) {
