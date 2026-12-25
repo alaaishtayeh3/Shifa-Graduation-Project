@@ -5,6 +5,7 @@ require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
+const { sslOption } = require('../src/config/dbSsl');
 
 const DATABASE_NAME = process.env.DB_NAME || 'shifa';
 if (!/^[A-Za-z0-9_]+$/.test(DATABASE_NAME)) {
@@ -105,6 +106,7 @@ async function main() {
     port: process.env.DB_PORT,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
+    ssl: sslOption(),
     multipleStatements: true,
   });
   try {

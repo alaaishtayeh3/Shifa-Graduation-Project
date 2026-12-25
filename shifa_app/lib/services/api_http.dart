@@ -111,7 +111,11 @@ class ApiHttp {
   /// [timeout] overrides the usual 20 seconds, for the few calls that are slow by nature.
   static Future<http.Response> _run(http.BaseRequest request, {Duration? timeout}) async {
     try {
-      return await http.Response.fromStream(await client.send(request)).timeout(timeout ?? _timeout);
+      final limit = ApiClient.timeoutFor(timeout ?? _timeout);
+      final response = await http.Response.fromStream(await client.send(request).timeout(limit))
+          .timeout(limit);
+      ApiClient.markServerAnswered();
+      return response;
     } on TimeoutException {
       throw const ApiException('انتهت مهلة الاتصال بالخادم.');
     } catch (_) {
