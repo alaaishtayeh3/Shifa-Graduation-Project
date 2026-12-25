@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_routes.dart';
 import '../../l10n/app_locale.dart';
+import '../../models/home_medicine.dart';
 import '../../models/reminder.dart';
+import '../../services/auth_session.dart';
 import '../../services/patient_api.dart';
 import '../../theme_tokens.dart';
 import '../../widgets/announcement_list.dart';
@@ -60,7 +62,6 @@ class NotificationsScreen extends StatelessWidget {
                     for (final alert in alerts)
                       SectionCard(
                         child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Icon(alert.icon, color: alert.color),
                             const SizedBox(width: 12),
@@ -71,10 +72,25 @@ class NotificationsScreen extends StatelessWidget {
                               ),
                             ),
                             IconButton(
-                              tooltip: context.tr('التذكيرات', 'Reminders'),
-                              onPressed: () =>
-                                  Navigator.of(context)
-                                      .pushNamed(AppRoutes.patientReminders),
+                              tooltip: alert.isAboutHomeBox
+                                  ? context.tr('صندوق أدويتي', 'My medicine box')
+                                  : alert.isAboutVaccines
+                                  ? context.tr('تطعيمات الأطفال', 'Child vaccinations')
+                                  : alert.isAvailability
+                                  ? context.tr('عرض الدواء', 'View the medicine')
+                                  : context.tr('التذكيرات', 'Reminders'),
+                              onPressed: () => Navigator.of(context).pushNamed(
+                                alert.isAboutHomeBox
+                                    ? AppRoutes.patientHomeMedicines
+                                    : alert.isAboutVaccines
+                                    ? AppRoutes.patientVaccinations
+                                    : alert.isAvailability
+                                    ? AppRoutes.patientMedicines
+                                    : AppRoutes.patientReminders,
+                                arguments: alert.isAvailability
+                                    ? alert.medicineName
+                                    : null,
+                              ),
                               icon: const Icon(
                                 Icons.arrow_forward_rounded,
                                 color: shifaGreen,
@@ -86,7 +102,84 @@ class NotificationsScreen extends StatelessWidget {
                   ],
                 ),
         ),
+        if (AuthSession.instance.user != null) const _WatchedMedicines(),
       ],
     ),
+  );
+}
+
+/// The medicines the person asked to be told about, with a way to stop.
+class _WatchedMedicines extends StatefulWidget {
+  const _WatchedMedicines();
+
+  @override
+  State<_WatchedMedicines> createState() => _WatchedMedicinesState();
+}
+
+class _WatchedMedicinesState extends State<_WatchedMedicines> {
+  int _version = 0;
+
+  Future<void> _stop(MedicineWatch watch) async {
+    try {
+      await WatchesApi.unwatch(watch.medicineId.toString());
+      if (mounted) setState(() => _version++);
+    } catch (error) {
+      if (mounted) showError(context, error);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AsyncSection<List<MedicineWatch>>(
+    key: ValueKey('watches$_version'),
+    load: WatchesApi.list,
+    errorBuilder: (context, error, reload) => const SizedBox.shrink(),
+    builder: (context, watches, _) {
+      if (watches.isEmpty) return const SizedBox.shrink();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: ShifaSpacing.sm, bottom: ShifaSpacing.xs),
+            child: Text(
+              context.tr('أدوية تنتظر توفرها', 'Medicines you are waiting for'),
+              style: TextStyle(color: ShifaColors.textPrimary, fontSize: 17, fontWeight: FontWeight.w800),
+            ),
+          ),
+          for (final watch in watches)
+            SectionCard(
+              child: Row(
+                children: [
+                  Icon(
+                    watch.available ? Icons.check_circle_outline_rounded : Icons.hourglass_empty_rounded,
+                    color: watch.available ? ShifaColors.success : ShifaColors.textSecondary,
+                  ),
+                  const SizedBox(width: ShifaSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          watch.strength == null ? watch.name : '${watch.name} ${watch.strength}',
+                          style: TextStyle(color: ShifaColors.textPrimary, fontWeight: FontWeight.w700),
+                        ),
+                        Text(
+                          watch.available
+                              ? context.tr('متوفر الآن', 'In stock now')
+                              : context.tr('غير متوفر بعد', 'Not in stock yet'),
+                          style: TextStyle(color: ShifaColors.textSecondary, fontSize: 12.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => _stop(watch),
+                    child: Text(context.tr('إيقاف', 'Stop')),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    },
   );
 }

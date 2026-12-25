@@ -9,6 +9,7 @@ import '../../services/api_client.dart';
 import '../../theme_tokens.dart';
 import '../../widgets/admin/admin_ui.dart';
 import '../../widgets/common_widgets.dart';
+import 'stock_forecast_panel.dart';
 
 /// The pharmacy's stock: price, quantity, expiry and availability of each medicine.
 class PharmacyStockTab extends StatefulWidget {
@@ -25,6 +26,9 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
 
   /// What the table shows now, for the export.
   List<InventoryItem> _shown = const [];
+
+  /// Everything in stock as last loaded, to open a medicine from the forecast.
+  List<InventoryItem> _all = const [];
 
   @override
   void dispose() {
@@ -149,6 +153,18 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
           ),
         ],
       ),
+      StockForecastPanel(
+        key: ValueKey('forecast$_version'),
+        onRestock: (id) {
+          for (final item in _all) {
+            if ('${item.medicineId}' == id) {
+              _edit(item: item);
+              return;
+            }
+          }
+        },
+      ),
+      const SizedBox(height: ShifaSpacing.sm),
       AdminSearchField(
         controller: _search,
         hint: context.tr('ابحث في المخزون', 'Search the stock'),
@@ -159,6 +175,7 @@ class _PharmacyStockTabState extends State<PharmacyStockTab> {
         key: ValueKey('stock$_version'),
         load: PharmacyAdminApi.inventory,
         builder: (context, items, _) {
+          _all = items;
           final query = searchKey(_search.text);
           _shown = [
             for (final i in items)
@@ -440,10 +457,11 @@ class _StockDialogState extends State<_StockDialog> {
 
   String? _wholeNumber(String? value, {bool optional = false}) {
     final text = value?.trim() ?? '';
-    if (text.isEmpty)
+    if (text.isEmpty) {
       return optional
           ? null
           : context.tr('هذا الحقل مطلوب', 'This field is required');
+    }
     final n = int.tryParse(text);
     return n == null || n < 0
         ? context.tr('أدخل رقمًا صحيحًا.', 'Enter a whole number.')
@@ -636,8 +654,8 @@ class _StockDialogState extends State<_StockDialog> {
                             'Expiry date (optional)',
                           )
                         : context.tr(
-                            'ينتهي ${formatDate(_expiry)}',
-                            'Expires ${formatDate(_expiry)}',
+                            'ينتهي ${ltr(formatDate(_expiry))}',
+                            'Expires ${ltr(formatDate(_expiry))}',
                           ),
                   ),
                 ),

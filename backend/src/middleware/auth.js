@@ -19,13 +19,18 @@ async function requireAuth(req, res, next) {
 
   try {
     const [rows] = await pool.query(
-      'SELECT id, role, suspended_at AS suspendedAt, deleted_at AS deletedAt FROM users WHERE id = ?',
+      `SELECT id, role, suspended_at AS suspendedAt, deleted_at AS deletedAt,
+              token_version AS tokenVersion
+         FROM users WHERE id = ?`,
       [payload.id],
     );
     if (!rows.length || rows[0].deletedAt) {
       return res.status(401).json({ error: 'This account no longer exists' });
     }
     if (rows[0].suspendedAt) return res.status(401).json({ error: 'This account is suspended' });
+    if (Number(payload.v || 0) !== Number(rows[0].tokenVersion || 0)) {
+      return res.status(401).json({ error: 'Signed out on all devices. Please sign in again.' });
+    }
     req.user = { id: rows[0].id, role: rows[0].role };
     next();
   } catch (err) {
@@ -42,4 +47,13 @@ function requireRole(...roles) {
   };
 }
 
-module.exports = { requireAuth, requireRole };
+// Like requireAuth, but a visitor without a (valid) token just carries on as nobody.
+// For pages that anyone can read and that show a little more to a signed-in user.
+async function optionalAuth(req, res, next) {
+  if (!(req.headers.authorization || '').startsWith('Bearer ')) return next();
+  return requireAuth(req, {
+    status: () => ({ json: () => next() }),
+  }, next);
+}
+
+module.exports = { requireAuth, requireRole, optionalAuth };

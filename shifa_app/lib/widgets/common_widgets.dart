@@ -8,7 +8,8 @@ import '../services/auth_session.dart';
 import '../theme_tokens.dart';
 import 'async_states.dart';
 
-/// A white rounded card, the look used across the app.
+/// A white rounded card, the look used across the app: a hairline border and
+/// a very soft shadow. Pass [onTap] to make the whole card pressable.
 class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
@@ -17,6 +18,7 @@ class SectionCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(ShifaSpacing.md),
     this.color,
     this.borderColor,
+    this.onTap,
   });
 
   final Widget child;
@@ -24,21 +26,39 @@ class SectionCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final Color? color;
   final Color? borderColor;
+  final VoidCallback? onTap;
 
   // A Material surface (not a coloured Container), so list tiles and switches inside the
   // card can paint their own background and ink splashes.
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: margin,
-    child: Material(
-      color: color ?? ShifaColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(ShifaRadii.card),
-        side: BorderSide(color: borderColor ?? ShifaColors.border),
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(ShifaRadii.card);
+    final body = Padding(padding: padding, child: child);
+    return Padding(
+      padding: margin,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: ShifaShadows.card,
+        ),
+        child: Material(
+          // A see-through fill would show the shadow behind it as a grey patch.
+          color: Color.alphaBlend(
+            color ?? ShifaColors.surface,
+            ShifaColors.surface,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: BorderSide(color: borderColor ?? ShifaColors.border),
+          ),
+          clipBehavior: onTap == null ? Clip.none : Clip.antiAlias,
+          child: onTap == null
+              ? body
+              : InkWell(onTap: onTap, child: body),
+        ),
       ),
-      child: Padding(padding: padding, child: child),
-    ),
-  );
+    );
+  }
 }
 
 /// Cards in as many equal columns as fit: one on a phone, two or more on a
@@ -92,8 +112,8 @@ class EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: ShifaColors.primary, size: 40),
-          const SizedBox(height: 10),
+          EmptyIllustration(icon: icon),
+          const SizedBox(height: ShifaSpacing.sm),
           Text(
             title,
             textAlign: TextAlign.center,
@@ -126,6 +146,76 @@ class EmptyState extends StatelessWidget {
         ? content
         : SectionCard(padding: EdgeInsets.zero, child: content);
   }
+}
+
+/// A small drawn picture for empty pages: an icon on soft overlapping circles.
+class EmptyIllustration extends StatelessWidget {
+  const EmptyIllustration({super.key, required this.icon, this.size = 104});
+
+  final IconData icon;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final soft = ShifaColors.primaryContainer;
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: size,
+              height: size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: soft.withValues(alpha: 0.55),
+              ),
+            ),
+            Container(
+              width: size * 0.72,
+              height: size * 0.72,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: soft),
+            ),
+            Positioned(
+              top: size * 0.08,
+              right: size * 0.14,
+              child: _Dot(size * 0.12, ShifaColors.primary),
+            ),
+            Positioned(
+              bottom: size * 0.14,
+              left: size * 0.06,
+              child: _Dot(size * 0.09, ShifaColors.rating),
+            ),
+            Positioned(
+              bottom: size * 0.04,
+              right: size * 0.3,
+              child: _Dot(size * 0.06, ShifaColors.info),
+            ),
+            Icon(icon, color: ShifaColors.primary, size: size * 0.34),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot(this.size, this.color);
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: color.withValues(alpha: 0.85),
+    ),
+  );
 }
 
 /// The big title and short explanation at the top of a page.
@@ -321,8 +411,9 @@ class AsyncPageState<T> extends State<AsyncSection<T>> {
   Widget build(BuildContext context) => FutureBuilder<T>(
     future: _future,
     builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done)
+      if (snapshot.connectionState != ConnectionState.done) {
         return const LoadingBlock();
+      }
       if (snapshot.hasError) {
         if (widget.errorBuilder case final errorBuilder?) {
           return errorBuilder(context, snapshot.error!, reload);
@@ -355,8 +446,9 @@ class AuthGate extends StatelessWidget {
       animation: auth,
       builder: (context, _) {
         final user = auth.user;
-        if (user == null && auth.status == AuthSessionStatus.restoring)
+        if (user == null && auth.status == AuthSessionStatus.restoring) {
           return const LoadingBlock();
+        }
         if (user == null) return const _SignInCard();
         if (roles != null && !roles!.contains(user.role)) {
           return SectionCard(

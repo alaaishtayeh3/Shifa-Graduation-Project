@@ -65,3 +65,53 @@ class PharmacyOffer {
   final double price;
   final bool available;
 }
+
+/// A product that could be used in place of another, with what the pharmacies have of it.
+class MedicineAlternative {
+  const MedicineAlternative({
+    required this.id,
+    required this.name,
+    required this.genericName,
+    required this.strength,
+    required this.category,
+    required this.requiresPrescription,
+    required this.availableOffers,
+    this.lowestPrice,
+  });
+
+  factory MedicineAlternative.fromJson(Map<String, dynamic> json) =>
+      MedicineAlternative(
+        id: (json['id'] as num).toInt(),
+        name: json['name'] as String,
+        genericName: json['genericName'] as String,
+        strength: json['strength'] as String,
+        category: json['category'] as String,
+        requiresPrescription: json['requiresPrescription'] as bool? ?? false,
+        availableOffers: (json['availableOffers'] as num?)?.toInt() ?? 0,
+        lowestPrice: (json['lowestPrice'] as num?)?.toDouble(),
+      );
+
+  final int id;
+  final String name;
+  final String genericName;
+  final String strength;
+  final String category;
+  final bool requiresPrescription;
+
+  /// How many pharmacies have it in stock right now.
+  final int availableOffers;
+  final double? lowestPrice;
+
+  bool get inStock => availableOffers > 0;
+
+  /// The catalog entry, for opening the medicine's own page.
+  Medicine toMedicine() => Medicine(
+    id: '$id',
+    name: name,
+    genericName: genericName,
+    strength: strength,
+    category: category,
+    requiresPrescription: requiresPrescription,
+    offerCount: availableOffers,
+  );
+}

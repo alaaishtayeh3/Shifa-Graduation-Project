@@ -349,8 +349,9 @@ class _FieldsDialogState extends State<_FieldsDialog> {
       ),
       FilledButton(
         onPressed: () {
-          if (widget.required.any((i) => _fields[i].text.trim().isEmpty))
+          if (widget.required.any((i) => _fields[i].text.trim().isEmpty)) {
             return;
+          }
           Navigator.pop(context, [for (final f in _fields) f.text.trim()]);
         },
         child: Text(context.tr('إضافة', 'Add')),

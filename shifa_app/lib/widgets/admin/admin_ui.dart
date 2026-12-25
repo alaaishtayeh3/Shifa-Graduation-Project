@@ -676,7 +676,11 @@ class _AdminTableState<T> extends State<AdminTable<T>> {
             DropdownButton<int>(
               value: _pageSize,
               underline: const SizedBox.shrink(),
-              style: TextStyle(color: ShifaColors.textSecondary, fontSize: 12),
+              borderRadius: BorderRadius.circular(12),
+              // A dropdown replaces the inherited text style, so it starts
+              // from the theme's to keep the app's font.
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(color: ShifaColors.textSecondary, fontSize: 12),
               items: [
                 for (final size in {10, 25, 50, widget.pageSize})
                   DropdownMenuItem(

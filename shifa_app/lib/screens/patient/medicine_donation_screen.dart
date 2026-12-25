@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/app_locale.dart';
 import '../../models/donation_record.dart';
+import '../../models/home_medicine.dart';
 import '../../models/json_helpers.dart';
 import '../../services/file_choice.dart';
 import '../../services/patient_api.dart';
@@ -21,7 +22,10 @@ const _forms = <(String, String)>[
 ];
 
 class MedicineDonationScreen extends StatefulWidget {
-  const MedicineDonationScreen({super.key});
+  const MedicineDonationScreen({super.key, this.prefill});
+
+  /// A medicine from the home box whose details fill the form.
+  final HomeMedicine? prefill;
 
   @override
   State<MedicineDonationScreen> createState() => _MedicineDonationScreenState();
@@ -41,6 +45,18 @@ class _MedicineDonationScreenState extends State<MedicineDonationScreen> {
   bool _showDonations = false;
   bool _submitting = false;
   int _version = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final item = widget.prefill;
+    if (item != null) {
+      _name.text = item.name;
+      _strength.text = item.strength ?? '';
+      _quantity.text = item.quantity ?? '';
+      _expiryDate = DateTime.tryParse(item.expiryDate);
+    }
+  }
 
   @override
   void dispose() {
@@ -253,8 +269,8 @@ class _MedicineDonationScreenState extends State<MedicineDonationScreen> {
             _expiryDate == null
                 ? context.tr('تاريخ انتهاء الصلاحية', 'Expiry date')
                 : context.tr(
-                    'انتهاء الصلاحية: ${formatDate(_expiryDate)}',
-                    'Expires: ${formatDate(_expiryDate)}',
+                    'انتهاء الصلاحية: ${ltr(formatDate(_expiryDate))}',
+                    'Expires: ${ltr(formatDate(_expiryDate))}',
                   ),
           ),
           style: OutlinedButton.styleFrom(
@@ -548,8 +564,8 @@ class _MyDonations extends StatelessWidget {
                   ),
                   Text(
                     context.tr(
-                      'انتهاء الصلاحية: ${donation.expiryDate} · المنطقة التقريبية: ${donation.approximateArea}',
-                      'Expires: ${donation.expiryDate} · Area: ${donation.approximateArea}',
+                      'انتهاء الصلاحية: ${ltr(donation.expiryDate)} · المنطقة التقريبية: ${donation.approximateArea}',
+                      'Expires: ${ltr(donation.expiryDate)} · Area: ${donation.approximateArea}',
                     ),
                     style: TextStyle(
                       color: shifaMuted,

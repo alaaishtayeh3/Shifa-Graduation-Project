@@ -1,0 +1,3 @@
+Roboto (Regular, Medium, Bold) is bundled only as a fallback for the new shekel sign (U+20AA),
+which the Cairo font does not contain. Roboto is licensed under the Apache License 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). The files are the ones shipped with the Flutter SDK.

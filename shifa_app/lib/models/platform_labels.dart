@@ -59,9 +59,13 @@ String auditActionLabel(BuildContext context, String action) {
     'user_suspended' => ('أوقف حسابًا', 'Suspended an account'),
     'user_restored' => ('أعاد تفعيل حساب', 'Restored an account'),
     'user_deleted' => ('حذف حسابًا', 'Deleted an account'),
+    'self_deleted' => ('حذف حسابه بنفسه', 'Deleted their own account'),
     'password_reset' => ('أعاد تعيين كلمة مرور', 'Reset a password'),
     'role_patient' => ('حوّل الحساب إلى مريض', 'Made the account a patient'),
-    'role_platform_admin' => ('منح صلاحية مدير النظام', 'Made an administrator'),
+    'role_platform_admin' => (
+      'منح صلاحية مدير النظام',
+      'Made an administrator',
+    ),
     'pharmacy_created' => ('أنشأ صيدلية', 'Created a pharmacy'),
     'pharmacy_edited' => ('عدّل صيدلية', 'Edited a pharmacy'),
     'pharmacy_suspended' => ('أوقف صيدلية', 'Suspended a pharmacy'),
@@ -85,6 +89,22 @@ String auditActionLabel(BuildContext context, String action) {
       'Accepted a donation',
     ),
     'donation_rejected' => ('رفض تبرعًا', 'Rejected a donation'),
+    'forum_post_approved' || 'Approved a forum post' => (
+      'وافق على منشور في المنتدى',
+      'Approved a forum post',
+    ),
+    'forum_post_rejected' || 'Rejected a forum post' => (
+      'رفض منشورًا في المنتدى',
+      'Rejected a forum post',
+    ),
+    'forum_post_removed' || 'Removed a forum post' => (
+      'حذف منشورًا من المنتدى',
+      'Removed a forum post',
+    ),
+    'forum_comment_removed' || 'Removed a forum comment' => (
+      'حذف تعليقًا من المنتدى',
+      'Removed a forum comment',
+    ),
     'setting_on' => ('فعّل إعدادًا', 'Turned a rule on'),
     'setting_off' => ('أوقف إعدادًا', 'Turned a rule off'),
     _ => (action, action),

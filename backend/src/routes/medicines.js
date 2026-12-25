@@ -46,6 +46,82 @@ router.get('/:id/offers', async (req, res, next) => {
   }
 });
 
+// What a customer can use in place of a medicine, found from the catalog and real stock.
+//   sameIngredient  other products with the same active ingredient (strength may differ)
+//   sameCategory    other active ingredients sold under the same category: similar purpose,
+//                   but never a like-for-like swap, so the app asks for a pharmacist's advice
+// Products somebody has in stock come first, cheapest first.
+const ALTERNATIVE_COLUMNS = `m.id, m.name, m.generic_name AS genericName, m.strength, m.category,
+  m.requires_prescription AS requiresPrescription,
+  COUNT(pm.medicine_id) AS availableOffers, MIN(pm.price) AS lowestPrice`;
+
+const ALTERNATIVE_JOIN = `FROM medicines m
+  LEFT JOIN (
+    SELECT pm.medicine_id, pm.price
+      FROM pharmacy_medicines pm
+      JOIN pharmacies p ON p.id = pm.pharmacy_id
+     WHERE p.suspended_at IS NULL AND pm.available
+       AND (pm.expiry_date IS NULL OR pm.expiry_date >= CURDATE())
+       AND (pm.quantity IS NULL OR pm.quantity > 0)
+  ) pm ON pm.medicine_id = m.id`;
+
+const alternativeRow = (r) => ({
+  id: r.id,
+  name: r.name,
+  genericName: r.genericName,
+  strength: r.strength,
+  category: r.category,
+  requiresPrescription: !!r.requiresPrescription,
+  availableOffers: Number(r.availableOffers),
+  lowestPrice: r.lowestPrice === null ? null : Number(r.lowestPrice),
+});
+
+// GET /api/medicines/:id/alternatives
+router.get('/:id/alternatives', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const [found] = await pool.query(
+      `SELECT id, name, generic_name AS genericName, category,
+              requires_prescription AS requiresPrescription
+         FROM medicines WHERE id = ?`,
+      [Number.isInteger(id) ? id : 0],
+    );
+    if (!found.length) return res.status(404).json({ error: 'Medicine not found' });
+    const medicine = found[0];
+
+    const [sameIngredient] = await pool.query(
+      `SELECT ${ALTERNATIVE_COLUMNS} ${ALTERNATIVE_JOIN}
+        WHERE m.id <> ? AND LOWER(TRIM(m.generic_name)) = LOWER(TRIM(?))
+        GROUP BY m.id
+        ORDER BY (COUNT(pm.medicine_id) > 0) DESC, MIN(pm.price), m.name
+        LIMIT 12`,
+      [medicine.id, medicine.genericName],
+    );
+    const [sameCategory] = await pool.query(
+      `SELECT ${ALTERNATIVE_COLUMNS} ${ALTERNATIVE_JOIN}
+        WHERE m.id <> ? AND m.category = ?
+          AND LOWER(TRIM(m.generic_name)) <> LOWER(TRIM(?))
+        GROUP BY m.id
+        ORDER BY (COUNT(pm.medicine_id) > 0) DESC, MIN(pm.price), m.name
+        LIMIT 6`,
+      [medicine.id, medicine.category, medicine.genericName],
+    );
+    res.json({
+      medicine: {
+        id: medicine.id,
+        name: medicine.name,
+        genericName: medicine.genericName,
+        category: medicine.category,
+        requiresPrescription: !!medicine.requiresPrescription,
+      },
+      sameIngredient: sameIngredient.map(alternativeRow),
+      sameCategory: sameCategory.map(alternativeRow),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // POST /api/medicines  (pharmacy or platform admins add to the shared catalog)
 router.post('/', requireAuth, requireRole('pharmacy_admin', 'platform_admin'), async (req, res, next) => {
   try {

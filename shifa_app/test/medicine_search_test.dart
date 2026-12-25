@@ -11,6 +11,7 @@ import 'package:shifa_app/app/app_router.dart';
 import 'package:shifa_app/l10n/app_locale.dart';
 import 'package:shifa_app/services/api_client.dart';
 import 'package:shifa_app/screens/patient/medicines_screen.dart';
+import 'package:shifa_app/widgets/async_states.dart';
 
 import 'support/test_support.dart';
 
@@ -274,7 +275,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(LoadingBlock), findsOneWidget);
 
     responseGate.complete();
     await tester.pumpAndSettle();

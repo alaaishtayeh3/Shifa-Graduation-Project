@@ -42,12 +42,14 @@ class CartScreen extends StatelessWidget {
                     ?.copyWith(color: ShifaColors.textSecondary, height: 1.5),
               ),
               const SizedBox(height: ShifaSpacing.md),
-              if (items.isEmpty)
+              if (items.isEmpty) ...[
                 _EmptyCart(
                   onBrowse: () =>
                       Navigator.of(context)
                           .pushNamed(AppRoutes.patientMedicines),
-                )
+                ),
+                const _PrescriptionShortcut(),
+              ]
               else ...[
                 OutlinedButton.icon(
                   key: const ValueKey('review-entire-cart'),
@@ -147,6 +149,63 @@ class CartScreen extends StatelessWidget {
     }
     return groups;
   }
+}
+
+/// Points patients who have a paper prescription to the reader, which fills the cart.
+class _PrescriptionShortcut extends StatelessWidget {
+  const _PrescriptionShortcut();
+
+  @override
+  Widget build(BuildContext context) => SectionCard(
+    onTap: () =>
+        Navigator.of(context).pushNamed(AppRoutes.patientPrescriptionReader),
+    child: Row(
+      children: [
+        CircleAvatar(
+          radius: 22,
+          backgroundColor: ShifaColors.primary.withValues(alpha: 0.12),
+          child: Icon(
+            Icons.document_scanner_outlined,
+            color: ShifaColors.primary,
+          ),
+        ),
+        const SizedBox(width: ShifaSpacing.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                context.tr('عندك وصفة طبية؟', 'Have a prescription?'),
+                style: TextStyle(
+                  color: ShifaColors.textPrimary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                context.tr(
+                  'صوّرها، فنجد أدويتها في الصيدليات ونرفقها بطلبك.',
+                  'Snap it: we find its medicines in pharmacies and attach it to your order.',
+                ),
+                style: TextStyle(
+                  color: ShifaColors.textSecondary,
+                  fontSize: 12.5,
+                  height: 1.5,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Icon(
+          context.isArabic
+              ? Icons.chevron_left_rounded
+              : Icons.chevron_right_rounded,
+          color: ShifaColors.primary,
+        ),
+      ],
+    ),
+  );
 }
 
 class _EmptyCart extends StatelessWidget {

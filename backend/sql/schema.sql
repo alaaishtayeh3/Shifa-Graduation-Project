@@ -360,3 +360,132 @@ CREATE TABLE IF NOT EXISTS pharmacy_products (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (pharmacy_id) REFERENCES pharmacies(id) ON DELETE CASCADE
 );
+
+-- A patient's children, for the vaccination schedule. The schedule itself is data in
+-- src/data/vaccine-schedule.json; only the doses that were given are stored.
+CREATE TABLE IF NOT EXISTS children (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  birth_date DATE NOT NULL,
+  sex ENUM('female', 'male') NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_children_user (user_id)
+);
+
+CREATE TABLE IF NOT EXISTS child_vaccinations (
+  child_id INT NOT NULL,
+  dose_code VARCHAR(40) NOT NULL,
+  given_on DATE NOT NULL,
+  note VARCHAR(255) NULL,
+  PRIMARY KEY (child_id, dose_code),
+  FOREIGN KEY (child_id) REFERENCES children(id) ON DELETE CASCADE
+);
+
+-- The health forum. A post by a patient waits for an administrator ('pending'); posts by
+-- pharmacy managers and administrators are published straight away. Videos are links to
+-- YouTube only.
+CREATE TABLE IF NOT EXISTS forum_posts (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  category ENUM('tips', 'medicines', 'nutrition', 'children', 'chronic', 'general')
+    NOT NULL DEFAULT 'general',
+  title VARCHAR(150) NOT NULL,
+  body TEXT NOT NULL,
+  video_url VARCHAR(255) NULL,
+  status ENUM('pending', 'published', 'rejected', 'removed') NOT NULL DEFAULT 'pending',
+  review_note VARCHAR(255) NULL,
+  reviewed_by INT NULL,
+  reviewed_at TIMESTAMP NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_forum_posts_status (status, id)
+);
+
+CREATE TABLE IF NOT EXISTS forum_comments (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  post_id INT NOT NULL,
+  user_id INT NOT NULL,
+  body VARCHAR(1000) NOT NULL,
+  status ENUM('visible', 'removed') NOT NULL DEFAULT 'visible',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (post_id) REFERENCES forum_posts(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_forum_comments_post (post_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS forum_likes (
+  post_id INT NOT NULL,
+  user_id INT NOT NULL,
+  PRIMARY KEY (post_id, user_id),
+  FOREIGN KEY (post_id) REFERENCES forum_posts(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS forum_reports (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  target_type ENUM('post', 'comment') NOT NULL,
+  target_id INT NOT NULL,
+  user_id INT NOT NULL,
+  reason VARCHAR(255) NOT NULL,
+  resolved BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_forum_report (target_type, target_id, user_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Medicines a person keeps at home, with the date each one expires.
+CREATE TABLE IF NOT EXISTS home_medicines (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  name VARCHAR(160) NOT NULL,
+  strength VARCHAR(100) NULL,
+  quantity VARCHAR(60) NULL,
+  expiry_date DATE NOT NULL,
+  notes VARCHAR(255) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_home_medicines_user (user_id, expiry_date),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Readings a person takes at home: blood sugar (mg/dL, with when it was taken),
+-- blood pressure (value = systolic, value2 = diastolic), weight (kg), pulse.
+CREATE TABLE IF NOT EXISTS health_readings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  kind ENUM('glucose', 'blood_pressure', 'weight', 'heart_rate') NOT NULL,
+  value DECIMAL(6, 1) NOT NULL,
+  value2 DECIMAL(6, 1) NULL,
+  context ENUM('fasting', 'after_meal', 'random') NULL,
+  note VARCHAR(200) NULL,
+  measured_at DATETIME NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_health_readings_user (user_id, kind, measured_at),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- "Tell me when it is back": medicines a person is waiting for.
+CREATE TABLE IF NOT EXISTS medicine_watches (
+  user_id INT NOT NULL,
+  medicine_id INT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, medicine_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (medicine_id) REFERENCES medicines(id) ON DELETE CASCADE
+);
+
+-- "I forgot my password": there is no email service, so the request goes to a platform
+-- administrator, who sets a temporary password and hands it over. One open request per account.
+CREATE TABLE IF NOT EXISTS password_reset_requests (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  contact VARCHAR(120) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  handled_at TIMESTAMP NULL,
+  handled_by INT NULL,
+  INDEX idx_password_reset_open (handled_at, created_at),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (handled_by) REFERENCES users(id) ON DELETE SET NULL
+);

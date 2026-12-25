@@ -180,20 +180,6 @@ class _Options extends StatelessWidget {
                             height: 1.5,
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        TextButton.icon(
-                          onPressed: () => onGo(AppRoutes.staffLogin),
-                          icon: const Icon(
-                            Icons.admin_panel_settings_outlined,
-                            size: 18,
-                          ),
-                          label: Text(
-                            context.tr(
-                              'دخول الإدارة والصيدليات',
-                              'Staff and pharmacy sign in',
-                            ),
-                          ),
-                        ),
                       ],
                     ),
             ),

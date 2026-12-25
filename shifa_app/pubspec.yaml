@@ -82,6 +82,14 @@ flutter:
     - family: Cairo
       fonts:
         - asset: assets/fonts/Cairo.ttf
+    # Only for the shekel sign, which Cairo does not have (see assets/fonts/ROBOTO-NOTE.txt).
+    - family: ShifaSymbols
+      fonts:
+        - asset: assets/fonts/Roboto-regular.ttf
+        - asset: assets/fonts/Roboto-medium.ttf
+          weight: 500
+        - asset: assets/fonts/Roboto-bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

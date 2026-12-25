@@ -43,6 +43,28 @@ class ApiClient {
 
   static const _timeout = Duration(seconds: 10);
 
+  /// A server on a free hosting plan sleeps when nobody uses it and can take close to a
+  /// minute to wake. Until it has answered once, every request waits this long instead of
+  /// its usual limit.
+  static const coldStartTimeout = Duration(seconds: 90);
+  static bool _serverAnswered = false;
+
+  /// The time limit for a request whose usual limit is [normal].
+  static Duration timeoutFor(Duration normal) =>
+      _serverAnswered || normal > coldStartTimeout ? normal : coldStartTimeout;
+
+  /// Called after any answer from the server, so later requests use their usual limits.
+  static void markServerAnswered() => _serverAnswered = true;
+
+  /// Starts waking the server as soon as the app opens. Errors are ignored: the pages
+  /// report their own.
+  static Future<void> wakeUp() async {
+    try {
+      await httpClient.get(Uri.parse('$baseUrl/health')).timeout(coldStartTimeout);
+      markServerAnswered();
+    } catch (_) {}
+  }
+
   static Future<List<Medicine>> fetchMedicines([String search = '']) async {
     final rows = await _getList('/medicines', {'search': search});
     return rows.map(Medicine.fromJson).toList();
@@ -184,7 +206,8 @@ class ApiClient {
             },
             body: jsonEncode(body),
           )
-          .timeout(_timeout);
+          .timeout(timeoutFor(_timeout));
+      markServerAnswered();
       return _decodeObject(response, preserveServerError: preserveServerError);
     } on ApiException {
       rethrow;
@@ -209,7 +232,8 @@ class ApiClient {
             Uri.parse('$baseUrl$path'),
             headers: {if (token != null) 'Authorization': 'Bearer $token'},
           )
-          .timeout(_timeout);
+          .timeout(timeoutFor(_timeout));
+      markServerAnswered();
       return _decodeObject(response);
     } on ApiException {
       rethrow;
@@ -239,7 +263,8 @@ class ApiClient {
             },
             body: jsonEncode(body),
           )
-          .timeout(_timeout);
+          .timeout(timeoutFor(_timeout));
+      markServerAnswered();
       return _decodeObject(response);
     } on ApiException {
       rethrow;
@@ -307,7 +332,8 @@ class ApiClient {
           : query,
     );
     try {
-      final response = await httpClient.get(uri).timeout(_timeout);
+      final response = await httpClient.get(uri).timeout(timeoutFor(_timeout));
+      markServerAnswered();
       if (response.statusCode != 200) {
         throw ApiException('خطأ من الخادم (${response.statusCode}).');
       }

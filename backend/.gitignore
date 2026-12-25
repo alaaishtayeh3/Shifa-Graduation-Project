@@ -1,3 +1,5 @@
 node_modules/
 .env
 uploads/
+# Database CA certificates and other private keys
+*.pem

@@ -153,6 +153,7 @@ class _ReportsViewState extends State<ReportsView> {
     final range = _range;
     try {
       final bytes = await PharmacyAdminApi.topMedicinesCsv(range);
+      if (!mounted) return;
       final output = await FilePicker.saveFile(
         dialogTitle: context.tr(
           'تصدير أفضل الأدوية مبيعًا',
@@ -749,10 +750,12 @@ class _DonationReviewViewState extends State<DonationReviewView> {
                 child: FutureBuilder(
                   future: DonationsApi.photo(donation.id),
                   builder: (context, snapshot) {
-                    if (snapshot.connectionState != ConnectionState.done)
+                    if (snapshot.connectionState != ConnectionState.done) {
                       return const CircularProgressIndicator();
-                    if (snapshot.hasError)
+                    }
+                    if (snapshot.hasError) {
                       return Text(errorText(context, snapshot.error!));
+                    }
                     return InteractiveViewer(
                       child: Image.memory(snapshot.data!),
                     );

@@ -546,7 +546,7 @@ class _AdminAnnouncementsPageState extends State<AdminAnnouncementsPage> {
                         leading: const Icon(Icons.campaign_outlined),
                         title: Text(item.title),
                         subtitle: Text(
-                          '${item.body}\n${_audiences(context)[item.audience] ?? ''} · ${formatDate(item.createdAt)}',
+                          '${item.body}\n${_audiences(context)[item.audience] ?? ''} · ${ltr(formatDate(item.createdAt))}',
                         ),
                         trailing: IconButton(
                           tooltip: context.tr('حذف', 'Delete'),

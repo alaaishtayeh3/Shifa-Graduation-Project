@@ -250,18 +250,25 @@ class _DoseTile extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            tooltip: context.tr('تناولتها', 'I took it'),
-            onPressed: taken ? null : () => onLog('taken'),
-            icon: const Icon(Icons.check_circle_outline_rounded),
-            color: shifaGreen,
-          ),
-          IconButton(
-            tooltip: context.tr('تخطّي', 'Skip'),
-            onPressed: skipped ? null : () => onLog('skipped'),
-            icon: const Icon(Icons.skip_next_rounded),
-            color: shifaMuted,
-          ),
+          if (taken)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Icon(Icons.check_circle_rounded, color: color, size: 28),
+            )
+          else ...[
+            IconButton.filledTonal(
+              tooltip: context.tr('تناولتها', 'I took it'),
+              onPressed: () => onLog('taken'),
+              icon: const Icon(Icons.check_rounded),
+            ),
+            if (!skipped)
+              IconButton(
+                tooltip: context.tr('تخطّي', 'Skip'),
+                onPressed: () => onLog('skipped'),
+                icon: const Icon(Icons.skip_next_rounded),
+                color: shifaMuted,
+              ),
+          ],
         ],
       ),
     );
@@ -284,8 +291,9 @@ class _ListSection extends StatelessWidget {
   }
 
   Future<void> _edit(BuildContext context, Reminder reminder) async {
-    if (await showReminderForm(context, existing: reminder) && context.mounted)
+    if (await showReminderForm(context, existing: reminder) && context.mounted) {
       onChanged();
+    }
   }
 
   Future<void> _delete(BuildContext context, Reminder reminder) async {

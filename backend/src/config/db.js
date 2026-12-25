@@ -1,4 +1,5 @@
 const mysql = require('mysql2/promise');
+const { sslOption } = require('./dbSsl');
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST || 'localhost',
@@ -9,6 +10,7 @@ const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
   charset: 'utf8mb4',
+  ssl: sslOption(),
 });
 
 module.exports = pool;

@@ -24,7 +24,7 @@ class PharmacyMapScreen extends StatefulWidget {
     this.initialArea,
     this.location = const DeviceLocationService(),
     this.routing = const OsrmRoutingService(),
-    this.reports = const PalestineDataStatusService(),
+    this.reports = const ShifaRoadMapService(),
     this.loadTiles = true,
   });
 
@@ -79,7 +79,7 @@ class _PharmacyMapScreenState extends State<PharmacyMapScreen> {
   }
 
   Future<void> _loadReports() async {
-    final reports = await widget.reports.nearNablus();
+    final reports = await widget.reports.latest();
     if (!mounted) return;
     setState(() {
       _reportsFailed = reports == null;
@@ -348,6 +348,20 @@ class _PharmacyMapScreenState extends State<PharmacyMapScreen> {
   }
 
   String _stateLabel(BuildContext context, Checkpoint checkpoint) {
+    if (checkpoint.fromRayeh &&
+        (checkpoint.entering != null || checkpoint.leaving != null)) {
+      final entering = checkpoint.entering;
+      final leaving = checkpoint.leaving;
+      final text = entering == leaving || leaving == null
+          ? entering!
+          : entering == null
+          ? leaving
+          : context.tr(
+              'الدخول $entering، الخروج $leaving',
+              'in: $entering, out: $leaving',
+            );
+      return '$text · ${context.tr('رايح وين؟', 'Aween Rayeh')}';
+    }
     final state = switch (checkpoint.state) {
       RoadState.open => context.tr('مفتوح', 'open'),
       RoadState.congested => context.tr('أزمة', 'congested'),
@@ -374,8 +388,14 @@ class _PharmacyMapScreenState extends State<PharmacyMapScreen> {
     final onRoute = path == null
         ? <Checkpoint>[]
         : checkpointsAlong(path, checkpoints: _checkpoints);
+    // Open checkpoints are on the map; the list keeps the ones that slow a trip down.
     final reported =
-        _checkpoints.where((c) => c.state != RoadState.unknown).toList()
+        _checkpoints
+            .where(
+              (c) =>
+                  c.state == RoadState.closed || c.state == RoadState.congested,
+            )
+            .toList()
           // Closed first, then crowded, then open; newest first within each.
           ..sort((a, b) {
             final byState = b.state.index.compareTo(a.state.index);
@@ -416,8 +436,8 @@ class _PharmacyMapScreenState extends State<PharmacyMapScreen> {
             shape: const Border(),
             title: Text(
               context.tr(
-                'آخر بلاغات الطرق حول نابلس (${reported.length})',
-                'Latest road reports around Nablus (${reported.length})',
+                'حواجز مغلقة أو فيها أزمة (${reported.length})',
+                'Closed or congested checkpoints (${reported.length})',
               ),
             ),
             children: [
@@ -448,10 +468,25 @@ class _PharmacyMapScreenState extends State<PharmacyMapScreen> {
                 'Checkpoint reports are unavailable right now.',
               )
             : context.tr(
-                'البيانات: بيانات فلسطين (Palestine Data)، من بلاغات قنوات عامة · تتحدّث كل دقيقتين.',
-                'Data: Palestine Data, processed from public channel reports · refreshed every 2 minutes.',
+                'البيانات: تطبيق رايح وين؟، وبيانات فلسطين (Palestine Data) من بلاغات قنوات عامة · تتحدّث كل دقيقتين. قد تكون البلاغات قديمة أو خاطئة.',
+                'Data: the Aween Rayeh app, and Palestine Data from public channel reports · refreshed every 2 minutes. Reports can be old or wrong.',
               ),
         style: secondary,
+      ),
+      const SizedBox(height: ShifaSpacing.xs),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: OutlinedButton.icon(
+          onPressed: () =>
+              Navigator.of(context).pushNamed(AppRoutes.patientCheckpoints),
+          icon: const Icon(Icons.traffic_outlined, size: 18),
+          label: Text(
+            context.tr(
+              'حالة كل الحواجز من رايح وين؟',
+              'All checkpoints from Aween Rayeh',
+            ),
+          ),
+        ),
       ),
       const SizedBox(height: ShifaSpacing.sm),
     ];
@@ -508,54 +543,68 @@ class _PharmacyMapScreenState extends State<PharmacyMapScreen> {
                   ),
                 ],
               ),
-            MarkerLayer(
-              markers: [
-                for (final checkpoint in _checkpoints)
-                  Marker(
-                    point: LatLng(
-                      checkpoint.position.latitude,
-                      checkpoint.position.longitude,
-                    ),
-                    width: 30,
-                    height: 30,
-                    child: Tooltip(
-                      triggerMode: TooltipTriggerMode.tap,
-                      message:
-                          '${context.tr(checkpoint.arabicName, checkpoint.englishName)}: '
-                          '${_stateLabel(context, checkpoint)}',
-                      child: Icon(
-                        Icons.warning_rounded,
-                        size: 28,
-                        color: _stateColor(checkpoint.state),
+            // Markers shrink as the map zooms out, so a whole city or the West Bank stays
+            // readable; numbers show only when there is room for them.
+            Builder(
+              builder: (context) {
+                final zoom = MapCamera.of(context).zoom;
+                final pin = zoom >= 13 ? 30.0 : (zoom >= 11 ? 20.0 : 12.0);
+                final sign = zoom >= 13 ? 28.0 : (zoom >= 11 ? 20.0 : 14.0);
+                return MarkerLayer(
+                  markers: [
+                    for (final checkpoint in _checkpoints)
+                      Marker(
+                        point: LatLng(
+                          checkpoint.position.latitude,
+                          checkpoint.position.longitude,
+                        ),
+                        width: sign + 2,
+                        height: sign + 2,
+                        child: Tooltip(
+                          triggerMode: TooltipTriggerMode.tap,
+                          message:
+                              '${context.tr(checkpoint.arabicName, checkpoint.englishName)}: '
+                              '${_stateLabel(context, checkpoint)}',
+                          child: Icon(
+                            Icons.warning_rounded,
+                            size: sign,
+                            color: _stateColor(checkpoint.state),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                if (user != null)
-                  Marker(
-                    point: LatLng(user.latitude, user.longitude),
-                    width: 36,
-                    height: 36,
-                    child: Icon(
-                      Icons.person_pin_circle_rounded,
-                      size: 36,
-                      color: ShifaColors.info,
-                    ),
-                  ),
-                for (var i = 0; i < located.length; i++)
-                  Marker(
-                    point: LatLng(located[i].latitude!, located[i].longitude!),
-                    width: 30,
-                    height: 30,
-                    child: GestureDetector(
-                      key: ValueKey('marker-${located[i].id}'),
-                      onTap: () => _select(located[i]),
-                      child: _Number(
-                        i + 1,
-                        selected: located[i].id == _selectedId,
+                    if (user != null)
+                      Marker(
+                        point: LatLng(user.latitude, user.longitude),
+                        width: 36,
+                        height: 36,
+                        child: Icon(
+                          Icons.person_pin_circle_rounded,
+                          size: 36,
+                          color: ShifaColors.info,
+                        ),
                       ),
-                    ),
-                  ),
-              ],
+                    for (var i = 0; i < located.length; i++)
+                      Marker(
+                        point: LatLng(
+                          located[i].latitude!,
+                          located[i].longitude!,
+                        ),
+                        width: located[i].id == _selectedId ? 30 : pin,
+                        height: located[i].id == _selectedId ? 30 : pin,
+                        child: GestureDetector(
+                          key: ValueKey('marker-${located[i].id}'),
+                          onTap: () => _select(located[i]),
+                          child: _Number(
+                            i + 1,
+                            selected: located[i].id == _selectedId,
+                            showNumber:
+                                pin >= 20 || located[i].id == _selectedId,
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
             SimpleAttributionLayer(
               builder: (_) => const Text('© OpenStreetMap contributors'),
@@ -610,27 +659,37 @@ class _PharmacyMapScreenState extends State<PharmacyMapScreen> {
 }
 
 class _Number extends StatelessWidget {
-  const _Number(this.number, {required this.selected});
+  const _Number(this.number, {required this.selected, this.showNumber = true});
 
   final int number;
   final bool selected;
+
+  /// False on a zoomed-out map, where the marker is a small dot.
+  final bool showNumber;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: selected ? ShifaColors.primaryDark : ShifaColors.primary,
       shape: BoxShape.circle,
-      border: Border.all(color: Colors.white, width: selected ? 4 : 2),
-    ),
-    child: Center(
-      child: Text(
-        '$number',
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w800,
-          fontSize: 12,
-        ),
+      border: Border.all(
+        color: Colors.white,
+        width: selected ? 4 : (showNumber ? 2 : 1.5),
       ),
     ),
+    child: !showNumber
+        ? null
+        : Center(
+            child: FittedBox(
+              child: Text(
+                '$number',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ),
   );
 }

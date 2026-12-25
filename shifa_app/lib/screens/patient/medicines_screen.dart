@@ -9,6 +9,7 @@ import '../../services/api_client.dart';
 import '../../widgets/async_states.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/navigation/patient_shell.dart';
+import '../../widgets/visuals.dart';
 
 class MedicinesScreen extends StatefulWidget {
   const MedicinesScreen({super.key, this.query = ''});
@@ -329,18 +330,26 @@ class _MedicineCard extends StatelessWidget {
             icon: const Icon(Icons.compare_arrows_rounded),
             label: Text(context.tr('تفاصيل الدواء', 'View details')),
           );
+          final body = Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CategoryThumb(category: medicine.category, size: 52),
+              const SizedBox(width: ShifaSpacing.sm),
+              Expanded(child: details),
+            ],
+          );
           return compact
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    details,
+                    body,
                     const SizedBox(height: ShifaSpacing.md),
                     action,
                   ],
                 )
               : Row(
                   children: [
-                    Expanded(child: details),
+                    Expanded(child: body),
                     const SizedBox(width: ShifaSpacing.md),
                     action,
                   ],

@@ -6,6 +6,7 @@ import 'admin_sections.dart';
 import 'admin_toolbar.dart';
 import 'dashboard_home.dart';
 import 'donations_page.dart';
+import 'forum_page.dart';
 import 'medicines_page.dart';
 import 'orders_page.dart';
 import 'pharmacies_page.dart';
@@ -98,6 +99,12 @@ class PlatformAdminOverviewScreen extends StatelessWidget {
         icon: Icons.video_library_outlined,
         group: community,
         body: const AdminVideosPage(),
+      ),
+      AdminSection.forum => AdminTab(
+        label: context.tr('منتدى الصحة', 'Health forum'),
+        icon: Icons.forum_outlined,
+        group: community,
+        body: const AdminForumPage(),
       ),
       AdminSection.auditLog => AdminTab(
         label: context.tr('سجل النشاط', 'Activity log'),

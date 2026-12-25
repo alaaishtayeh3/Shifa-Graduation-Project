@@ -3,6 +3,11 @@ const bcrypt = require('bcryptjs');
 
 const pool = require('../config/db');
 const { requireAuth } = require('../middleware/auth');
+const rateLimit = require('../middleware/rateLimit');
+const { record } = require('../services/audit');
+const { handle, transaction } = require('../services/http');
+const { openOrders, eraseAccount } = require('../services/accountDeletion');
+const { signToken } = require('../services/tokens');
 
 const router = Router();
 const PASSWORD_HASH_ROUNDS = 10;
@@ -390,6 +395,61 @@ router.patch('/notification-preferences', requireAuth, async (req, res, next) =>
     next(err);
   }
 });
+
+// POST /api/profile/sign-out-everywhere
+// Ends every session of the account and hands this device a fresh token, so it
+// stays signed in while the others are sent back to the sign-in page.
+router.post(
+  '/sign-out-everywhere',
+  requireAuth,
+  rateLimit({ windowMs: 15 * 60 * 1000, max: 5 }),
+  handle(async (req, res) => {
+    await pool.query('UPDATE users SET token_version = token_version + 1 WHERE id = ?', [req.user.id]);
+    const [[user]] = await pool.query('SELECT id, role, token_version FROM users WHERE id = ?', [req.user.id]);
+    res.json({ token: signToken(user) });
+  }),
+);
+
+// DELETE /api/profile  { confirm: "DELETE", password? }
+// A patient deletes their own account. Someone with a password types it again; someone who
+// only ever signed in with Google or Facebook has no password, so the confirmation is enough.
+// Staff accounts are deleted by a platform administrator instead.
+router.delete('/', requireAuth, rateLimit({ windowMs: 15 * 60 * 1000, max: 5 }), handle(async (req, res) => {
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+  if (body.confirm !== 'DELETE') {
+    return res.status(400).json({ error: 'Send confirm: "DELETE" to delete the account' });
+  }
+  const password = body.password;
+  if (password !== undefined && (typeof password !== 'string' || !password)) {
+    return res.status(400).json({ error: 'password must be a non-empty string' });
+  }
+  await transaction(pool, res, async (conn) => {
+    const [[user]] = await conn.query(
+      'SELECT id, email, role, password_hash FROM users WHERE id = ? AND deleted_at IS NULL FOR UPDATE',
+      [req.user.id],
+    );
+    if (!user) return [404, { error: 'User not found' }];
+    if (user.role !== 'patient') {
+      return [403, { error: 'Staff accounts are deleted by a platform administrator' }];
+    }
+    if (password === undefined) {
+      const [[linked]] = await conn.query(
+        'SELECT COUNT(*) AS count FROM user_identities WHERE user_id = ?',
+        [user.id],
+      );
+      if (!linked.count) return [400, { error: 'password is required' }];
+    } else if (!(await bcrypt.compare(password, user.password_hash))) {
+      return [401, { error: 'The password is incorrect' }];
+    }
+    if (await openOrders(conn, user.id)) {
+      return [409, { error: 'You have orders in progress; wait for them to finish or cancel them first' }];
+    }
+    // Recorded first, while the account still has its name.
+    await record(req, { category: 'accounts', action: 'self_deleted', target: user.email, deletion: true }, conn);
+    await eraseAccount(conn, user.id);
+    return [204];
+  });
+}));
 
 // GET /api/profile: the authenticated user's public profile only.
 router.get('/', requireAuth, async (req, res, next) => {

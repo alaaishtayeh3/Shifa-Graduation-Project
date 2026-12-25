@@ -257,7 +257,7 @@ class _OrderListState extends State<_OrderList> {
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           Text(
-                            '${o.pharmacyName} · ${formatDate(o.createdAt)}',
+                            '${o.pharmacyName} · ${ltr(formatDate(o.createdAt))}',
                             style: TextStyle(
                               color: ShifaColors.textSecondary,
                               fontSize: 12,

@@ -7,6 +7,7 @@ import '../models/medicine.dart';
 import '../models/order.dart';
 import '../models/platform_models.dart';
 import '../models/pharmacy_profile.dart';
+import '../models/stock_forecast.dart';
 import 'api_client.dart';
 import 'api_http.dart';
 
@@ -73,6 +74,11 @@ class PharmacyAdminApi {
       );
 
   // ---- stock
+  /// When each medicine is expected to run out, from recent orders.
+  static Future<StockForecast> stockForecast() async => StockForecast.fromJson(
+    _map(await ApiHttp.send('GET', '$_base/inventory/forecast')),
+  );
+
   static Future<List<InventoryItem>> inventory() async =>
       _list(await ApiHttp.send('GET', '$_base/inventory'))
           .map(InventoryItem.fromJson)
@@ -293,6 +299,16 @@ class PlatformAdminApi {
     _map(
       await ApiHttp.send('POST', '$_base/users/$userId/reset-password'),
     )['temporaryPassword'],
+  );
+
+  static Future<List<PasswordResetRequest>> passwordResetRequests() async =>
+      _list(await ApiHttp.send('GET', '$_base/password-reset-requests'))
+          .map(PasswordResetRequest.fromJson)
+          .toList();
+
+  static Future<void> dismissPasswordResetRequest(int id) => ApiHttp.send(
+    'POST',
+    '$_base/password-reset-requests/$id/dismiss',
   );
 
   static Future<void> deleteUser(int userId) =>

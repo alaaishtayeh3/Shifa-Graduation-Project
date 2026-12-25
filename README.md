@@ -3,6 +3,8 @@
 
 A bilingual healthcare platform connecting patients with local pharmacies across Palestine.
 
+**Running it on a new machine:** see [SETUP.md](SETUP.md) (one command: `powershell -ExecutionPolicy Bypass -File setup.ps1`). **Putting it online (Netlify + Render + Aiven):** see [DEPLOY.md](DEPLOY.md).
+
 ## Project Overview
 
 Shifa aims to make access to medicines easier by allowing users to search for medicines, compare prices and availability across pharmacies, and request delivery or pickup.

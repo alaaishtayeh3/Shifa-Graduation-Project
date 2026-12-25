@@ -123,6 +123,36 @@ abstract final class ShifaColors {
   static Color get errorContainer => _now.errorContainer;
 }
 
+/// Soft shadows that lift cards off the page. They are barely there in the
+/// dark theme, where borders already do the work.
+abstract final class ShifaShadows {
+  static List<BoxShadow> get card => ShifaColors.isDark
+      ? const []
+      : const [
+          BoxShadow(
+            color: Color(0x0D16352A),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+          BoxShadow(
+            color: Color(0x0A16352A),
+            blurRadius: 3,
+            offset: Offset(0, 1),
+          ),
+        ];
+
+  /// For panels that float above the rest, such as menus and sheets.
+  static List<BoxShadow> get raised => ShifaColors.isDark
+      ? const []
+      : const [
+          BoxShadow(
+            color: Color(0x1A16352A),
+            blurRadius: 32,
+            offset: Offset(0, 14),
+          ),
+        ];
+}
+
 /// Typography shared across Arabic and English screens.
 ///
 /// Cairo provides a refined Arabic look while staying clear at interface sizes.
@@ -130,6 +160,7 @@ abstract final class ShifaColors {
 abstract final class ShifaTypography {
   static const fontFamily = 'Cairo';
   static const fontFamilyFallback = <String>[
+    'ShifaSymbols',
     'Noto Sans Arabic',
     'Noto Naskh Arabic',
     'Noto Sans',
@@ -401,6 +432,37 @@ abstract final class ShifaTheme {
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(ShifaRadii.control),
+        ),
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
+      dividerTheme: DividerThemeData(color: p.border, space: 1, thickness: 1),
+      chipTheme: ChipThemeData(
+        shape: const StadiumBorder(),
+        side: BorderSide(color: p.border),
+        backgroundColor: p.surface,
+        selectedColor: p.primaryContainer,
+        checkmarkColor: p.primaryDark,
+        labelStyle: ShifaTypography.scale.labelLarge?.copyWith(
+          color: p.textPrimary,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: ShifaSpacing.xxs),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: ShifaColors.brandDeep,
+          borderRadius: BorderRadius.circular(ShifaRadii.small),
+        ),
+        textStyle: ShifaTypography.scale.bodySmall?.copyWith(
+          color: Colors.white,
         ),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(

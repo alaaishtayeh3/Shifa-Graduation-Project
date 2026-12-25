@@ -58,60 +58,65 @@ class _AdminReviewsPageState extends State<AdminReviewsPage> {
       ),
       AsyncSection<List<AdminPharmacy>>(
         load: PlatformAdminApi.pharmacies,
-        builder: (context, pharmacies, _) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DropdownButtonFormField<int>(
-              initialValue: _pharmacyId,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: context.tr('اختر صيدلية', 'Choose a pharmacy'),
-                border: const OutlineInputBorder(),
-                filled: true,
-                fillColor: ShifaColors.surface,
-              ),
-              items: [
-                for (final p in pharmacies)
-                  DropdownMenuItem(
-                    value: p.id,
-                    child: Text('${p.name} · ${p.area}'),
-                  ),
-              ],
-              onChanged: (value) => setState(() {
-                _pharmacyId = value;
-                _stars = 0;
-                _version++;
-              }),
-            ),
-            const SizedBox(height: ShifaSpacing.md),
-            if (_pharmacyId == null)
-              EmptyState(
-                icon: Icons.reviews_outlined,
-                title: context.tr(
-                  'اختر صيدلية لعرض تقييماتها.',
-                  'Choose a pharmacy to see its reviews.',
+        builder: (context, pharmacies, _) {
+          // Opens on the first pharmacy so there is something to read.
+          final pharmacyId =
+              _pharmacyId ?? (pharmacies.isEmpty ? null : pharmacies.first.id);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DropdownButtonFormField<int>(
+                initialValue: pharmacyId,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: context.tr('اختر صيدلية', 'Choose a pharmacy'),
+                  border: const OutlineInputBorder(),
+                  filled: true,
+                  fillColor: ShifaColors.surface,
                 ),
-              )
-            else
-              AsyncSection<PharmacyReviews>(
-                key: ValueKey('reviews$_pharmacyId$_version'),
-                load: () => PharmaciesApi.reviews(_pharmacyId!, limit: 100),
-                builder: (context, data, _) => _reviews(context, data),
+                items: [
+                  for (final p in pharmacies)
+                    DropdownMenuItem(
+                      value: p.id,
+                      child: Text('${p.name} · ${p.area}'),
+                    ),
+                ],
+                onChanged: (value) => setState(() {
+                  _pharmacyId = value;
+                  _stars = 0;
+                  _version++;
+                }),
               ),
-          ],
-        ),
+              const SizedBox(height: ShifaSpacing.md),
+              if (pharmacyId == null)
+                EmptyState(
+                  icon: Icons.reviews_outlined,
+                  title: context.tr(
+                    'اختر صيدلية لعرض تقييماتها.',
+                    'Choose a pharmacy to see its reviews.',
+                  ),
+                )
+              else
+                AsyncSection<PharmacyReviews>(
+                  key: ValueKey('reviews$pharmacyId$_version'),
+                  load: () => PharmaciesApi.reviews(pharmacyId, limit: 100),
+                  builder: (context, data, _) => _reviews(context, data),
+                ),
+            ],
+          );
+        },
       ),
     ],
   );
 
   Widget _reviews(BuildContext context, PharmacyReviews data) {
     if (data.reviews.isEmpty) {
-      return Text(
-        context.tr(
-          'لا توجد تقييمات لهذه الصيدلية.',
-          'This pharmacy has no reviews.',
+      return EmptyState(
+        icon: Icons.reviews_outlined,
+        title: context.tr(
+          'لا توجد تقييمات لهذه الصيدلية بعد.',
+          'This pharmacy has no reviews yet.',
         ),
-        style: TextStyle(color: ShifaColors.textSecondary),
       );
     }
     final shown = data.reviews
@@ -190,7 +195,7 @@ class _AdminReviewsPageState extends State<AdminReviewsPage> {
                         children: [
                           StarRating(stars: review.stars.toDouble(), size: 16),
                           Text(
-                            '${review.reviewer} · ${formatDate(review.createdAt)}',
+                            '${review.reviewer} · ${ltr(formatDate(review.createdAt))}',
                             style: TextStyle(
                               color: ShifaColors.textSecondary,
                               fontSize: 12,

@@ -21,6 +21,13 @@ class AppRoutes {
   static const patientOrders = '/patient/orders';
   static const patientOrderDetail = '/patient/order';
   static const patientReminders = '/patient/reminders';
+  static const patientVaccinations = '/patient/vaccinations';
+  static const patientForum = '/patient/forum';
+  static const patientHomeMedicines = '/patient/home-medicines';
+  static const patientHealthReadings = '/patient/health-readings';
+  static const patientHealthReport = '/patient/health-report';
+  static const patientForumPost = '/patient/forum/post';
+  static const patientVaccinationPlan = '/patient/vaccinations/plan';
   static const patientAssistant = '/patient/assistant';
   static const patientPharmacyDetail = '/patient/pharmacy';
   static const register = '/register';
@@ -30,6 +37,13 @@ class AppRoutes {
   static const patientFavorites = '/patient/favorites';
   static const patientDeleteAccount = '/patient/delete-account';
   static const patientSupport = '/patient/support';
+  static const privacy = '/privacy';
+  static const patientServices = '/patient/services';
+  static const patientHealthAssistant = '/patient/health-assistant';
+  static const patientCheckpoints = '/patient/checkpoints';
+  static const patientMealAssistant = '/patient/meal-assistant';
+  static const patientVaccineAssistant = '/patient/vaccinations/assistant';
+  static const patientPrescriptionReader = '/patient/prescription-reader';
   static const patientPharmacyApplication = '/patient/register-pharmacy';
   static const cartDesignPreview = '/preview/cart-design';
   static const staffLogin = '/admin';

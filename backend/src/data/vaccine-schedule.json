@@ -1,0 +1,27 @@
+{
+  "source": {
+    "ar": "جدول مرجعي تقريبي مبني على توصيات منظمة الصحة العالمية للتطعيم الروتيني. ليس الجدول الرسمي لوزارة الصحة الفلسطينية: تأكد من مواعيد طفلك مع طبيب الأطفال أو مركز الأمومة والطفولة.",
+    "en": "An approximate reference schedule based on WHO routine-immunization guidance. It is not the official Palestinian Ministry of Health schedule: confirm your child's dates with a paediatrician or a maternal and child health centre.",
+    "official": false
+  },
+  "graceMonths": 1,
+  "doses": [
+    { "code": "hepb-1", "vaccine": { "ar": "التهاب الكبد B", "en": "Hepatitis B" }, "dose": { "ar": "الجرعة 1 (عند الولادة)", "en": "Dose 1 (at birth)" }, "dueMonths": 0 },
+    { "code": "bcg", "vaccine": { "ar": "السل (BCG)", "en": "Tuberculosis (BCG)" }, "dose": { "ar": "جرعة واحدة", "en": "Single dose" }, "dueMonths": 0 },
+    { "code": "penta-1", "vaccine": { "ar": "الخماسي (دفتيريا، كزاز، سعال ديكي، كبد B، هيموفيلس)", "en": "Pentavalent (DTP, Hep B, Hib)" }, "dose": { "ar": "الجرعة 1", "en": "Dose 1" }, "dueMonths": 2 },
+    { "code": "polio-1", "vaccine": { "ar": "شلل الأطفال", "en": "Polio" }, "dose": { "ar": "الجرعة 1", "en": "Dose 1" }, "dueMonths": 2 },
+    { "code": "pcv-1", "vaccine": { "ar": "المكورات الرئوية", "en": "Pneumococcal (PCV)" }, "dose": { "ar": "الجرعة 1", "en": "Dose 1" }, "dueMonths": 2 },
+    { "code": "rota-1", "vaccine": { "ar": "الروتا (فيروس العجلة)", "en": "Rotavirus" }, "dose": { "ar": "الجرعة 1", "en": "Dose 1" }, "dueMonths": 2 },
+    { "code": "penta-2", "vaccine": { "ar": "الخماسي (دفتيريا، كزاز، سعال ديكي، كبد B، هيموفيلس)", "en": "Pentavalent (DTP, Hep B, Hib)" }, "dose": { "ar": "الجرعة 2", "en": "Dose 2" }, "dueMonths": 4 },
+    { "code": "polio-2", "vaccine": { "ar": "شلل الأطفال", "en": "Polio" }, "dose": { "ar": "الجرعة 2", "en": "Dose 2" }, "dueMonths": 4 },
+    { "code": "pcv-2", "vaccine": { "ar": "المكورات الرئوية", "en": "Pneumococcal (PCV)" }, "dose": { "ar": "الجرعة 2", "en": "Dose 2" }, "dueMonths": 4 },
+    { "code": "rota-2", "vaccine": { "ar": "الروتا (فيروس العجلة)", "en": "Rotavirus" }, "dose": { "ar": "الجرعة 2", "en": "Dose 2" }, "dueMonths": 4 },
+    { "code": "penta-3", "vaccine": { "ar": "الخماسي (دفتيريا، كزاز، سعال ديكي، كبد B، هيموفيلس)", "en": "Pentavalent (DTP, Hep B, Hib)" }, "dose": { "ar": "الجرعة 3", "en": "Dose 3" }, "dueMonths": 6 },
+    { "code": "polio-3", "vaccine": { "ar": "شلل الأطفال", "en": "Polio" }, "dose": { "ar": "الجرعة 3", "en": "Dose 3" }, "dueMonths": 6 },
+    { "code": "mmr-1", "vaccine": { "ar": "الحصبة والحصبة الألمانية والنكاف (MMR)", "en": "Measles, mumps, rubella (MMR)" }, "dose": { "ar": "الجرعة 1", "en": "Dose 1" }, "dueMonths": 12 },
+    { "code": "pcv-3", "vaccine": { "ar": "المكورات الرئوية", "en": "Pneumococcal (PCV)" }, "dose": { "ar": "جرعة معززة", "en": "Booster" }, "dueMonths": 12 },
+    { "code": "dtp-booster-1", "vaccine": { "ar": "الثلاثي (دفتيريا، كزاز، سعال ديكي)", "en": "DTP" }, "dose": { "ar": "جرعة معززة", "en": "Booster" }, "dueMonths": 18 },
+    { "code": "mmr-2", "vaccine": { "ar": "الحصبة والحصبة الألمانية والنكاف (MMR)", "en": "Measles, mumps, rubella (MMR)" }, "dose": { "ar": "الجرعة 2", "en": "Dose 2" }, "dueMonths": 18 },
+    { "code": "dtp-booster-2", "vaccine": { "ar": "الثنائي أو الثلاثي (دفتيريا، كزاز)", "en": "Td / DTP" }, "dose": { "ar": "جرعة معززة (عمر المدرسة)", "en": "Booster (school age)" }, "dueMonths": 72 }
+  ]
+}

@@ -163,16 +163,15 @@ void main() {
 
 double contrastRatio(Color foreground, Color background) {
   double luminance(Color color) {
-    double linearize(int channel) {
-      final value = channel / 255;
+    double linearize(double value) {
       return value <= 0.04045
           ? value / 12.92
           : math.pow((value + 0.055) / 1.055, 2.4).toDouble();
     }
 
-    return 0.2126 * linearize(color.red) +
-        0.7152 * linearize(color.green) +
-        0.0722 * linearize(color.blue);
+    return 0.2126 * linearize(color.r) +
+        0.7152 * linearize(color.g) +
+        0.0722 * linearize(color.b);
   }
 
   final l1 = luminance(foreground);

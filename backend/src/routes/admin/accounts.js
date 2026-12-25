@@ -6,6 +6,7 @@ const bcrypt = require('bcryptjs');
 const pool = require('../../config/db');
 const { record } = require('../../services/audit');
 const { handle, text, positiveId, transaction } = require('../../services/http');
+const { openOrders, eraseAccount } = require('../../services/accountDeletion');
 
 const router = Router();
 
@@ -70,7 +71,16 @@ router.post('/users/:id/reset-password', handle(async (req, res) => {
   if (status !== 200) return res.status(status).json(user);
   const temporaryPassword = crypto.randomBytes(9).toString('base64url');
   const hash = await bcrypt.hash(temporaryPassword, 10);
-  await pool.query('UPDATE users SET password_hash = ? WHERE id = ?', [hash, user.id]);
+  // A new password also ends every session the account had open.
+  await pool.query('UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?', [
+    hash,
+    user.id,
+  ]);
+  // A new password answers any "I forgot my password" request from this account.
+  await pool.query(
+    'UPDATE password_reset_requests SET handled_at = NOW(), handled_by = ? WHERE user_id = ? AND handled_at IS NULL',
+    [req.user.id, user.id],
+  );
   await record(req, { category: 'accounts', action: 'password_reset', target: user.email });
   res.json({ temporaryPassword });
 }));
@@ -82,27 +92,36 @@ router.delete('/users/:id', handle(async (req, res) => {
   await transaction(pool, res, async (conn) => {
     const [status, user] = await target(req, conn, { lock: true });
     if (status !== 200) return [status, user];
-    const [[open]] = await conn.query(
-      `SELECT COUNT(*) AS count FROM orders
-        WHERE user_id = ? AND status NOT IN ('completed', 'rejected', 'cancelled')`,
-      [user.id],
-    );
-    if (open.count) return [409, { error: 'This account has orders in progress; finish or cancel them first' }];
-
-    await conn.query('UPDATE pharmacies SET admin_user_id = NULL WHERE admin_user_id = ?', [user.id]);
-    for (const table of ['user_addresses', 'user_identities', 'user_notification_preferences', 'medication_schedules']) {
-      await conn.query(`DELETE FROM ${table} WHERE user_id = ?`, [user.id]);
+    if (await openOrders(conn, user.id)) {
+      return [409, { error: 'This account has orders in progress; finish or cancel them first' }];
     }
-    const unusable = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
-    await conn.query(
-      `UPDATE users SET name = 'حساب محذوف', email = ?, password_hash = ?, role = 'patient',
-              phone = NULL, date_of_birth = NULL, avatar_url = NULL, deleted_at = NOW()
-        WHERE id = ?`,
-      [`deleted-${user.id}@deleted.invalid`, unusable, user.id],
-    );
+    await eraseAccount(conn, user.id);
     await record(req, { category: 'accounts', action: 'user_deleted', target: user.email, deletion: true }, conn);
     return [204];
   });
+}));
+
+// GET /password-reset-requests -> open "I forgot my password" requests, oldest first
+router.get('/password-reset-requests', handle(async (req, res) => {
+  const [rows] = await pool.query(
+    `SELECT r.id, r.user_id AS userId, u.name, u.email, u.phone, u.role, r.contact, r.created_at AS createdAt
+       FROM password_reset_requests r JOIN users u ON u.id = r.user_id
+      WHERE r.handled_at IS NULL AND u.deleted_at IS NULL
+      ORDER BY r.created_at`,
+  );
+  res.json(rows);
+}));
+
+// POST /password-reset-requests/:id/dismiss -> closed without a new password
+router.post('/password-reset-requests/:id/dismiss', handle(async (req, res) => {
+  const id = positiveId(req.params.id);
+  if (!id) return res.status(400).json({ error: 'Invalid request id' });
+  const [r] = await pool.query(
+    'UPDATE password_reset_requests SET handled_at = NOW(), handled_by = ? WHERE id = ? AND handled_at IS NULL',
+    [req.user.id, id],
+  );
+  if (!r.affectedRows) return res.status(404).json({ error: 'Request not found' });
+  res.status(204).end();
 }));
 
 module.exports = router;

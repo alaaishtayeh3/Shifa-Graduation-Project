@@ -5,6 +5,7 @@ require('dotenv').config();
 const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
+const { sslOption } = require('../src/config/dbSsl');
 
 const DATABASE_NAME = process.env.DB_NAME || 'shifa';
 if (!/^[A-Za-z0-9_]+$/.test(DATABASE_NAME)) {
@@ -35,6 +36,8 @@ const COLUMNS = [
   ['pharmacies', 'suspended_at', 'TIMESTAMP NULL'],
   ['pharmacies', 'license_number', 'VARCHAR(60) NULL'],
   ['orders', 'cancel_reason', 'VARCHAR(255) NULL'],
+  // Raised to sign the account out on every device (see services/tokens.js).
+  ['users', 'token_version', 'INT NOT NULL DEFAULT 0'],
 ];
 
 async function ensureColumn(conn, table, column, definition) {
@@ -103,6 +106,7 @@ async function main() {
     port: process.env.DB_PORT,
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
+    ssl: sslOption(),
     multipleStatements: true,
   });
   try {

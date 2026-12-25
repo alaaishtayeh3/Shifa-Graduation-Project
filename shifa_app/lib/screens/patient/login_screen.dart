@@ -537,8 +537,11 @@ class _FormPanel extends StatelessWidget {
                           TextButton(
                             onPressed: submitting
                                 ? null
-                                : () => Navigator.of(context)
-                                      .pushReplacementNamed(AppRoutes.register),
+                                // Pushed, so "Back" on the register page returns here.
+                                : () => Navigator.of(context).pushNamed(
+                                    AppRoutes.register,
+                                    arguments: AppRoutes.login,
+                                  ),
                             child: Text(
                               context.tr('أنشئ حسابًا', 'Create one'),
                             ),
